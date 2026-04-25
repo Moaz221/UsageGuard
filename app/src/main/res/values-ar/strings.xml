@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">UsageGuard</string>
+    <string name="title_activity_home_screen">شاشة البداية</string>
+
+    <string name="onboarding_title_1">احمِ بياناتك</string>
+    <string name="onboarding_desc_1">سنساعدك في مراقبة الاستهلاك وتحديد تطبيقات البث ذات الاستهلاك العالي.</string>
+
+    <string name="onboarding_title_2">حدد حدك اليومي</string>
+    <string name="onboarding_desc_2">حدد حداً أقصى لاستهلاك البيانات اليومي، وسنقوم تلقائياً بإيقاف الاتصال.</string>
+
+    <string name="onboarding_title_3">تفعيل درع البيانات</string>
+    <string name="onboarding_desc_3">نستخدم خدمة VPN محلية للمراقبة. بياناتك لا تغادر هذا الجهاز أبداً.</string>
+
+    <string name="btn_next">التالي</string>
+    <string name="btn_get_started">ابدأ الآن</string>
+    <string name="dashboard_welcome">أهلاً بك في لوحة التحكم الرئيسية!</string>
+</resources>

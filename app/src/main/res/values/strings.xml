@@ -1,4 +1,27 @@
 <resources>
     <string name="app_name">UsageGuard</string>
     <string name="title_activity_home_screen">HomeScreen</string>
+
+    <string name="onboarding_title_1">Protect Your Data</string>
+    <string name="onboarding_desc_1">We\'ll help you monitor usage and identify high-consumption video streaming apps.</string>
+
+    <string name="onboarding_title_2">Set Your Daily Limit</string>
+    <string name="onboarding_desc_2">Define a daily data usage cap, and we\'ll automatically pause your connection.</string>
+
+    <string name="onboarding_title_3">Activate Data Shield</string>
+    <string name="onboarding_desc_3">We use a Local VPN Service for monitoring. Your data never leaves this device.</string>
+
+    <string name="btn_next">Next</string>
+    <string name="btn_get_started">Get Started</string>
+    <string name="dashboard_welcome">Welcome to the Main Dashboard!</string>
+    <string name="title_activity_circular_gauge">CircularGauge</string>
+    <string name="title_activity_vpn_toggle_card">VpnToggleCard</string>
+    <string name="title_activity_stats_row">StatsRow</string>
+    <string name="title_activity_apps_screen">AppsScreen</string>
+    <string name="title_activity_settings_screen">SettingsScreen</string>
+    <string name="title_activity_bottom_nav_bar">BottomNavBar</string>
+    <string name="title_activity_app_navigation">AppNavigation</string>
+    <string name="title_activity_dashboard_state">DashboardState</string>
+    <string name="title_activity_dashboard_screen">DashboardScreen</string>
+    <string name="title_activity_permission_screen">PermissionScreen</string>
 </resources>

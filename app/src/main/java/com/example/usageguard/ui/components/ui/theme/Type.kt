@@ -1,4 +1,4 @@
-package com.example.usageguard.ui.screens.HomeScreen.ui.theme
+package com.example.usageguard.ui.components.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

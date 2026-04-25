@@ -1,4 +1,4 @@
-package com.example.usageguard.ui.screens.HomeScreen.ui.theme
+package com.example.usageguard.ui.screens.Home.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

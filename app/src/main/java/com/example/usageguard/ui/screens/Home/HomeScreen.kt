@@ -1,4 +1,4 @@
-package com.example.usageguard.ui.screens.HomeScreen
+package com.example.usageguard.ui.screens.Home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,13 @@ import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.usageguard.R
 import kotlinx.coroutines.launch
 
-// Model لبيانات الشاشات
+
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.usageguard.ui.dashboard.DashboardScreen
+import com.example.usageguard.ui.dashboard.DashboardViewModel
+
+
+// Model لبيانات الشاشات (زي ما كان عندك)
 data class OnboardingPage(
     val title: String,
     val description: String,
@@ -47,33 +54,35 @@ data class OnboardingPage(
 @Composable
 fun HomeScreen(
     showOnboarding: Boolean,
-    onFinished: () -> Unit
+    onFinished: () -> Unit,
+    // Modifier تم إضافته عشان تكون الـ Composable قابلة لإعادة الاستخدام بسهولة
+    modifier: Modifier = Modifier
 ) {
     if (showOnboarding) {
         val pages = listOf(
             OnboardingPage(
-                "Protect Your Data",
-                "We'll help you monitor usage and identify high-consumption video streaming apps.",
+                stringResource(R.string.onboarding_title_1),
+                stringResource(R.string.onboarding_desc_1),
                 R.raw.wifigard
             ),
             OnboardingPage(
-                "Set Your Daily Limit",
-                "Define a daily data usage cap, and we'll automatically pause your connection.",
+                stringResource(R.string.onboarding_title_2),
+                stringResource(R.string.onboarding_desc_2),
                 R.raw.limit_animation
             ),
             OnboardingPage(
-                "Activate Data Shield",
-                "We use a Local VPN Service for monitoring. Your data never leaves this device.",
+                stringResource(R.string.onboarding_title_3),
+                stringResource(R.string.onboarding_desc_3),
                 R.raw.vpn_animation
             )
         )
-
 
         val pagerState = rememberPagerState(pageCount = { pages.size })
         val scope = rememberCoroutineScope()
 
         Scaffold(
-            containerColor = Color(0xFF121212)
+            containerColor = Color(0xFF121212),
+            modifier = modifier // استخدم الـ Modifier هنا
         ) { padding ->
             Column(
                 modifier = Modifier
@@ -127,7 +136,7 @@ fun HomeScreen(
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         Text(
-                            text = if (pagerState.currentPage == pages.size - 1) "Get Started" else "Next",
+                            text = if (pagerState.currentPage == pages.size - 1) stringResource(R.string.btn_get_started) else stringResource(R.string.btn_next),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -136,17 +145,22 @@ fun HomeScreen(
                 }
             }
         }
-    }else{
-        ActualDashboardContent()
+    } else {
+        // ⭐ هنا التغيير: بننادي على الـ DashboardScreen من الفولدر الجديد
+        val dashboardViewModel: DashboardViewModel = viewModel()
+        DashboardScreen(viewModel = dashboardViewModel)
     }
 }
-@Composable
-fun ActualDashboardContent() {
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF121212)), contentAlignment = Alignment.Center) {
-        Text(text = "Welcome to the Main Dashboard!", color = Color.White, fontSize = 20.sp)
 
-    }
-}
+// ⭐ Composable اللي كان عندك باسم ActualDashboardContent مش محتاجه هنا.
+// هيتم استبداله بالكامل بـ DashboardScreen
+// @Composable
+// fun ActualDashboardContent() {
+//     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF121212)), contentAlignment = Alignment.Center) {
+//         Text(text = stringResource(R.string.dashboard_welcome), color = Color.White, fontSize = 20.sp)
+//     }
+// }
+
 @Composable
 fun OnboardingPageContent(page: OnboardingPage) {
     Column(

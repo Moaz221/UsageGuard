@@ -1,4 +1,4 @@
-package com.example.usageguard.ui.screens.HomeScreen.ui.theme
+package com.example.usageguard.ui.permissions.ui.theme
 
 import android.app.Activity
 import android.os.Build
