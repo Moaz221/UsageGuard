@@ -1,6 +1,7 @@
 package com.example.usageguard.ui.dashboard
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import androidx.lifecycle.AndroidViewModel
@@ -8,7 +9,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.service.SmartVpnService
 import com.example.usageguard.data.settings.SettingsDataStore
+import com.example.usageguard.utils.NetworkMonitor
+import com.example.usageguard.utils.NotificationHelper
 import com.example.usageguard.utils.PermissionUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,43 +26,68 @@ class DashboardViewModel(
     private val context = application.applicationContext
     private val repository = DataUsageRepository(context)
     private val settingsDataStore = SettingsDataStore(context)
+    private val networkMonitor = NetworkMonitor(context)
+    private val notificationHelper = NotificationHelper(context)
 
-    // ⭐ حالة الـ Dashboard
     private val _state = MutableStateFlow(DashboardState())
     val state: StateFlow<DashboardState> = _state.asStateFlow()
 
-    // ⭐ حالة الصلاحية
     private val _hasPermission = MutableStateFlow(false)
     val hasPermission: StateFlow<Boolean> = _hasPermission.asStateFlow()
 
-    // ⭐ حالة التحميل
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    // ⭐ لعمل Update للـ UI عن حالة الـ VPN
     private val _vpnNeedsPermission = MutableStateFlow(false)
     val vpnNeedsPermission: StateFlow<Boolean> = _vpnNeedsPermission.asStateFlow()
+
+    // ⭐ جديد: هل المستخدم على Mobile Data؟
+    private val _isOnMobileData = MutableStateFlow(false)
+    val isOnMobileData: StateFlow<Boolean> = _isOnMobileData.asStateFlow()
+
+    // ⭐ عشان ما نبعتش Notification كل ثانية
+    private var hasShownMobileDataWarning = false
+    private var hasShownLimitWarning = false
 
     init {
         // ⭐ قراءة الـ Limit أولاً
         viewModelScope.launch {
-            settingsDataStore.dataLimit.collect { limit ->
+            settingsDataStore.dataLimitGB.collect { limit ->
                 _state.update { it.copy(limitGB = limit) }
-                refreshDashboard() // نحدث البيانات بعد ما نعرف الـ Limit
+                refreshDashboard()
             }
         }
 
         // ⭐ قراءة نسبة التنبيه
         viewModelScope.launch {
             settingsDataStore.alertThreshold.collect { threshold ->
-                // نستخدمها لاحقاً في تحديد لون الـ Gauge أو التنبيهات
+                _state.update { it.copy(alertThreshold = threshold) }
+            }
+        }
+
+        // ⭐⭐⭐ مراقبة نوع الشبكة وإرسال Notification
+        viewModelScope.launch {
+            networkMonitor.isOnMobileData.collect { isMobile ->
+                _isOnMobileData.value = isMobile
+                
+                // ⭐ أول مرة ي-switch لـ Mobile Data → نبعت Notification
+                if (isMobile && !hasShownMobileDataWarning) {
+                    hasShownMobileDataWarning = true
+                    notificationHelper.showMobileDataWarning(
+                        usagePercent = if (_state.value.limitGB > 0) _state.value.totalUsedGB / _state.value.limitGB else 0.0,
+                        limitGB = _state.value.limitGB,
+                        usedGB = _state.value.totalUsedGB
+                    )
+                }
+                
+                // ⭐ لو رجع لـ WiFi → نسمح نبعت التاني لما يرجع Mobile Data
+                if (!isMobile) {
+                    hasShownMobileDataWarning = false
+                }
             }
         }
     }
 
-    // ============================================
-    // ⭐ تحديث البيانات
-    // ============================================
     fun refreshDashboard() {
         _hasPermission.value = PermissionUtils.hasUsageAccessPermission(context)
 
@@ -69,9 +98,6 @@ class DashboardViewModel(
         }
     }
 
-    // ============================================
-    // ⭐ جلب البيانات الحقيقية
-    // ============================================
     private fun loadRealData() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -85,7 +111,6 @@ class DashboardViewModel(
                         .sumOf { it.usageBytes }
                     val otherBytes = totalBytes - videoBytes
 
-                    // ⭐ حساب التنبيهات من التطبيقات المستهلكة
                     val alerts = appsList.take(3).map { app ->
                         val appGB = bytesToGB(app.usageBytes)
                         AppAlert(
@@ -115,6 +140,10 @@ class DashboardViewModel(
                             recentAlerts = alerts
                         )
                     }
+
+                    // ⭐⭐⭐ تحقق من الـ Threshold وإرسال Warning
+                    checkAndSendLimitWarning(bytesToGB(totalBytes))
+
                 }
             } catch (e: Exception) {
                 loadDummyData()
@@ -124,9 +153,49 @@ class DashboardViewModel(
         }
     }
 
-    // ============================================
-    // ⭐ تشغيل / إيقاف الـ VPN (Kill Switch)
-    // ============================================
+    // ⭐⭐⭐ تحقق هل وصل الـ Usage للـ Threshold
+    private fun checkAndSendLimitWarning(usedGB: Double) {
+        val limitGB = _state.value.limitGB
+        val threshold = _state.value.alertThreshold
+        
+        if (limitGB <= 0) return
+
+        val usagePercent = usedGB / limitGB
+
+        // ⭐ لو وصل للـ Threshold (مثلاً 80%) ومش بعتنا قبل كده
+        if (usagePercent >= threshold && !hasShownLimitWarning) {
+            hasShownLimitWarning = true
+            
+            notificationHelper.showLimitWarningNotification(
+                usedGB = usedGB,
+                limitGB = limitGB,
+                threshold = (threshold * 100).toInt()
+            )
+        }
+
+        // ⭐ لو وصل للـ 100%
+        if (usagePercent >= 1.0) {
+            notificationHelper.showLimitReachedNotification(
+                usedGB = usedGB,
+                limitGB = limitGB
+            )
+        }
+
+        // ⭐ لو نزل تحت الـ Threshold (مثلاً عمل Reset)
+        if (usagePercent < threshold) {
+            hasShownLimitWarning = false
+        }
+    }
+
+    // ⭐⭐⭐ دالة لإرسال Mobile Data Warning يدوياً
+    fun sendMobileDataWarning() {
+        notificationHelper.showMobileDataWarning(
+            usagePercent = if (_state.value.limitGB > 0) _state.value.totalUsedGB / _state.value.limitGB else 0.0,
+            limitGB = _state.value.limitGB,
+            usedGB = _state.value.totalUsedGB
+        )
+    }
+
     fun toggleVpn() {
         val currentState = _state.value.isVpnEnabled
 
@@ -148,16 +217,16 @@ class DashboardViewModel(
         val intent = Intent(context, SmartVpnService::class.java).apply {
             action = SmartVpnService.ACTION_START
         }
-        
-        // استخدام startForegroundService للخدمات التي تعمل في الواجهة
+
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             context.startForegroundService(intent)
         } else {
             context.startService(intent)
         }
 
-        _state.update {
-            it.copy(isVpnEnabled = true, isRunning = true)
+        viewModelScope.launch {
+            delay(700)
+            syncVpnState()
         }
     }
 
@@ -165,10 +234,12 @@ class DashboardViewModel(
         val intent = Intent(context, SmartVpnService::class.java).apply {
             action = SmartVpnService.ACTION_STOP
         }
+
         context.startService(intent)
 
-        _state.update {
-            it.copy(isVpnEnabled = false, isRunning = false)
+        viewModelScope.launch {
+            delay(300)
+            syncVpnState()
         }
     }
 
@@ -184,17 +255,27 @@ class DashboardViewModel(
         }
     }
 
+    private fun syncVpnState() {
+        val running = context
+            .getSharedPreferences("vpn_state", Context.MODE_PRIVATE)
+            .getBoolean("is_running", false)
+
+        _state.update {
+            it.copy(isVpnEnabled = running, isRunning = running)
+        }
+    }
+
     private fun bytesToGB(bytes: Long): Double {
         return bytes / (1024.0 * 1024.0 * 1024.0)
     }
 
     private fun loadDummyData() {
-        _state.update {
+        _state.update { current ->
             DashboardState(
                 totalUsedGB = 1.4,
-                limitGB = it.limitGB, // استخدم الليميت الحالي من الستيت
-                isVpnEnabled = false,
-                isRunning = false,
+                limitGB = current.limitGB,
+                isVpnEnabled = current.isVpnEnabled,
+                isRunning = current.isRunning,
                 todayUseGB = 1.4,
                 videoUseGB = 0.9,
                 otherUseGB = 0.5,

@@ -18,9 +18,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val state: StateFlow<SettingsState> = _state.asStateFlow()
 
     init {
+        // 1. قراءة ليميت البيانات
         viewModelScope.launch {
-            // ⭐ قراءة الإعدادات المحفوظة
-            settingsDataStore.dataLimit.collect { limit ->
+            settingsDataStore.dataLimitGB.collect { limit ->
                 _state.update { 
                     it.copy(
                         dataLimitGB = limit,
@@ -30,9 +30,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             }
         }
 
+        // 2. قراءة نسبة التنبيه
         viewModelScope.launch {
             settingsDataStore.alertThreshold.collect { threshold ->
                 _state.update { it.copy(alertThresholdPercent = threshold) }
+            }
+        }
+
+        // 3. قراءة حالة الحظر التلقائي (Auto Block)
+        viewModelScope.launch {
+            settingsDataStore.autoBlockEnabled.collect { enabled ->
+                _state.update { it.copy(autoBlockEnabled = enabled) }
             }
         }
     }
@@ -68,8 +76,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    // ⭐ تحديث: حفظ حالة الحظر التلقائي في الـ DataStore
     fun toggleAutoBlock(enabled: Boolean) {
         _state.update { it.copy(autoBlockEnabled = enabled) }
+        viewModelScope.launch {
+            settingsDataStore.saveAutoBlock(enabled)
+        }
     }
 
     private fun getOptionFromValue(value: Double): LimitOption {

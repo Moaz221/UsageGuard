@@ -9,6 +9,7 @@ data class DashboardState(
     val todayUseGB: Double = 0.0,
     val videoUseGB: Double = 0.0,
     val otherUseGB: Double = 0.0,
+    val alertThreshold: Double = 0.8, // ⭐ جديد لنسبة التنبيه
 
     // ⭐ جديد: لطلب إذن الـ VPN من الشاشة
     val shouldRequestVpnPermission: Boolean = false

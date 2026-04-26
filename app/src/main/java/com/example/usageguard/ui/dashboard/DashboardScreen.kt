@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -63,27 +64,31 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.usageguard.R
 import com.example.usageguard.ui.apps.AppsScreen
+import com.example.usageguard.ui.apps.AppsViewModel
 import com.example.usageguard.ui.components.AppIcon
 import com.example.usageguard.ui.settings.SettingsScreen
 import com.example.usageguard.ui.theme.AppColors
+import kotlinx.coroutines.delay
 
 sealed class BottomNavItem(
     val route: String,
     val icon: ImageVector,
-    val label: String
+    val labelRes: Int
 ) {
-    data object Home : BottomNavItem("home", Icons.Default.Home, "Home")
-    data object Apps : BottomNavItem("apps", Icons.AutoMirrored.Filled.List, "Apps")
-    data object Settings : BottomNavItem("settings", Icons.Default.Settings, "Settings")
+    data object Home : BottomNavItem("home", Icons.Default.Home, R.string.nav_home)
+    data object Apps : BottomNavItem("apps", Icons.AutoMirrored.Filled.List, R.string.nav_apps)
+    data object Settings : BottomNavItem("settings", Icons.Default.Settings, R.string.nav_settings)
 }
 
 @Composable
@@ -93,6 +98,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     val hasPermission by viewModel.hasPermission.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val vpnNeedsPermission by viewModel.vpnNeedsPermission.collectAsState()
+    val isOnMobileData by viewModel.isOnMobileData.collectAsState()
 
     var selectedNavItem by remember { mutableIntStateOf(0) }
 
@@ -120,6 +126,13 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
         }
     }
 
+    LaunchedEffect(isOnMobileData) {
+        if (isOnMobileData) {
+            delay(2000)
+            viewModel.sendMobileDataWarning()
+        }
+    }
+
     Scaffold(
         containerColor = AppColors.Background,
         bottomBar = {
@@ -141,6 +154,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
                     DashboardHomeContent(
                         state = state,
                         hasPermission = hasPermission,
+                        isOnMobileData = isOnMobileData,
                         onRefresh = { viewModel.refreshDashboard() },
                         onRequestUsagePermission = {
                             context.startActivity(
@@ -152,7 +166,8 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
                 }
 
                 1 -> {
-                    AppsScreen()
+                    val appsViewModel: AppsViewModel = viewModel()
+                    AppsScreen(viewModel = appsViewModel)
                 }
 
                 2 -> {
@@ -167,13 +182,11 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     }
 }
 
-// ============================================
-// Home Content
-// ============================================
 @Composable
 private fun DashboardHomeContent(
     state: DashboardState,
     hasPermission: Boolean,
+    isOnMobileData: Boolean,
     onRefresh: () -> Unit,
     onRequestUsagePermission: () -> Unit,
     onVpnToggle: () -> Unit
@@ -191,6 +204,15 @@ private fun DashboardHomeContent(
         )
 
         Spacer(modifier = Modifier.height(14.dp))
+
+        if (isOnMobileData) {
+            MobileDataWarningBanner(
+                usagePercent = if (state.limitGB > 0) state.totalUsedGB / state.limitGB else 0.0,
+                usedGB = state.totalUsedGB,
+                limitGB = state.limitGB
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
 
         if (!hasPermission) {
             PermissionWarningCard(
@@ -235,9 +257,75 @@ private fun DashboardHomeContent(
     }
 }
 
-// ============================================
-// Header
-// ============================================
+@Composable
+private fun MobileDataWarningBanner(
+    usagePercent: Double,
+    usedGB: Double,
+    limitGB: Double
+) {
+    val remainingGB = (limitGB - usedGB).coerceAtLeast(0.0)
+    val percentInt = ((usagePercent) * 100).toInt().coerceIn(0, 100)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = AppColors.Orange.copy(alpha = 0.15f)
+        ),
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(
+                        color = AppColors.Orange.copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.WifiOff,
+                    contentDescription = null,
+                    tint = AppColors.Orange,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.mobile_data_warning_title),
+                    color = AppColors.Orange,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = stringResource(R.string.mobile_data_warning_desc, percentInt, remainingGB),
+                    color = AppColors.TextWhite,
+                    fontSize = 13.sp
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = stringResource(R.string.mobile_data_warning_tip),
+                    color = AppColors.TextGray,
+                    fontSize = 11.sp
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun DashboardHeader(
     isVpnEnabled: Boolean,
@@ -252,7 +340,7 @@ private fun DashboardHeader(
     ) {
         Column {
             Text(
-                text = "Dashboard",
+                text = stringResource(R.string.dashboard_title),
                 color = AppColors.TextWhite,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold
@@ -261,7 +349,7 @@ private fun DashboardHeader(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Real-time data usage monitor",
+                text = stringResource(R.string.dashboard_subtitle),
                 color = AppColors.TextGray,
                 fontSize = 13.sp
             )
@@ -317,7 +405,7 @@ private fun StatusBadge(isVpnEnabled: Boolean) {
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Text(
-            text = if (isVpnEnabled) "ACTIVE" else "OFF",
+            text = if (isVpnEnabled) stringResource(R.string.status_active) else stringResource(R.string.status_off),
             color = textColor,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold
@@ -325,9 +413,6 @@ private fun StatusBadge(isVpnEnabled: Boolean) {
     }
 }
 
-// ============================================
-// Permission Warning
-// ============================================
 @Composable
 private fun PermissionWarningCard(
     onClick: () -> Unit
@@ -358,7 +443,7 @@ private fun PermissionWarningCard(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = "Usage Access Required",
+                    text = stringResource(R.string.permission_required_title),
                     color = AppColors.Orange,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
@@ -367,7 +452,7 @@ private fun PermissionWarningCard(
                 Spacer(modifier = Modifier.height(3.dp))
 
                 Text(
-                    text = "Tap to enable real usage data per app",
+                    text = stringResource(R.string.permission_required_desc),
                     color = AppColors.TextWhite.copy(alpha = 0.85f),
                     fontSize = 12.sp
                 )
@@ -383,9 +468,6 @@ private fun PermissionWarningCard(
     }
 }
 
-// ============================================
-// Usage Summary Card
-// ============================================
 @Composable
 private fun UsageSummaryCard(
     usedGB: Double,
@@ -413,7 +495,7 @@ private fun UsageSummaryCard(
         ) {
             Column {
                 Text(
-                    text = "Today's Consumption",
+                    text = stringResource(R.string.today_consumption),
                     color = AppColors.TextGray,
                     fontSize = 12.sp
                 )
@@ -445,7 +527,7 @@ private fun UsageSummaryCard(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "of %.1f GB".format(limitGB),
+                    text = stringResource(R.string.of_limit, limitGB),
                     color = AppColors.TextGray,
                     fontSize = 12.sp
                 )
@@ -454,9 +536,6 @@ private fun UsageSummaryCard(
     }
 }
 
-// ============================================
-// Circular Gauge
-// ============================================
 @Composable
 private fun CircularUsageGauge(
     usedGB: Double,
@@ -551,7 +630,7 @@ private fun CircularUsageGauge(
             Spacer(modifier = Modifier.height(2.dp))
 
             Text(
-                text = "used today",
+                text = stringResource(R.string.used_today),
                 color = AppColors.TextGray,
                 fontSize = 14.sp
             )
@@ -559,7 +638,7 @@ private fun CircularUsageGauge(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "of %.1f GB Limit".format(limitGB),
+                text = stringResource(R.string.of_limit_gauge, limitGB),
                 color = AppColors.TextGray,
                 fontSize = 13.sp
             )
@@ -567,9 +646,6 @@ private fun CircularUsageGauge(
     }
 }
 
-// ============================================
-// Data Shield Card
-// ============================================
 @Composable
 private fun DataShieldCard(
     isEnabled: Boolean,
@@ -625,7 +701,7 @@ private fun DataShieldCard(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Data Shield",
+                            text = stringResource(R.string.data_shield),
                             color = AppColors.TextWhite,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
@@ -643,9 +719,9 @@ private fun DataShieldCard(
 
                     Text(
                         text = if (isEnabled) {
-                            "Local VPN protection is active"
+                            stringResource(R.string.vpn_active_desc)
                         } else {
-                            "Local VPN protection is off"
+                            stringResource(R.string.vpn_off_desc)
                         },
                         color = if (isEnabled) AppColors.Green else AppColors.TextGray,
                         fontSize = 12.sp
@@ -669,9 +745,6 @@ private fun DataShieldCard(
     }
 }
 
-// ============================================
-// Recent Alerts Card
-// ============================================
 @Composable
 private fun RecentAlertsCard(alerts: List<AppAlert>) {
     Card(
@@ -692,7 +765,7 @@ private fun RecentAlertsCard(alerts: List<AppAlert>) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Recent Alerts",
+                    text = stringResource(R.string.recent_alerts),
                     color = AppColors.TextWhite,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
@@ -710,7 +783,7 @@ private fun RecentAlertsCard(alerts: List<AppAlert>) {
 
             if (alerts.isEmpty()) {
                 Text(
-                    text = "No alerts yet 🎉",
+                    text = stringResource(R.string.no_alerts_yet),
                     color = AppColors.TextGray,
                     fontSize = 14.sp
                 )
@@ -790,9 +863,6 @@ private fun AlertItem(alert: AppAlert) {
     }
 }
 
-// ============================================
-// Quick Stats Row
-// ============================================
 @Composable
 private fun QuickStatsRow(
     todayUse: Double,
@@ -816,7 +886,7 @@ private fun QuickStatsRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             StatItem(
-                label = "Today's Use",
+                label = stringResource(R.string.stat_today),
                 value = "%.1f GB".format(todayUse),
                 color = AppColors.AccentBlue
             )
@@ -824,7 +894,7 @@ private fun QuickStatsRow(
             DividerVertical()
 
             StatItem(
-                label = "Video",
+                label = stringResource(R.string.stat_video),
                 value = "%.1f GB".format(videoUse),
                 color = AppColors.Orange
             )
@@ -832,7 +902,7 @@ private fun QuickStatsRow(
             DividerVertical()
 
             StatItem(
-                label = "Other",
+                label = stringResource(R.string.stat_other),
                 value = "%.1f GB".format(otherUse),
                 color = AppColors.Green
             )
@@ -876,9 +946,6 @@ private fun StatItem(
     }
 }
 
-// ============================================
-// Loading Overlay
-// ============================================
 @Composable
 private fun LoadingOverlay() {
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.loading))
@@ -906,7 +973,7 @@ private fun LoadingOverlay() {
                 )
 
                 Text(
-                    text = "Loading real usage data...",
+                    text = stringResource(R.string.loading_data),
                     color = AppColors.TextWhite,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium
@@ -916,9 +983,6 @@ private fun LoadingOverlay() {
     }
 }
 
-// ============================================
-// Bottom Nav Bar
-// ============================================
 @Composable
 private fun DashboardBottomNavBar(
     selectedIndex: Int,
@@ -944,13 +1008,13 @@ private fun DashboardBottomNavBar(
                 icon = {
                     Icon(
                         imageVector = item.icon,
-                        contentDescription = item.label,
+                        contentDescription = stringResource(item.labelRes),
                         modifier = Modifier.size(24.dp)
                     )
                 },
                 label = {
                     Text(
-                        text = item.label,
+                        text = stringResource(item.labelRes),
                         fontSize = 12.sp
                     )
                 },
