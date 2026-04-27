@@ -6,34 +6,40 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    
+
     <!-- صلاحية قراءة استهلاك البيانات -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- صلاحيات الـ Foreground Service لأندرويد 14 -->
+    <!-- صلاحيات الـ Foreground Service -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    
-    <!-- صلاحية الإشعارات (لأندرويد 13+) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <!-- الإشعارات -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- صلاحية البدء التلقائي بعد إعادة تشغيل الجهاز -->
+    <!-- البدء التلقائي بعد إعادة تشغيل الجهاز -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    
-    <!-- لمنع النظام من قتل الخدمة في الخلفية -->
+
+    <!-- منع النظام من قتل الخدمة -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- صلاحية الـ VPN -->
+    <!-- VPN -->
     <uses-permission
         android:name="android.permission.BIND_VPN_SERVICE"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- لجلب قائمة التطبيقات -->
+    <!-- جلب التطبيقات -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- استثناء من Battery Optimization -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:ignore="BatteryLife" />
 
     <application
         android:allowBackup="true"
@@ -45,7 +51,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.UsageGuard">
 
-        <!-- Activity الواحدة والوحيدة للتطبيق -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -56,7 +61,19 @@
             </intent-filter>
         </activity>
 
-        <!-- تعريف خدمة الـ VPN الذكية -->
+        <!-- ⭐ Widget Receiver -->
+        <receiver
+            android:name=".ui.widgets.UsageWidgetReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/usage_widget_info" />
+        </receiver>
+
+        <!-- خدمة الـ VPN -->
         <service
             android:name=".data.service.SmartVpnService"
             android:exported="false"
@@ -65,10 +82,31 @@
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
-            <property 
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" 
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="VPN functionality for data monitoring and blocking" />
         </service>
+
+        <!-- خدمة المراقبة في الخلفية -->
+        <service
+            android:name=".data.service.BackgroundMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:enabled="true"
+            android:stopWithTask="false" />
+
+        <!-- Receiver للبدء التلقائي -->
+        <receiver
+            android:name=".receiver.BootReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
+            <intent-filter android:priority="1000">
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

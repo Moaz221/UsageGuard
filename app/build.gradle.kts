@@ -75,20 +75,22 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     implementation("com.airbnb.android:lottie-compose:6.4.0")
+    
+    // ⭐ Glance Widgets
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 
-
-
     // ⭐ Compose
     implementation("androidx.activity:activity-compose:1.9.0")
-
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.1")
-
-
-   
+    implementation("androidx.glance:glance-appwidget:1.1.0")
+    // مكتبة الماتيريال 3 للـ Glance عشان الـ LinearProgressIndicator يشتغل
+    implementation("androidx.glance:glance-material3:1.1.0")
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
