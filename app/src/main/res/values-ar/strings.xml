@@ -1,0 +1,264 @@
+<resources>
+    <string name="app_name">حارس الاستهلاك</string>
+
+    <!-- التنقل -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_statistics">الإحصائيات</string>
+    <string name="nav_apps">التطبيقات</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- شاشات الترحيب -->
+    <string name="onboarding_title_1">مراقبة ذكية</string>
+    <string name="onboarding_desc_1">تتبع استهلاكك للبيانات في الوقت الفعلي برسوم بيانية رائعة.</string>
+    <string name="onboarding_title_2">حدد حدودك</string>
+    <string name="onboarding_desc_2">ضع حدوداً يومية أو شهرية لتجنب الرسوم الإضافية.</string>
+    <string name="onboarding_title_3">حماية البيانات</string>
+    <string name="onboarding_desc_3">حظر التطبيقات تلقائياً عند تجاوزها للحد المسموح به.</string>
+    <string name="btn_next">التالي</string>
+    <string name="btn_get_started">ابدأ الآن</string>
+
+    <!-- لوحة التحكم -->
+    <string name="dashboard_title">لوحة التحكم</string>
+    <string name="dashboard_subtitle">مراقب استهلاك البيانات المباشر</string>
+    <string name="status_active">مفعل</string>
+    <string name="status_off">متوقف</string>
+    <string name="mobile_data_warning_title">⚠️ بيانات الجوال نشطة</string>
+    <string name="mobile_data_warning_desc">تم استهلاك %1$d%% · المتبقي %2$.1f جيجابايت</string>
+    <string name="mobile_data_warning_tip">انتقل إلى الواي فاي لتوفير باقتك!</string>
+    <string name="permission_required_title">مطلوب صلاحية الوصول</string>
+    <string name="permission_required_desc">اضغط لتفعيل قراءة استهلاك التطبيقات</string>
+    <string name="today_consumption">استهلاك اليوم</string>
+    <string name="of_limit">من أصل %1$.1f جيجابايت</string>
+    <string name="used_today">تم استهلاكها اليوم</string>
+    <string name="of_limit_gauge">من حد الـ %1$.1f جيجابايت</string>
+    <string name="data_shield">درع البيانات</string>
+    <string name="vpn_active_desc">حماية الـ VPN المحلية مفعلة</string>
+    <string name="vpn_off_desc">حماية الـ VPN المحلية متوقفة</string>
+    <string name="recent_alerts">التنبيهات الأخيرة</string>
+    <string name="no_alerts_yet">لا توجد تنبيهات بعد 🎉</string>
+    <string name="stat_today">استهلاك اليوم</string>
+    <string name="stat_video">الفيديو</string>
+    <string name="stat_other">أخرى</string>
+    <string name="loading_data">جاري تحميل بيانات الاستهلاك...</string>
+
+    <!-- التحكم بالتطبيقات -->
+    <string name="apps_title">التحكم بالتطبيقات</string>
+    <string name="apps_subtitle">مراقبة وتحديد البيانات لكل تطبيق</string>
+    <string name="blocked_count">🚫 %1$d محظور</string>
+    <string name="search_placeholder">بحث عن التطبيقات...</string>
+    <string name="tab_all">الكل</string>
+    <string name="tab_blocked">المحظورة</string>
+    <string name="tab_video">الفيديو</string>
+    <string name="app_allowed">مسموح</string>
+    <string name="app_blocked">محظور</string>
+    <string name="data_limit_label">حد البيانات</string>
+    <string name="no_limit_set">لم يتم تعيين حد</string>
+    <string name="usage_gauge_text">%1$s / %2$s جيجابايت</string>
+    <string name="limit_warning_text">⚠ اقتربت من الحد! سيتم الحظر عند الوصول.</string>
+    <string name="btn_edit_limit"> تعديل الحد</string>
+    <string name="btn_set_limit"> تعيين حد</string>
+    <string name="btn_remove">🗑 إزالة</string>
+    <string name="dialog_set_limit_title"> تعيين حد البيانات</string>
+    <string name="dialog_set_limit_for">لـ %1$s</string>
+    <string name="dialog_set_limit_desc">أدخل حد البيانات اليومي بالجيجابايت. عندما يتجاوز هذا التطبيق الحد، سيتم حظره تلقائياً.</string>
+    <string name="dialog_input_label">الحد (جيجابايت)</string>
+    <string name="dialog_input_hint">مثال: 0.5</string>
+    <string name="dialog_error_invalid"> يرجى إدخال رقم صحيح</string>
+    <string name="dialog_quick_select">اختيار سريع:</string>
+    <string name="btn_save_limit"> حفظ الحد</string>
+    <string name="btn_cancel">إلغاء</string>
+    <string name="btn_remove_limit">إزالة الحد</string>
+    <string name="empty_apps_title">لم يتم العثور على تطبيقات</string>
+    <string name="empty_apps_desc">استخدم بعض التطبيقات ثم عد لاحقاً لرؤية استهلاكها للبيانات.</string>
+    <string name="usage_access_needed_desc">لإظهار استهلاك البيانات الحقيقي لكل تطبيق وتعيين الحدود، يرجى السماح بصلاحية الوصول من الإعدادات.</string>
+    <string name="btn_open_settings">فتح الإعدادات</string>
+
+    <!-- الإعدادات -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_subtitle">تكوين استهلاك البيانات والحماية</string>
+    <string name="settings_search_placeholder">بحث في الإعدادات...</string>
+    <string name="section_data_mgmt">إدارة البيانات</string>
+    <string name="section_quick_toggles">مفاتيح سريعة</string>
+    <string name="section_configuration">التكوين</string>
+    <string name="limit_package_title">حد باقة البيانات</string>
+    <string name="limit_package_desc">اختر الحد الأقصى لباقة البيانات الخاصة بك</string>
+    <string name="limit_current_val">%.1f جيجابايت</string>
+    <string name="limit_current_label">الحد الحالي</string>
+    <string name="presets_label">القيم الجاهزة</string>
+    <string name="limit_custom">مخصص: %1$.1f جيجابايت</string>
+    <string name="limit_set_custom">تحديد حد مخصص</string>
+    <string name="custom_value_label">قيمة مخصصة</string>
+    <string name="limit_current">حد الباقة الحالي: %1$.1f جيجابايت</string>
+    <string name="limit_input_label">أدخل الحد بالجيجابايت</string>
+    <string name="section_notifications">الإشعارات</string>
+    <string name="alert_threshold_title">نسبة التنبيه</string>
+    <string name="alert_threshold_desc">أرسل تنبيهاً عند وصول الاستهلاك لهذه النسبة</string>
+    <string name="section_security">الأمن والحماية</string>
+    <string name="auto_block_title">الحظر التلقائي</string>
+    <string name="auto_block_desc">عند الوصول للحد الأقصى، يتم حظر أكثر 3 تطبيقات استهلاكاً للبيانات تلقائياً.</string>
+    <string name="section_guide">دليل المستخدم</string>
+    <string name="guide_main_title">كيف يحمي UsageGuard بياناتك</string>
+    <string name="guide_main_desc">اتبع هذه الخطوات للحصول على مراقبة دقيقة وحظر تلقائي.</string>
+    <string name="guide_step_1_title">حدد حد الباقة</string>
+    <string name="guide_step_1_desc">اختر حد البيانات الإجمالي من الخيارات الجاهزة أو أدخل قيمة مخصصة.</string>
+    <string name="guide_step_2_title">تفعيل صلاحية الوصول</string>
+    <string name="guide_step_2_desc">هذا يسمح للتطبيق بقراءة استهلاك البيانات الحقيقي للتطبيقات من النظام.</string>
+    <string name="guide_step_3_title">تفعيل درع البيانات</string>
+    <string name="guide_step_3_desc">يستخدم درع البيانات VPN محلي لحظر التطبيقات عند الحاجة. لا يتم استخدام خوادم خارجية.</string>
+    <string name="guide_step_4_title">استخدم حدود التطبيقات</string>
+    <string name="guide_step_4_desc">من شاشة التطبيقات، حدد حداً مخصصاً لأي تطبيق. بمجرد الوصول إليه، سيتم حظر التطبيق تلقائياً.</string>
+    <string name="guide_step_5_title">سلوك الحظر التلقائي</string>
+    <string name="guide_step_5_desc">إذا كان الحظر التلقائي مفعلاً ووصلت للحد الأقصى، سيقوم التطبيق بحظر أكثر 3 تطبيقات استهلاكاً.</string>
+    <string name="privacy_tip">الخصوصية: كل المراقبة والحظر يتم محلياً على جهازك. لا يتم إرسال بياناتك لخوادم خارجية.</string>
+
+    <!-- الإعدادات التفصيلية -->
+    <string name="setting_data_limit">حد البيانات</string>
+    <string name="setting_billing_cycle">دورة الفوترة</string>
+    <string name="billing_cycle_desc">اختر دورة الفوترة الخاصة بك</string>
+    <string name="setting_alert_threshold">نسبة التنبيه</string>
+    <string name="setting_block_mode">وضع الحظر</string>
+    <string name="setting_protected_apps">التطبيقات المحمية</string>
+    <string name="setting_protected_apps_desc">التطبيقات التي تمتلك إنترنت دائماً</string>
+    <string name="setting_categories">فئات التطبيقات</string>
+    <string name="setting_categories_desc">عرض التطبيقات مجمعة حسب النوع</string>
+    <string name="setting_network_control">التحكم بالشبكة</string>
+    <string name="setting_network_control_desc">قواعد الواي فاي/الجوال لكل تطبيق</string>
+    <string name="setting_schedules">قواعد الجدولة</string>
+    <string name="setting_schedules_desc">الحظر بناءً على الوقت</string>
+    <string name="setting_insights">رؤى ذكية</string>
+    <string name="setting_insights_desc">نصائح وتوقعات مدعومة بالذكاء الاصطناعي</string>
+    <string name="setting_achievements">الإنجازات</string>
+    <string name="setting_achievements_desc">احصل على مكافآت وتتبع تقدمك</string>
+    <string name="setting_export">تصدير ونسخ احتياطي</string>
+    <string name="setting_export_desc">إنشاء تقرير PDF/CSV أو نسخ البيانات</string>
+    <string name="setting_grace_period">فترة السماح</string>
+    <string name="grace_period_desc">انتظر قبل حظر التطبيقات عند الوصول للحد</string>
+    <string name="setting_performance">الأداء</string>
+    <string name="performance_desc">اضبط تكرار المراقبة لتوفير البطارية</string>
+    <string name="setting_guide_privacy">دليل المستخدم والخصوصية</string>
+    <string name="setting_guide_privacy_desc">تعرف على كيفية عمل التطبيق</string>
+    <string name="toggle_smart_mode">الوضع الذكي</string>
+    <string name="toggle_block_mobile_only">حظر الجوال فقط</string>
+    <string name="toggle_mobile_warning">تنبيه بيانات الجوال</string>
+
+    <string name="smart_mode_warning">الوضع الذكي يحتاج لصلاحية</string>
+    <string name="smart_mode_grant">اضغط لمنح صلاحية الوصول للاستخدام</string>
+    <string name="smart_mode_info_title">الوضع الذكي</string>
+    <string name="smart_mode_info_desc">الوضع الذكي يحظر تلقائياً التطبيقات في الخلفية ذات الاستهلاك العالي عندما تقترب من الحد المسموح به، مع الحفاظ على عمل التطبيقات الأساسية. يتعلم من استخدامك لتحسين الحماية.</string>
+    <string name="btn_got_it">حسناً</string>
+
+    <string name="period_daily">يومي</string>
+    <string name="period_weekly">أسبوعي</string>
+    <string name="period_monthly">شهري</string>
+    <string name="resets_daily">يتم إعادة التعيين كل يوم عند منتصف الليل</string>
+    <string name="resets_weekly">يتم إعادة التعيين كل يوم اثنين</string>
+    <string name="resets_monthly">يتم إعادة التعيين في اليوم %1$d</string>
+    <string name="start_day">يوم البدء</string>
+    <string name="day_val">يوم %1$d</string>
+    <string name="threshold_alert_text">تنبيه عند وصول الاستهلاك لـ</string>
+    <string name="block_mode_selection">اختر ما سيتم حظره عند الوصول للحد</string>
+    <string name="mode_top_3">حظر أكثر 3 تطبيقات استهلاكاً</string>
+    <string name="mode_video_only">حظر تطبيقات الفيديو (يوتيوب، تيك توك، إلخ)</string>
+    <string name="mode_all_limited">حظر كل التطبيقات ذات الحدود المخصصة</string>
+    <string name="grace_period_title">فترة السماح</string>
+    <string name="grace_period_enable">تفعيل فترة السماح</string>
+    <string name="duration_label">المدة</string>
+    <string name="active_monitor">المراقب النشط</string>
+    <string name="active_monitor_desc">عندما يكون التطبيق مفتوحاً</string>
+    <string name="bg_monitor">المراقب الخلفي</string>
+    <string name="bg_monitor_desc">عندما يكون التطبيق مغلقاً</string>
+    <string name="unit_seconds_short">%1$d ثانية</string>
+
+    <!-- شاشة الخصوصية -->
+    <string name="privacy_security_title">الخصوصية والأمان</string>
+    <string name="privacy_hero_title">خصوصيتك تأتي أولاً</string>
+    <string name="privacy_hero_badge">محلي 100% · لا يتطلب إنترنت</string>
+    <string name="privacy_hero_desc">يعمل UsageGuard بالكامل على جهازك. لا تخرج بياناتك وإعداداتك وإحصائيات استخدامك من هاتفك أبداً. ليس لدينا أي خادم — حرفياً لا يوجد شيء لرفع بياناتك إليه.</string>
+    
+    <string name="what_we_access">ما الذي نصل إليه</string>
+    <string name="full_transparency">شفافية كاملة</string>
+    <string name="usage_stats_title">إحصائيات استهلاك البيانات</string>
+    <string name="usage_stats_desc">كمية البيانات التي يستهلكها كل تطبيق (عدد البايتات فقط، وليس المحتوى)</string>
+    <string name="installed_apps_title">قائمة التطبيقات المثبتة</string>
+    <string name="installed_apps_desc">أسماء التطبيقات وحزمها لعرضها في لوحة التحكم</string>
+    <string name="network_type_title">نوع الشبكة</string>
+    <string name="network_type_desc">واي فاي أو بيانات الجوال (لتتبع الاستهلاك حسب الاتصال)</string>
+    <string name="what_we_never_do">ما لا نفعله أبداً</string>
+    <string name="privacy_protected">خصوصيتك محمية</string>
+    <string name="never_read_messages">لا نقرأ رسائلك أو تاريخ التصفح أبداً</string>
+    <string name="never_collect_location">لا نجمع موقعك أبداً</string>
+    <string name="never_send_data">لا نرسل بياناتك لأي خادم أبداً</string>
+    <string name="never_share_data">لا نشارك البيانات مع أطراف ثالثة أبداً</string>
+    <string name="never_track_websites">لا نتتبع المواقع التي تزورها أبداً</string>
+    <string name="never_see_traffic">لا نرى ما بداخل حركة مرور الشبكة الخاصة بك أبداً</string>
+    <string name="about_vpn">حول الـ VPN</string>
+    <string name="why_how_vpn">لماذا وكيف نستخدمه</string>
+    <string name="local_vpn_title">VPN محلي — ليس VPN تقليدياً</string>
+    <string name="stays_on_device">يبقى على جهازك بنسبة 100%</string>
+    <string name="what_this_means">ماذا يعني هذا؟</string>
+    <string name="vpn_explanation">نستخدم واجهة برمجة تطبيقات VpnService من أندرويد فقط كجدار حماية محلي لحظر التطبيقات من الوصول للإنترنت عند الحاجة. لا تغادر بياناتك هاتفك أو تمر عبر أي خادم خارجي.</string>
+    <string name="permissions_we_use">الأذونات التي نستخدمها</string>
+    <string name="why_needed">لماذا نحتاج لكل منها</string>
+    <string name="usage_access_purpose">لقراءة إحصائيات استهلاك البيانات التي يتتبعها أندرويد بالفعل</string>
+    <string name="usage_access_scope">للقراءة فقط · لا محتوى للتطبيقات</string>
+    <string name="vpn_purpose">جدار حماية محلي لحظر التطبيقات عند الوصول للحد</string>
+    <string name="vpn_scope">على الجهاز فقط · لا اتصال خارجي</string>
+    <string name="notif_purpose">لتنبيهك بحدود الاستهلاك والتحذيرات</string>
+    <string name="notif_scope">إشعارات محلية فقط</string>
+    <string name="battery_purpose">لمراقبة الاستهلاك في الخلفية بشكل موثوق</string>
+    <string name="battery_scope">اختياري · يحسن الدقة</string>
+    <string name="where_data_lives">أين تعيش بياناتك</string>
+    <string name="stored_locally">مخزنة محلياً فقط</string>
+    <string name="on_device_only">على جهازك فقط</string>
+    <string name="on_device_desc">يتم تخزين جميع الإعدادات والتطبيقات المحظورة والإحصائيات في ذاكرة الهاتف الداخلية.</string>
+    <string name="no_cloud_title">لا سحابة، لا خوادم</string>
+    <string name="no_cloud_desc">ليس لدينا أي خادم خلفي. لا يوجد شيء للتسريب لأنه لا يتم رفع أي شيء.</string>
+    <string name="uninstall_gone">إلغاء التثبيت = اختفاء للأبد</string>
+    <string name="uninstall_desc">عند إلغاء التثبيت، يتم حذف جميع البيانات. ليس لدينا نسخة في أي مكان.</string>
+    <string name="how_to_use">كيفية الاستخدام</string>
+    <string name="quick_start_guide">دليل البدء السريع</string>
+    <string name="guide_step_1">حدد حدك</string>
+    <string name="guide_step_1_short">اذهب إلى حد البيانات وحدد حجم باقتك الشهرية.</string>
+    <string name="guide_step_2">تفعيل الأذونات</string>
+    <string name="guide_step_2_short">امنح أذونات الوصول للاستخدام والـ VPN.</string>
+    <string name="guide_step_3">تفعيل درع البيانات</string>
+    <string name="guide_step_3_short">قم بتشغيل الدرع من لوحة التحكم.</string>
+    <string name="guide_step_4">المراقبة والحظر</string>
+    <string name="guide_step_4_short">يتتبع التطبيق الاستهلاك ويحظر التطبيقات عند الحاجة.</string>
+    <string name="privacy_footer_title">بني مع مراعاة الخصوصية</string>
+    <string name="privacy_footer_desc">100% أوفلاين · شفافية تامة · لا تتبع</string>
+
+    <!-- الرسائل -->
+    <string name="msg_limit_set_to">✅ تم ضبط الحد إلى %1$.1f جيجابايت</string>
+    <string name="msg_limit_removed">✅ تم إزالة الحد</string>
+    <string name="msg_save_failed">❌ فشل حفظ الحد</string>
+
+    <!-- قنوات التنبيه -->
+    <string name="channel_general_name">تنبيهات عامة</string>
+    <string name="channel_general_desc">إشعارات ونصائح عامة</string>
+    <string name="channel_limit_name">تنبيهات الحد الأقصى</string>
+    <string name="channel_limit_desc">تنبيهات عند الوصول للحد الأقصى للبيانات</string>
+    <string name="channel_network_name">تنبيهات الشبكة</string>
+    <string name="channel_network_desc">تنبيهات عند استخدام بيانات الجوال</string>
+
+    <!-- تحذير بيانات الجوال -->
+    <string name="notif_mobile_data_title"> تم اكتشاف بيانات الجوال!</string>
+    <string name="notif_mobile_data_content">لقد استخدمت %1$s من حدك الأقصى %2$.1f جيجابايت</string>
+    <string name="notif_mobile_data_big_text">⚠️ أنت تستخدم بيانات الجوال حالياً!\nالمستخدم: %1$.1f جيجابايت / %2$.1f جيجابايت\nالمتبقي: %3$.1f جيجابايت\n\nنصيحة: انتقل إلى واي فاي لتوفير باقتك.</string>
+
+    <!-- تم الوصول للحد -->
+    <string name="notif_limit_reached_title"> تم الوصول للحد الأقصى!</string>
+    <string name="notif_limit_reached_content">لقد تجاوزت حد الـ %1$.1f جيجابايت المسموح به</string>
+    <string name="notif_limit_reached_big_text">🚨 تم الوصول للحد الأقصى!\nالمستخدم: %1$.1f جيجابايت / %2$.1f جيجابايت\n\nتم تفعيل الحظر التلقائي. سيتم حظر التطبيقات الأكثر استهلاكاً.</string>
+
+    <!-- حظر تطبيق -->
+    <string name="notif_app_blocked_title"> تم حظر التطبيق</string>
+    <string name="notif_app_blocked_content">تجاوز %1$s حده المسموح (%2$.1f جيجابايت)</string>
+    <string name="notif_app_blocked_big_text">🚫 تم الوصول لحد التطبيق!\nتجاوز %1$s حد الـ %2$.1f جيجابايت.\nتم قطع الإنترنت عن هذا التطبيق.</string>
+
+    <!-- تحذير الحد -->
+    <string name="notif_limit_warning_title"> تحذير: اقتربت من الحد الأقصى</string>
+    <string name="notif_limit_warning_content">لقد استهلكت %1$d%% من حدك الأقصى!</string>
+    <string name="notif_limit_warning_big_text">⚠️ تحذير استهلاك البيانات!\nالمستخدم: %1$.1f جيجابايت / %2$.1f جيجابايت\nلقد وصلت إلى %3$d%% من حدك.\n\nيرجى تقليل الاستهلاك أو تفعيل الحظر التلقائي.</string>
+    <string name="title_activity_statistics_screen">شاشة الإحصائيات</string>
+</resources>
