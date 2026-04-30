@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,7 +17,10 @@ import com.example.usageguard.data.PreferenceManager
 import com.example.usageguard.data.service.BackgroundMonitorService
 import com.example.usageguard.ui.permissions.PermissionScreen
 import com.example.usageguard.ui.screens.Home.HomeScreen
+import com.example.usageguard.ui.screens.splash.SplashScreen
 import com.example.usageguard.ui.theme.UsageGuardTheme
+import com.google.android.gms.ads.MobileAds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -29,7 +33,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // ⭐ طلب صلاحية الإشعارات (Android 13+)
+        // ⭐ AdMob
+        try {
+            MobileAds.initialize(this) { initStatus ->
+                Log.d("AdMob", "✅ AdMob initialized")
+            }
+        } catch (e: Exception) {
+            Log.e("AdMob", "❌ Failed: ${e.message}")
+        }
+
+        // ⭐ Notifications permission (Android 13+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -37,7 +50,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // ⭐⭐⭐ تشغيل خدمة المراقبة في الخلفية
+        // ⭐ Background service
         startBackgroundMonitorService()
 
         setContent {
@@ -46,14 +59,63 @@ class MainActivity : ComponentActivity() {
                 val prefManager = remember { PreferenceManager(context) }
                 val scope = rememberCoroutineScope()
 
-                val isOnboardingCompleted by prefManager.isOnboardingCompleted
-                    .collectAsState(initial = false)
+                // ✅ Splash بحد أدنى وحد أقصى
+                var splashFinished by remember { mutableStateOf(false) }
+                var loadedOnboarding by remember { mutableStateOf<Boolean?>(null) }
+                var loadedPermission by remember { mutableStateOf<Boolean?>(null) }
 
-                val isPermissionCompleted by prefManager.isPermissionCompleted
-                    .collectAsState(initial = false)
+                // ⏱️ Splash timer (1.5 ثانية كحد أقصى)
+                LaunchedEffect(Unit) {
+                    delay(1500)
+                    splashFinished = true
+                }
+
+                // 📥 تحميل القيم من الـ DataStore بأمان
+                LaunchedEffect(Unit) {
+                    try {
+                        prefManager.isOnboardingCompleted.collect {
+                            loadedOnboarding = it
+                            Log.d("MainActivity", "Onboarding loaded: $it")
+                        }
+                    } catch (e: Exception) {
+                        Log.e("MainActivity", "Error loading onboarding: ${e.message}")
+                        loadedOnboarding = false
+                    }
+                }
+
+                LaunchedEffect(Unit) {
+                    try {
+                        prefManager.isPermissionCompleted.collect {
+                            loadedPermission = it
+                            Log.d("MainActivity", "Permission loaded: $it")
+                        }
+                    } catch (e: Exception) {
+                        Log.e("MainActivity", "Error loading permission: ${e.message}")
+                        loadedPermission = false
+                    }
+                }
+
+                // 🚨 Safety net: لو DataStore اتعطل لأي سبب، بعد 3 ثواني روح للـ Onboarding
+                LaunchedEffect(Unit) {
+                    delay(3000)
+                    if (loadedOnboarding == null) {
+                        Log.w("MainActivity", "⚠️ DataStore timeout - defaulting to false")
+                        loadedOnboarding = false
+                    }
+                    if (loadedPermission == null) {
+                        loadedPermission = false
+                    }
+                }
+
+                val isReady = splashFinished &&
+                        loadedOnboarding != null &&
+                        loadedPermission != null
 
                 when {
-                    !isOnboardingCompleted -> {
+                    !isReady -> {
+                        SplashScreen()
+                    }
+                    loadedOnboarding == false -> {
                         HomeScreen(
                             showOnboarding = true,
                             onFinished = {
@@ -63,8 +125,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
-
-                    !isPermissionCompleted -> {
+                    loadedPermission == false -> {
                         PermissionScreen(
                             onAllGranted = {
                                 scope.launch {
@@ -73,7 +134,6 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
-
                     else -> {
                         HomeScreen(
                             showOnboarding = false,
@@ -85,12 +145,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ⭐⭐⭐ تشغيل خدمة المراقبة الدائمة
     private fun startBackgroundMonitorService() {
         val intent = Intent(this, BackgroundMonitorService::class.java).apply {
             action = BackgroundMonitorService.ACTION_START
         }
-
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(intent)
@@ -98,7 +156,7 @@ class MainActivity : ComponentActivity() {
                 startService(intent)
             }
         } catch (e: Exception) {
-            // ignore
+            Log.e("MainActivity", "Service start failed: ${e.message}")
         }
     }
 }

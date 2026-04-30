@@ -1,0 +1,372 @@
+package com.example.usageguard.ui.schedules
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.usageguard.data.model.ScheduleRule
+import com.example.usageguard.ui.theme.AppColors
+
+@Composable
+fun SchedulesScreen(
+    onBack: () -> Unit,
+    viewModel: SchedulesViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsState()
+    var showEditor by remember { mutableStateOf(false) }
+    var editingRule by remember { mutableStateOf<ScheduleRule?>(null) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppColors.Background)
+    ) {
+        // Top Bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = AppColors.AccentGold
+                )
+            }
+            Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
+                Text(
+                    "Schedule Rules",
+                    color = AppColors.TextWhite,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Time-based blocking",
+                    color = AppColors.TextGray,
+                    fontSize = 12.sp
+                )
+            }
+            FloatingActionButton(
+                onClick = { editingRule = null; showEditor = true },
+                modifier = Modifier.size(44.dp),
+                containerColor = AppColors.AccentGold,
+                contentColor = AppColors.Background
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Rule")
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            // Presets
+            if (state.rules.isEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "QUICK PRESETS",
+                        color = AppColors.AccentGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+                items(SchedulePreset.entries.toList()) { preset ->
+                    PresetCard(
+                        preset = preset,
+                        onClick = { viewModel.addPreset(preset) }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+            }
+
+            // Active Rules
+            if (state.rules.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "YOUR RULES (${state.rules.size})",
+                        color = AppColors.AccentGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+                items(state.rules, key = { it.id }) { rule ->
+                    RuleCard(
+                        rule = rule,
+                        onToggle = { viewModel.toggleRule(rule.id, it) },
+                        onClick = { editingRule = rule; showEditor = true },
+                        onDelete = { viewModel.deleteRule(rule.id) }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+            }
+        }
+    }
+
+    if (showEditor) {
+        ScheduleEditorDialog(
+            existing = editingRule,
+            onDismiss = { showEditor = false; editingRule = null },
+            onSave = { rule ->
+                if (editingRule == null) viewModel.addRule(rule)
+                else viewModel.updateRule(rule)
+                showEditor = false
+                editingRule = null
+            }
+        )
+    }
+}
+
+// ─────────────────────────────────────────────
+@Composable
+private fun PresetCard(preset: SchedulePreset, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(
+                        AppColors.AccentGold.copy(alpha = 0.12f),
+                        RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = preset.emoji, fontSize = 22.sp)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = preset.displayName,
+                    color = AppColors.TextWhite,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "${"%02d".format(preset.startHour)}:00 - ${"%02d".format(preset.endHour)}:00",
+                    color = AppColors.AccentGold,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "Blocks ${preset.categories.size} categories",
+                    color = AppColors.TextGray,
+                    fontSize = 11.sp
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .background(
+                        AppColors.AccentGold.copy(alpha = 0.15f),
+                        RoundedCornerShape(8.dp)
+                    )
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = "+ Add",
+                    color = AppColors.AccentGold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────
+@Composable
+private fun RuleCard(
+    rule: ScheduleRule,
+    onToggle: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val isActive = rule.isActiveNow()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isActive)
+                AppColors.Green.copy(alpha = 0.10f)
+            else
+                AppColors.CardBackground
+        ),
+        shape = RoundedCornerShape(18.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onClick() }
+                .padding(16.dp)
+        ) {
+            // Top Row
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            if (rule.isEnabled)
+                                AppColors.AccentGold.copy(alpha = 0.15f)
+                            else
+                                AppColors.TrackGray,
+                            RoundedCornerShape(14.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = rule.emoji, fontSize = 24.sp)
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = rule.name,
+                            color = AppColors.TextWhite,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (isActive) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .background(
+                                        AppColors.Green,
+                                        RoundedCornerShape(8.dp)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "ACTIVE",
+                                    color = AppColors.Background,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${rule.startTimeStr()} - ${rule.endTimeStr()}",
+                        color = AppColors.AccentGold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                Switch(
+                    checked = rule.isEnabled,
+                    onCheckedChange = onToggle,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = AppColors.AccentGold,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = AppColors.TrackGray
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Days
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ScheduleRule.DAYS_SHORT.forEachIndexed { index, day ->
+                    val isSelected = rule.activeDays.contains(index)
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .background(
+                                if (isSelected) AppColors.AccentGold
+                                else AppColors.TrackGray,
+                                CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = day,
+                            color = if (isSelected) AppColors.Background
+                            else AppColors.TextGray,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Stats Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .background(
+                            AppColors.Background,
+                            RoundedCornerShape(8.dp)
+                        )
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "🚫",
+                        fontSize = 11.sp
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "${rule.blockedCategories.size + rule.blockedPackages.size} items",
+                        color = AppColors.TextGray,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = "Delete",
+                        tint = AppColors.Red,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}

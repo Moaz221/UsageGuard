@@ -11,19 +11,23 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import com.example.usageguard.data.BlockListDataStore
+import com.example.usageguard.data.InsightsDataStore
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.settings.SettingsDataStore
+import com.example.usageguard.utils.AchievementTracker
+import com.example.usageguard.utils.InsightsEngine
 import com.example.usageguard.utils.NotificationHelper
+import com.example.usageguard.utils.SmartNotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -38,11 +42,19 @@ class BackgroundMonitorService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var monitorJob: Job? = null
+    private var insightsJob: Job? = null
 
     private val notificationHelper by lazy { NotificationHelper(applicationContext) }
     private val settingsStore by lazy { SettingsDataStore(applicationContext) }
     private val usageRepository by lazy { DataUsageRepository(applicationContext) }
     private val blockListDataStore by lazy { BlockListDataStore(applicationContext) }
+
+    private val achievementTracker by lazy { AchievementTracker(applicationContext) }
+    private val insightsEngine by lazy {
+        InsightsEngine(applicationContext, usageRepository, settingsStore)
+    }
+    private val smartNotifier by lazy { SmartNotificationHelper(applicationContext) }
+    private val insightsStore by lazy { InsightsDataStore(applicationContext) }
 
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -52,10 +64,15 @@ class BackgroundMonitorService : Service() {
     private var hasShownLimitWarning = false
     private var lastCheckPercent = 0.0
 
+    // ⭐ جديد: نخزن آخر قيمة للـ flag
+    @Volatile
+    private var mobileDataWarningCurrentlyEnabled = true
+
     override fun onCreate() {
         super.onCreate()
         Log.d(TAG, "✅ Background Monitor Service Created")
         observeSettingsChanges()
+        observeMobileDataWarningFlag() // ⭐ جديد
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -70,22 +87,45 @@ class BackgroundMonitorService : Service() {
     }
 
     private fun startMonitoring() {
-        // Start as foreground service using NotificationHelper
         val notification = notificationHelper.getBgMonitorNotification("Initializing usage monitor...")
         startForeground(NotificationHelper.NOTIFICATION_BG_MONITOR, notification)
 
         registerNetworkCallback()
         startUsageMonitorLoop()
+        startInsightsMonitor()
         Log.d(TAG, "🚀 Background monitoring started")
     }
 
     private fun observeSettingsChanges() {
-        // We could react to settings changes immediately if needed
         settingsStore.dataLimitGB
             .onEach { limit ->
                 Log.d(TAG, "⚙️ Data limit updated: $limit GB")
-                // Force a check if limit changes significantly
                 checkLimitAndNotify()
+            }
+            .launchIn(serviceScope)
+    }
+
+    // ⭐⭐⭐ الإصلاح الأساسي: مراقبة الـ flag وإلغاء الإشعار لما يتقفل
+    private fun observeMobileDataWarningFlag() {
+        settingsStore.mobileDataWarningEnabled
+            .distinctUntilChanged()
+            .onEach { enabled ->
+                mobileDataWarningCurrentlyEnabled = enabled
+                Log.d(TAG, "🔔 Mobile Data Warning toggle changed: $enabled")
+
+                if (!enabled) {
+                    // ✅ المستخدم قفل الـ toggle → اقفل الإشعار فوراً
+                    notificationHelper.cancelNotification(NotificationHelper.NOTIFICATION_MOBILE_DATA)
+                    hasShownMobileDataWarning = false
+                    Log.d(TAG, "❌ Mobile Data Warning cancelled by user")
+                } else {
+                    // ✅ المستخدم فتح الـ toggle → reset
+                    hasShownMobileDataWarning = false
+                    // لو على Mobile Data دلوقتي، اعرض الإشعار
+                    if (isOnMobileData) {
+                        checkAndSendMobileDataWarning()
+                    }
+                }
             }
             .launchIn(serviceScope)
     }
@@ -142,8 +182,12 @@ class BackgroundMonitorService : Service() {
 
     private fun checkAndSendMobileDataWarning() {
         serviceScope.launch {
+            // ⭐ شيك الأول لو الـ flag مقفول
             val enabled = settingsStore.mobileDataWarningEnabled.first()
-            if (!enabled) return@launch
+            if (!enabled) {
+                Log.d(TAG, "🔕 Mobile Data Warning disabled by user. Skipping.")
+                return@launch
+            }
 
             if (hasShownMobileDataWarning) return@launch
             hasShownMobileDataWarning = true
@@ -160,9 +204,13 @@ class BackgroundMonitorService : Service() {
                     limitGB = limitGB,
                     usedGB = usedGB
                 )
-                
-                notificationHelper.updateBgMonitorNotification("⚠️ Using Mobile Data: ${"%.2f".format(usedGB)} GB used")
-                Log.d(TAG, "📨 Mobile Data warning sent")
+
+                // ⭐ Update foreground بس لو الـ flag مفتوح
+                if (mobileDataWarningCurrentlyEnabled) {
+                    notificationHelper.updateBgMonitorNotification(
+                        "⚠️ Using Mobile Data: ${"%.2f".format(usedGB)} GB used"
+                    )
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "❌ Error sending mobile data warning: ${e.message}")
             }
@@ -181,72 +229,137 @@ class BackgroundMonitorService : Service() {
                 delay(USAGE_CHECK_INTERVAL_MS)
             }
         }
-        Log.d(TAG, "📊 Usage monitor loop started")
     }
 
     private suspend fun checkLimitAndNotify() {
-        val limitGB = settingsStore.dataLimitGB.first()
-        val threshold = settingsStore.alertThreshold.first()
-        val autoBlock = settingsStore.autoBlockEnabled.first()
-        val shieldEnabled = settingsStore.dataShieldEnabled.first()
+        try {
+            val limitGB = settingsStore.dataLimitGB.first()
+            val threshold = settingsStore.alertThreshold.first()
+            val autoBlock = settingsStore.autoBlockEnabled.first()
 
-        if (limitGB <= 0) return
+            if (limitGB <= 0) return
 
-        val appsUsage = usageRepository.getAppsDataUsage().first()
-        val totalBytes = appsUsage.sumOf { it.usageBytes }
-        val usedGB = totalBytes / (1024.0 * 1024.0 * 1024.0)
-        val percent = usedGB / limitGB
-        lastCheckPercent = percent
+            val appsUsage = usageRepository.getAppsDataUsage().first()
+            val totalBytes = appsUsage.sumOf { it.usageBytes }
+            val usedGB = totalBytes / (1024.0 * 1024.0 * 1024.0)
+            val percent = usedGB / limitGB
+            lastCheckPercent = percent
 
-        // Update persistent notification with real stats
-        val statusText = if (isOnMobileData) "📶 Mobile: " else "🏠 WiFi: "
-        notificationHelper.updateBgMonitorNotification(
-            "$statusText${"%.2f".format(usedGB)} / ${"%.1f".format(limitGB)} GB (${(percent * 100).toInt()}%)"
-        )
+            val statusText = if (isOnMobileData && mobileDataWarningCurrentlyEnabled) {
+                "📶 Mobile: "
+            } else if (isOnMobileData) {
+                ""
+            } else {
+                "🏠 WiFi: "
+            }
 
-        Log.d(TAG, "📊 Usage: %.2f / %.2f GB (%.0f%%)".format(usedGB, limitGB, percent * 100))
-
-        // 1. Threshold Warning
-        if (percent >= threshold && !hasShownLimitWarning) {
-            hasShownLimitWarning = true
-            notificationHelper.showLimitWarningNotification(
-                usedGB = usedGB,
-                limitGB = limitGB,
-                threshold = (threshold * 100).toInt()
+            notificationHelper.updateBgMonitorNotification(
+                "$statusText${"%.2f".format(usedGB)} / ${"%.1f".format(limitGB)} GB (${(percent * 100).toInt()}%)"
             )
-        }
 
-        // 2. Limit Reached (100%+)
-        if (percent >= 1.0) {
-            notificationHelper.showLimitReachedNotification(usedGB, limitGB)
-            
-            // Auto-block logic: Block top-consuming app if not already blocked
-            if (autoBlock && appsUsage.isNotEmpty()) {
-                val topApp = appsUsage.first()
-                val blockedPackages = blockListDataStore.blockedPackages.first()
-                if (!blockedPackages.contains(topApp.packageName)) {
-                    blockListDataStore.addToBlockList(topApp.packageName)
-                    notificationHelper.showAppBlockedNotification(topApp.name, limitGB)
-                    Log.d(TAG, "🚫 Auto-blocked top app: ${topApp.name}")
+            if (percent >= threshold && !hasShownLimitWarning) {
+                hasShownLimitWarning = true
+                notificationHelper.showLimitWarningNotification(
+                    usedGB = usedGB,
+                    limitGB = limitGB,
+                    threshold = (threshold * 100).toInt()
+                )
+            }
+
+            if (percent >= 1.0) {
+                notificationHelper.showLimitReachedNotification(usedGB, limitGB)
+                if (autoBlock && appsUsage.isNotEmpty()) {
+                    val topApp = appsUsage.first()
+                    val blockedPackages = blockListDataStore.blockedPackages.first()
+                    if (!blockedPackages.contains(topApp.packageName)) {
+                        blockListDataStore.addToBlockList(topApp.packageName)
+                        notificationHelper.showAppBlockedNotification(topApp.name, limitGB)
+                    }
                 }
             }
+
+            if (percent < threshold) {
+                hasShownLimitWarning = false
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // ✅ متجاهلش الـ cancellation - ده عادي
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ checkLimitAndNotify error: ${e.message}")
+        }
+    }
+
+    private fun startInsightsMonitor() {
+        insightsJob?.cancel()
+        insightsJob = serviceScope.launch {
+            while (isActive) {
+                try {
+                    val insights = insightsEngine.generateInsights()
+                    val dismissedIds = insightsStore.dismissedIds.first()
+                    val readIds = insightsStore.readIds.first()
+
+                    val filtered = insights
+                        .filter { !dismissedIds.contains(it.id) }
+                        .map { it.copy(isRead = readIds.contains(it.id)) }
+
+                    insightsStore.saveInsights(filtered)
+
+                    filtered.filter {
+                        !it.isRead && it.type.priority <= 2
+                    }.forEach { insight ->
+                        smartNotifier.showInsight(insight)
+                        insightsStore.markAsRead(insight.id)
+                    }
+
+                    val newlyUnlocked = achievementTracker.checkAllAchievements()
+                    achievementTracker.updateCurrentChallenge()
+
+                    newlyUnlocked.forEach { achievement ->
+                        showAchievementNotification(achievement)
+                    }
+
+                    Log.d(TAG, "✅ Insights & achievements check completed")
+                } catch (e: Exception) {
+                    Log.e(TAG, "❌ Insights monitor error: ${e.message}")
+                }
+                delay(30 * 60 * 1000L)
+            }
+        }
+    }
+
+    private fun showAchievementNotification(
+        achievement: com.example.usageguard.data.model.AchievementId
+    ) {
+        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            android.app.Notification.Builder(this, "smart_insights")
+                .setContentTitle("🎉 Achievement Unlocked!")
+                .setContentText("${achievement.emoji} ${achievement.displayName}")
+                .setStyle(
+                    android.app.Notification.BigTextStyle()
+                        .bigText("${achievement.emoji} ${achievement.displayName}\n${achievement.description}\n+100 points!")
+                )
+                .setSmallIcon(android.R.drawable.btn_star_big_on)
+                .setAutoCancel(true)
+                .build()
+        } else {
+            @Suppress("DEPRECATION")
+            android.app.Notification.Builder(this)
+                .setContentTitle("🎉 Achievement Unlocked!")
+                .setContentText("${achievement.emoji} ${achievement.displayName}")
+                .setSmallIcon(android.R.drawable.btn_star_big_on)
+                .setAutoCancel(true)
+                .build()
         }
 
-        // 3. Data Shield Logic (Extra protection)
-        if (shieldEnabled && percent >= 0.9) {
-             // Maybe reduce interval or perform extra checks
-             Log.d(TAG, "🛡️ Data Shield active: approaching limit")
-        }
-
-        // Reset threshold warning if usage drops (e.g., new period or limit increased)
-        if (percent < threshold) {
-            hasShownLimitWarning = false
-        }
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        nm?.notify(7000 + achievement.ordinal, notification)
     }
 
     private fun stopMonitoring() {
         monitorJob?.cancel()
         monitorJob = null
+        insightsJob?.cancel()
+        insightsJob = null
 
         try {
             networkCallback?.let { connectivityManager?.unregisterNetworkCallback(it) }
@@ -272,7 +385,6 @@ class BackgroundMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        Log.d(TAG, "⚠️ Task removed, attempting restart")
         val restartIntent = Intent(applicationContext, BackgroundMonitorService::class.java).apply {
             action = ACTION_START
         }

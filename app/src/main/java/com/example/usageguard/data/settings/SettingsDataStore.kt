@@ -44,6 +44,9 @@ class SettingsDataStore(private val context: Context) {
         // ⭐ Performance Intervals
         val ACTIVE_MONITOR_INTERVAL_KEY = intPreferencesKey("active_monitor_interval_seconds")
         val BACKGROUND_MONITOR_INTERVAL_KEY = intPreferencesKey("background_monitor_interval_seconds")
+
+        // ⭐ Smart Mode
+        val SMART_MODE_ENABLED_KEY = booleanPreferencesKey("smart_mode_enabled")
     }
 
     // ============================================
@@ -118,6 +121,12 @@ class SettingsDataStore(private val context: Context) {
     val backgroundMonitorIntervalSeconds: Flow<Int>
         get() = context.settingsDataStore.data.map { prefs ->
             prefs[BACKGROUND_MONITOR_INTERVAL_KEY] ?: 30
+        }
+
+    // ⭐ Smart Mode Flow
+    val smartModeEnabled: Flow<Boolean>
+        get() = context.settingsDataStore.data.map { prefs ->
+            prefs[SMART_MODE_ENABLED_KEY] ?: false
         }
 
     // ============================================
@@ -199,6 +208,12 @@ class SettingsDataStore(private val context: Context) {
     suspend fun saveBackgroundMonitorInterval(seconds: Int) {
         context.settingsDataStore.edit { prefs ->
             prefs[BACKGROUND_MONITOR_INTERVAL_KEY] = seconds
+        }
+    }
+
+    suspend fun saveSmartModeEnabled(enabled: Boolean) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[SMART_MODE_ENABLED_KEY] = enabled
         }
     }
 }

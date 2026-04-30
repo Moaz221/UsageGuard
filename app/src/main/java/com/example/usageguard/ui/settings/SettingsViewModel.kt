@@ -72,6 +72,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 ) }
             }.collect {}
         }
+
+        // ⭐ المجموعة الرابعة الجديدة - Smart Mode
+        viewModelScope.launch {
+            settingsDataStore.smartModeEnabled.collect { smartMode ->
+                _state.update { it.copy(smartModeEnabled = smartMode) }
+            }
+        }
     }
 
     // ============================================
@@ -211,6 +218,21 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(dataShieldEnabled = enabled) }
         viewModelScope.launch {
             settingsDataStore.saveDataShieldEnabled(enabled)
+        }
+    }
+
+    // ============================================
+    // ⭐ Smart Mode
+    // ============================================
+
+    fun toggleSmartMode(enabled: Boolean) {
+        _state.update { it.copy(smartModeEnabled = enabled) }
+        viewModelScope.launch {
+            settingsDataStore.saveSmartModeEnabled(enabled)
+
+            // ⭐ تنبيه الـ VPN service لإعادة التشغيل بالـ mode الجديد
+            val intent = android.content.Intent("com.example.usageguard.UPDATE_BLOCK_LIST")
+            getApplication<Application>().sendBroadcast(intent)
         }
     }
 

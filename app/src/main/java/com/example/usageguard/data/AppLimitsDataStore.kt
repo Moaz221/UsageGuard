@@ -75,7 +75,7 @@ class AppLimitsDataStore(private val context: Context) {
         }
     }
 
-    // ⭐ تفعيل / تعطيل الليميت بدون حذف الرقم
+    //  تفعيل / تعطيل الليميت بدون حذف الرقم
     suspend fun toggleAppLimitStatus(packageName: String, enabled: Boolean) {
         context.appLimitsDataStore.edit { prefs ->
             prefs[getEnabledKey(packageName)] = enabled

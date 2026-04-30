@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.VpnService
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.usageguard.data.BlockListDataStore
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.service.SmartVpnService
 import com.example.usageguard.data.settings.SettingsDataStore
@@ -30,6 +31,7 @@ class DashboardViewModel(
     private val context = application.applicationContext
     private val repository = DataUsageRepository(context)
     private val settingsDataStore = SettingsDataStore(context)
+    private val blockListDataStore = BlockListDataStore(context)
     private val networkMonitor = NetworkMonitor(context)
     private val notificationHelper = NotificationHelper(context)
 
@@ -354,6 +356,20 @@ class DashboardViewModel(
                     AppAlert("TikTok", "com.zhiliaoapp.musically", null, "high usage", "2 hours ago", AlertSeverity.CRITICAL)
                 )
             )
+        }
+    }
+
+    // ⭐ تنفيذ البلوك لتطبيق معين
+    fun blockSpecificApp(packageName: String) {
+        viewModelScope.launch {
+            blockListDataStore.addToBlockList(packageName)
+        }
+    }
+
+    // ⭐ تنفيذ WiFi Only لتطبيق معين (مؤقتاً نضيفه للبلوك ليست)
+    fun setAppWifiOnly(packageName: String) {
+        viewModelScope.launch {
+            blockListDataStore.addToBlockList(packageName)
         }
     }
 }

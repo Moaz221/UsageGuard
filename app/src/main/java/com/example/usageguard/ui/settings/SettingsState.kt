@@ -51,5 +51,8 @@ data class SettingsState(
 
     // ⭐ General
     val mobileDataWarningEnabled: Boolean = true,
-    val dataShieldEnabled: Boolean = false
+    val dataShieldEnabled: Boolean = false,
+
+    // ⭐ Smart Mode - Block all except active app
+    val smartModeEnabled: Boolean = false
 )

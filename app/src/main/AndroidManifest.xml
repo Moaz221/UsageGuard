@@ -1,45 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-
     <!-- صلاحيات الإنترنت والشبكة -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-
-    <!-- صلاحية قراءة استهلاك البيانات -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" /> <!-- صلاحية قراءة استهلاك البيانات -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
-        tools:ignore="ProtectedPermissions" />
-
-    <!-- صلاحيات الـ Foreground Service -->
+        tools:ignore="ProtectedPermissions" /> <!-- صلاحيات الـ Foreground Service -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-
-    <!-- الإشعارات -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <!-- البدء التلقائي بعد إعادة تشغيل الجهاز -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <!-- منع النظام من قتل الخدمة -->
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-
-    <!-- VPN -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" /> <!-- الإشعارات -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- البدء التلقائي بعد إعادة تشغيل الجهاز -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> <!-- منع النظام من قتل الخدمة -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" /> <!-- VPN -->
     <uses-permission
         android:name="android.permission.BIND_VPN_SERVICE"
-        tools:ignore="ProtectedPermissions" />
-
-    <!-- جلب التطبيقات -->
+        tools:ignore="ProtectedPermissions" /> <!-- جلب التطبيقات -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="QueryAllPackagesPermission" />
-
-    <!-- استثناء من Battery Optimization -->
+        tools:ignore="QueryAllPackagesPermission" /> <!-- استثناء من Battery Optimization -->
     <uses-permission
         android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:ignore="BatteryLife" />
+
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" 
+        android:maxSdkVersion="28" />
 
     <application
         android:allowBackup="true"
@@ -50,30 +36,40 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.UsageGuard">
+        
+        <!-- ═══ AdMob App ID ═══ -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="@string/admob_app_id" />
 
+        <activity
+            android:name=".ui.statistcs.StatisticsScreen"
+            android:exported="false"
+            android:label="@string/title_activity_statistics_screen"
+            android:theme="@style/Theme.UsageGuard"
+            tools:ignore="MissingClass" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.UsageGuard">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
-
-        <!-- ⭐ Widget Receiver -->
+        </activity> <!-- ⭐ Widget Receiver -->
+        
         <receiver
             android:name=".ui.widgets.UsageWidgetReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
+
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/usage_widget_info" />
-        </receiver>
-
-        <!-- خدمة الـ VPN -->
+        </receiver> <!-- خدمة الـ VPN -->
         <service
             android:name=".data.service.SmartVpnService"
             android:exported="false"
@@ -82,20 +78,17 @@
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
+
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="VPN functionality for data monitoring and blocking" />
-        </service>
-
-        <!-- خدمة المراقبة في الخلفية -->
+        </service> <!-- خدمة المراقبة في الخلفية -->
         <service
             android:name=".data.service.BackgroundMonitorService"
+            android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="dataSync"
-            android:enabled="true"
-            android:stopWithTask="false" />
-
-        <!-- Receiver للبدء التلقائي -->
+            android:stopWithTask="false" /> <!-- Receiver للبدء التلقائي -->
         <receiver
             android:name=".receiver.BootReceiver"
             android:enabled="true"
@@ -107,6 +100,17 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
+
+        <!-- FileProvider للمشاركة -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 
