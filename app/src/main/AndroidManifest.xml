@@ -100,12 +100,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- زرار "احجب أعلى تطبيق" من الإشعار -->
-        <receiver
-            android:name=".receiver.BlockTopAppReceiver"
-            android:enabled="true"
-            android:exported="false" />
-
         <!-- FileProvider للمشاركة -->
         <provider
             android:name="androidx.core.content.FileProvider"

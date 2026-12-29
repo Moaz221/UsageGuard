@@ -11,7 +11,6 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import com.example.usageguard.MainActivity
 import com.example.usageguard.R
-import com.example.usageguard.receiver.BlockTopAppReceiver
 import com.example.usageguard.ui.apps.AppItem
 
 class NotificationHelper(private val context: Context) {
@@ -32,6 +31,7 @@ class NotificationHelper(private val context: Context) {
         const val NOTIFICATION_LIMIT_WARNING = 3004
         const val NOTIFICATION_BG_MONITOR = 2001
         const val NOTIFICATION_USAGE_SUMMARY = 3005
+        const val NOTIFICATION_SHIELD_SUGGESTION = 3006
 
         private const val COLOR_GOLD = 0xFFD4A017.toInt()
         private const val COLOR_RED = 0xFFEF4444.toInt()
@@ -125,14 +125,60 @@ class NotificationHelper(private val context: Context) {
         )
     }
 
+    /**
+     * زرار "احجب أعلى تطبيق" بيفتح التطبيق، لأن الحجب الفعلي محتاج الحماية (VPN) شغالة
+     * ولو مش شغالة لازم موافقة المستخدم.
+     */
     private fun getBlockTopAppPendingIntent(): PendingIntent {
-        val intent = Intent(context, BlockTopAppReceiver::class.java).apply {
-            action = BlockTopAppReceiver.ACTION_BLOCK_TOP_APP
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_BLOCK_TOP_APP, true)
         }
-        return PendingIntent.getBroadcast(
+        return PendingIntent.getActivity(
             context, 700, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
+
+    /** بيفتح التطبيق على شاشة الإعدادات */
+    private fun getSettingsPendingIntent(): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true)
+        }
+        return PendingIntent.getActivity(
+            context, 900, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /**
+     * إشعار بيبدأ بالسبب ("انت بتستهلك نت كتير") مش باسم الفيتشر.
+     */
+    fun showShieldSuggestion(percent: Int) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+
+        val notif = NotificationCompat.Builder(context, CHANNEL_NETWORK)
+            .setSmallIcon(R.drawable.ic_notif_network)
+            .setContentTitle(str(R.string.shield_suggestion_title))
+            .setContentText(str(R.string.shield_suggestion_text, percent))
+            .setColor(COLOR_ORANGE)
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .setBigContentTitle(str(R.string.shield_suggestion_title))
+                    .bigText(str(R.string.shield_suggestion_text, percent))
+            )
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(getSettingsPendingIntent())
+            .setAutoCancel(true)
+            .addAction(
+                R.drawable.ic_notif_block,
+                str(R.string.shield_suggestion_action),
+                getSettingsPendingIntent()
+            )
+            .build()
+
+        nm.notify(NOTIFICATION_SHIELD_SUGGESTION, notif)
     }
 
     // ═══════════════════════════════════════════

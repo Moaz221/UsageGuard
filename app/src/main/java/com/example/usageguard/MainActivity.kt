@@ -2,6 +2,7 @@ package com.example.usageguard
 
 import android.Manifest
 import android.content.Intent
+import android.net.VpnService
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -11,11 +12,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.usageguard.data.PreferenceManager
+import com.example.usageguard.data.service.SmartVpnService
 import com.example.usageguard.utils.QuickBlock
 import com.example.usageguard.data.service.BackgroundMonitorService
 import com.example.usageguard.ui.permissions.PermissionScreen
@@ -29,8 +35,29 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     companion object {
-        /** الـwidget بيبعت الـextra ده لما المستخدم يدوس "احجب أعلى تطبيق" */
+        /** الـwidget والإشعار بيبعتوا الـextra ده لما المستخدم يدوس "احجب أعلى تطبيق" */
         const val EXTRA_BLOCK_TOP_APP = "extra_block_top_app"
+
+        /** إشعار Data Shield بيفتح التطبيق على الإعدادات */
+        const val EXTRA_OPEN_SETTINGS = "extra_open_settings"
+    }
+
+    private val showVpnRequiredDialog = mutableStateOf(false)
+    private val openSettingsRequest = mutableStateOf(false)
+    private var pendingBlockAfterConsent = false
+
+    private val vpnConsentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            startShieldService()
+            if (pendingBlockAfterConsent) {
+                blockTopAppNow()
+            }
+        } else {
+            Toast.makeText(this, R.string.vpn_needed_declined, Toast.LENGTH_LONG).show()
+        }
+        pendingBlockAfterConsent = false
     }
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -148,9 +175,49 @@ class MainActivity : ComponentActivity() {
                     else -> {
                         HomeScreen(
                             showOnboarding = false,
-                            onFinished = {}
+                            onFinished = {},
+                            openSettings = openSettingsRequest.value
                         )
                     }
+                }
+
+                // ⭐ الحجب محتاج الحماية شغالة: نشرح السبب ونطلب موافقة الـVPN
+                if (showVpnRequiredDialog.value) {
+                    AlertDialog(
+                        onDismissRequest = { showVpnRequiredDialog.value = false },
+                        title = { Text(stringResource(R.string.vpn_needed_title)) },
+                        text = { Text(stringResource(R.string.vpn_needed_message)) },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    showVpnRequiredDialog.value = false
+                                    val prepareIntent = VpnService.prepare(this@MainActivity)
+                                    if (prepareIntent != null) {
+                                        pendingBlockAfterConsent = true
+                                        vpnConsentLauncher.launch(prepareIntent)
+                                    } else {
+                                        blockTopAppNow(startShieldAfter = true)
+                                    }
+                                }
+                            ) {
+                                Text(stringResource(R.string.vpn_needed_confirm))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = {
+                                    showVpnRequiredDialog.value = false
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        R.string.vpn_needed_declined,
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            ) {
+                                Text(stringResource(R.string.vpn_needed_cancel))
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -163,9 +230,32 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_BLOCK_TOP_APP, false) != true) return
+        if (intent == null) return
 
-        intent.removeExtra(EXTRA_BLOCK_TOP_APP)
+        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
+            intent.removeExtra(EXTRA_OPEN_SETTINGS)
+            openSettingsRequest.value = true
+        }
+
+        if (intent.getBooleanExtra(EXTRA_BLOCK_TOP_APP, false)) {
+            intent.removeExtra(EXTRA_BLOCK_TOP_APP)
+            requestBlockTopApp()
+        }
+    }
+
+    /**
+     * الحجب الفعلي محتاج الحماية (VPN) شغالة. لو الموافقة متخدة قبل كده بنكمل على طول،
+     * ولو لأ بنشرح السبب ونطلب الموافقة الأول.
+     */
+    private fun requestBlockTopApp() {
+        if (VpnService.prepare(this) == null) {
+            blockTopAppNow(startShieldAfter = !isShieldRunning())
+        } else {
+            showVpnRequiredDialog.value = true
+        }
+    }
+
+    private fun blockTopAppNow(startShieldAfter: Boolean = false) {
         lifecycleScope.launch {
             val blocked = try {
                 QuickBlock.blockTopApp(applicationContext)
@@ -174,9 +264,31 @@ class MainActivity : ComponentActivity() {
                 null
             }
 
+            if (startShieldAfter) {
+                startShieldService()
+            }
+
             val message = blocked?.let { getString(R.string.blocked_toast, it.name) }
                 ?: getString(R.string.blocked_none)
             Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun isShieldRunning(): Boolean =
+        getSharedPreferences("vpn_state", MODE_PRIVATE).getBoolean("is_running", false)
+
+    private fun startShieldService() {
+        val intent = Intent(this, SmartVpnService::class.java).apply {
+            action = SmartVpnService.ACTION_START
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Shield start failed: ${e.message}")
         }
     }
 

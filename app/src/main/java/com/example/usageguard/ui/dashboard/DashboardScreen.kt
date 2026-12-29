@@ -113,7 +113,10 @@ sealed class BottomNavItem(
 }
 
 @Composable
-fun DashboardScreen(viewModel: DashboardViewModel) {
+fun DashboardScreen(
+    viewModel: DashboardViewModel,
+    initialNavIndex: Int = 0
+) {
 
     val state by viewModel.state.collectAsState()
     val hasPermission by viewModel.hasPermission.collectAsState()
@@ -121,7 +124,7 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     val vpnNeedsPermission by viewModel.vpnNeedsPermission.collectAsState()
     val isOnMobileData by viewModel.isOnMobileData.collectAsState()
 
-    var selectedNavItem by remember { mutableIntStateOf(0) }
+    var selectedNavItem by remember(initialNavIndex) { mutableIntStateOf(initialNavIndex) }
 
     // ⭐ إعادة فحص الصلاحية والبيانات لما المستخدم يرجع من إعدادات النظام
     val lifecycleOwner = LocalLifecycleOwner.current

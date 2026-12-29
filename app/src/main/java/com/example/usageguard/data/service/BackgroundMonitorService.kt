@@ -44,6 +44,8 @@ class BackgroundMonitorService : Service() {
         const val ACTION_START = "ACTION_START_MONITOR"
         const val ACTION_STOP = "ACTION_STOP_MONITOR"
         const val USAGE_CHECK_INTERVAL_MS = 30_000L
+        private const val SHIELD_SUGGEST_THRESHOLD = 0.5
+        private const val SHIELD_SUGGEST_COOLDOWN_MS = 12 * 60 * 60 * 1000L
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -69,6 +71,7 @@ class BackgroundMonitorService : Service() {
     private var hasShownMobileDataWarning = false
     private var hasShownLimitWarning = false
     private var lastCheckPercent = 0.0
+    private var lastShieldSuggestionAt = 0L
 
     // ⭐ جديد: نخزن آخر قيمة للـ flag
     @Volatile
@@ -388,12 +391,30 @@ class BackgroundMonitorService : Service() {
             if (percent < threshold) {
                 hasShownLimitWarning = false
             }
+
+            // ⭐ لو على الموبايل والاستهلاك عالي والحماية مش شغالة: نبعت إشعار يبدأ بالسبب
+            maybeSuggestShield(percent)
         } catch (e: kotlinx.coroutines.CancellationException) {
             // ✅ متجاهلش الـ cancellation - ده عادي
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "❌ checkLimitAndNotify error: ${e.message}")
         }
+    }
+
+    private fun isShieldRunning(): Boolean =
+        getSharedPreferences("vpn_state", MODE_PRIVATE).getBoolean("is_running", false)
+
+    private fun maybeSuggestShield(percent: Double) {
+        if (!isOnMobileData) return
+        if (percent < SHIELD_SUGGEST_THRESHOLD) return
+        if (isShieldRunning()) return
+
+        val now = System.currentTimeMillis()
+        if (now - lastShieldSuggestionAt < SHIELD_SUGGEST_COOLDOWN_MS) return
+
+        lastShieldSuggestionAt = now
+        notificationHelper.showShieldSuggestion((percent * 100).toInt())
     }
 
     private fun startInsightsMonitor() {

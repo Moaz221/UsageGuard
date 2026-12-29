@@ -439,4 +439,12 @@
     <string name="vpn_notif_limit_content">Blocked: %1$s</string>
     <string name="ach_notif_title">🎉 Achievement unlocked!</string>
     <string name="ach_notif_big">%1$s\n%2$s\n+100 points!</string>
+    <string name="vpn_needed_title">Blocking needs the shield</string>
+    <string name="vpn_needed_message">To actually cut this app\'s internet, the shield (local VPN) has to be running. Turn it on and we\'ll block it right away.</string>
+    <string name="vpn_needed_confirm">Turn on and block</string>
+    <string name="vpn_needed_cancel">Not now</string>
+    <string name="vpn_needed_declined">Nothing was blocked - blocking needs the shield running.</string>
+    <string name="shield_suggestion_title">You\'re burning through data</string>
+    <string name="shield_suggestion_text">%1$d%% of your plan used on mobile data. Turn on Data Shield to stop the extra usage.</string>
+    <string name="shield_suggestion_action">Turn on Data Shield</string>
 </resources>

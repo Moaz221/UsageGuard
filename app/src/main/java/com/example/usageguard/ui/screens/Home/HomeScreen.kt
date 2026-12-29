@@ -55,6 +55,7 @@ data class OnboardingPage(
 fun HomeScreen(
     showOnboarding: Boolean,
     onFinished: () -> Unit,
+    openSettings: Boolean = false,
     // Modifier تم إضافته عشان تكون الـ Composable قابلة لإعادة الاستخدام بسهولة
     modifier: Modifier = Modifier
 ) {
@@ -153,7 +154,10 @@ fun HomeScreen(
     } else {
         // ⭐ هنا التغيير: بننادي على الـ DashboardScreen من الفولدر الجديد
         val dashboardViewModel: DashboardViewModel = viewModel()
-        DashboardScreen(viewModel = dashboardViewModel)
+        DashboardScreen(
+            viewModel = dashboardViewModel,
+            initialNavIndex = if (openSettings) 3 else 0
+        )
     }
 }
 

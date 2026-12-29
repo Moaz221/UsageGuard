@@ -414,4 +414,12 @@
     <string name="vpn_notif_limit_content">اتحجب: %1$s</string>
     <string name="ach_notif_title">🎉 إنجاز جديد!</string>
     <string name="ach_notif_big">%1$s\n%2$s\n+100 نقطة!</string>
+    <string name="vpn_needed_title">الحجب محتاج الحماية</string>
+    <string name="vpn_needed_message">عشان نقدر نقطع النت عن التطبيق فعلاً، لازم الحماية (VPN محلي) تكون شغالة. فعّلها وإحنا هنحجبه على طول.</string>
+    <string name="vpn_needed_confirm">فعّل واحجب</string>
+    <string name="vpn_needed_cancel">مش دلوقتي</string>
+    <string name="vpn_needed_declined">مفيش حاجة اتحجبت - الحجب محتاج الحماية تكون شغالة.</string>
+    <string name="shield_suggestion_title">انت بتستهلك نت كتير</string>
+    <string name="shield_suggestion_text">استهلكت %1$d%% من باقتك على بيانات الموبايل. فعّل Data Shield عشان توقف الاستهلاك الزيادة.</string>
+    <string name="shield_suggestion_action">فعّل Data Shield</string>
 </resources>
