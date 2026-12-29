@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,7 +14,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.usageguard.data.PreferenceManager
+import com.example.usageguard.utils.QuickBlock
 import com.example.usageguard.data.service.BackgroundMonitorService
 import com.example.usageguard.ui.permissions.PermissionScreen
 import com.example.usageguard.ui.screens.Home.HomeScreen
@@ -24,6 +27,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        /** الـwidget بيبعت الـextra ده لما المستخدم يدوس "احجب أعلى تطبيق" */
+        const val EXTRA_BLOCK_TOP_APP = "extra_block_top_app"
+    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -52,6 +60,9 @@ class MainActivity : ComponentActivity() {
 
         // ⭐ Background service
         startBackgroundMonitorService()
+
+        // ⭐ جاي من زرار الـwidget؟
+        handleIntent(intent)
 
         setContent {
             UsageGuardTheme {
@@ -142,6 +153,30 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_BLOCK_TOP_APP, false) != true) return
+
+        intent.removeExtra(EXTRA_BLOCK_TOP_APP)
+        lifecycleScope.launch {
+            val blocked = try {
+                QuickBlock.blockTopApp(applicationContext)
+            } catch (e: Exception) {
+                Log.e("MainActivity", "QuickBlock failed: ${e.message}")
+                null
+            }
+
+            val message = blocked?.let { getString(R.string.blocked_toast, it.name) }
+                ?: getString(R.string.blocked_none)
+            Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
         }
     }
 

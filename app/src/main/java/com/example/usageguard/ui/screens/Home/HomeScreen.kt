@@ -61,6 +61,11 @@ fun HomeScreen(
     if (showOnboarding) {
         val pages = listOf(
             OnboardingPage(
+                stringResource(R.string.onboarding_title_0),
+                stringResource(R.string.onboarding_desc_0),
+                R.raw.loading
+            ),
+            OnboardingPage(
                 stringResource(R.string.onboarding_title_1),
                 stringResource(R.string.onboarding_desc_1),
                 R.raw.wifigard

@@ -1,0 +1,61 @@
+package com.example.usageguard.utils
+
+import com.example.usageguard.ui.apps.AppItem
+import kotlin.math.ceil
+
+/**
+ * كل حسابات الحد في مكان واحد، دوال pure (من غير Android) عشان تتختبر.
+ */
+object LimitEvaluator {
+
+    fun percent(usedGB: Double, limitGB: Double): Double {
+        if (limitGB <= 0.0) return 0.0
+        return usedGB / limitGB
+    }
+
+    fun isOverThreshold(percent: Double, threshold: Double): Boolean = percent >= threshold
+
+    fun isOverLimit(percent: Double): Boolean = percent >= 1.0
+
+    /**
+     * توقع كام يوم باقي على ما الباقة تخلص، بناءً على متوسط الاستهلاك اليومي.
+     * بيرجع null لو مفيش بيانات كفاية.
+     */
+    fun daysUntilLimit(usedGB: Double, limitGB: Double, elapsedDays: Int): Int? {
+        if (limitGB <= 0.0) return null
+        val remaining = limitGB - usedGB
+        if (remaining <= 0.0) return 0
+        if (elapsedDays <= 0) return null
+
+        val perDay = usedGB / elapsedDays
+        if (perDay <= 0.0) return null
+
+        return ceil(remaining / perDay).toInt().coerceAtLeast(1)
+    }
+
+    /**
+     * اختيار التطبيقات اللي تتحجب لما نوصل للحد.
+     * mode: TOP_3 (افتراضي) / VIDEO_ONLY / ALL_LIMITED
+     */
+    fun selectAutoBlock(
+        apps: List<AppItem>,
+        mode: String,
+        protectedPackages: Set<String>,
+        alreadyBlocked: Set<String>,
+        selfPackage: String?,
+        maxCount: Int? = null
+    ): List<AppItem> {
+        val limit = maxCount ?: if (mode.uppercase() == "ALL_LIMITED") 10 else 3
+
+        return apps
+            .asSequence()
+            .filter { it.usageBytes > 0L }
+            .filter { selfPackage == null || it.packageName != selfPackage }
+            .filter { !protectedPackages.contains(it.packageName) }
+            .filter { !alreadyBlocked.contains(it.packageName) }
+            .filter { mode.uppercase() != "VIDEO_ONLY" || it.isVideoApp }
+            .sortedByDescending { it.usageBytes }
+            .take(limit)
+            .toList()
+    }
+}

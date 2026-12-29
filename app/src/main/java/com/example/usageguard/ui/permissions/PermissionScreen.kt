@@ -1,6 +1,7 @@
 package com.example.usageguard.ui.permissions
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.VpnService
@@ -9,17 +10,39 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,13 +50,17 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.usageguard.R
 import com.example.usageguard.utils.PermissionUtils
 
-// 🎨 ألوان احترافية
-private val BgDark      = Color(0xFF0A0E1A)
+// 🎨 ألوان
 private val BgGradient1 = Color(0xFF0F1729)
 private val BgGradient2 = Color(0xFF0A0E1A)
 private val CardDark    = Color(0xFF161B2E)
@@ -47,11 +74,13 @@ private val Orange      = Color(0xFFF59E0B)
 private val Red         = Color(0xFFEF4444)
 private val White       = Color.White
 private val Gray        = Color(0xFF94A3B8)
-private val GrayDark    = Color(0xFF475569)
+
+enum class PermissionKind { USAGE_ACCESS, VPN, NOTIFICATIONS, BATTERY_OPTIMIZATION }
 
 enum class PermissionStatus { GRANTED, REQUIRED, OPTIONAL }
 
 data class PermissionItem(
+    val kind: PermissionKind,
     val title: String,
     val description: String,
     val emoji: String,
@@ -60,23 +89,35 @@ data class PermissionItem(
     val accentColor: Color
 )
 
+/**
+ * شاشة الصلاحيات.
+ * - Usage Access هي الوحيدة المطلوبة (من غيرها مفيش أي بيانات حقيقية).
+ * - الـVPN والإشعارات والبطارية اختيارية، والـVPN بيتطلب وقت تفعيل الحماية.
+ */
 @Composable
 fun PermissionScreen(
     onAllGranted: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    var usageAccessGranted by remember {
-        mutableStateOf(PermissionUtils.hasUsageAccessPermission(context))
-    }
-    var vpnPermissionGranted by remember {
-        mutableStateOf(VpnService.prepare(context) == null)
-    }
-    var notificationsGranted by remember {
-        mutableStateOf(checkNotificationPermission(context))
-    }
-    var batteryOptimizationDisabled by remember {
-        mutableStateOf(checkBatteryOptimization(context))
+    var usageAccessGranted by remember { mutableStateOf(PermissionUtils.hasUsageAccessPermission(context)) }
+    var vpnPermissionGranted by remember { mutableStateOf(VpnService.prepare(context) == null) }
+    var notificationsGranted by remember { mutableStateOf(checkNotificationPermission(context)) }
+    var batteryOptimizationDisabled by remember { mutableStateOf(checkBatteryOptimization(context)) }
+
+    // ⭐ إعادة الفحص لما المستخدم يرجع من إعدادات النظام
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                usageAccessGranted = PermissionUtils.hasUsageAccessPermission(context)
+                vpnPermissionGranted = VpnService.prepare(context) == null
+                notificationsGranted = checkNotificationPermission(context)
+                batteryOptimizationDisabled = checkBatteryOptimization(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val usageAccessLauncher = rememberLauncherForActivityResult(
@@ -100,34 +141,41 @@ fun PermissionScreen(
         batteryOptimizationDisabled = checkBatteryOptimization(context)
     }
 
-    val permissions = listOf(
+    val requiredPermissions = listOf(
         PermissionItem(
-            title = "Usage Access",
-            description = "Read app data usage statistics. Core feature of the app.",
+            kind = PermissionKind.USAGE_ACCESS,
+            title = stringResource(R.string.perm_usage_title),
+            description = stringResource(R.string.perm_usage_desc),
             emoji = "📊",
             status = PermissionStatus.REQUIRED,
             isGranted = usageAccessGranted,
             accentColor = Blue
-        ),
+        )
+    )
+
+    val optionalPermissions = listOf(
         PermissionItem(
-            title = "VPN Access",
-            description = "Block apps from internet using local VPN. No external servers.",
-            emoji = "🛡️",
-            status = PermissionStatus.REQUIRED,
-            isGranted = vpnPermissionGranted,
-            accentColor = Purple
-        ),
-        PermissionItem(
-            title = "Notifications",
-            description = "Get alerts when limits are reached or mobile data is active.",
+            kind = PermissionKind.NOTIFICATIONS,
+            title = stringResource(R.string.perm_notif_title),
+            description = stringResource(R.string.perm_notif_desc),
             emoji = "🔔",
-            status = PermissionStatus.REQUIRED,
+            status = PermissionStatus.OPTIONAL,
             isGranted = notificationsGranted,
             accentColor = Orange
         ),
         PermissionItem(
-            title = "Battery Optimization",
-            description = "Keep monitoring active in background for instant alerts.",
+            kind = PermissionKind.VPN,
+            title = stringResource(R.string.perm_vpn_title),
+            description = stringResource(R.string.perm_vpn_desc),
+            emoji = "🛡️",
+            status = PermissionStatus.OPTIONAL,
+            isGranted = vpnPermissionGranted,
+            accentColor = Purple
+        ),
+        PermissionItem(
+            kind = PermissionKind.BATTERY_OPTIMIZATION,
+            title = stringResource(R.string.perm_battery_title),
+            description = stringResource(R.string.perm_battery_desc),
             emoji = "🔋",
             status = PermissionStatus.OPTIONAL,
             isGranted = batteryOptimizationDisabled,
@@ -135,12 +183,10 @@ fun PermissionScreen(
         )
     )
 
-    val requiredGranted = permissions
-        .filter { it.status == PermissionStatus.REQUIRED }
-        .all { it.isGranted }
-
-    val grantedCount = permissions.count { it.isGranted }
-    val totalCount = permissions.size
+    val allPermissions = requiredPermissions + optionalPermissions
+    val requiredGranted = requiredPermissions.all { it.isGranted }
+    val grantedCount = allPermissions.count { it.isGranted }
+    val totalCount = allPermissions.size
     val progress = grantedCount.toFloat() / totalCount
 
     val animatedProgress by animateFloatAsState(
@@ -149,14 +195,48 @@ fun PermissionScreen(
         label = "progress"
     )
 
+    fun grant(permission: PermissionItem) {
+        when (permission.kind) {
+            PermissionKind.USAGE_ACCESS -> {
+                usageAccessLauncher.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            }
+
+            PermissionKind.VPN -> {
+                val intent = VpnService.prepare(context)
+                if (intent != null) {
+                    vpnPermissionLauncher.launch(intent)
+                } else {
+                    vpnPermissionGranted = true
+                }
+            }
+
+            PermissionKind.NOTIFICATIONS -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    notificationsGranted = true
+                }
+            }
+
+            PermissionKind.BATTERY_OPTIMIZATION -> {
+                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:${context.packageName}")
+                }
+                try {
+                    batteryOptimizationLauncher.launch(intent)
+                } catch (e: Exception) {
+                    batteryOptimizationLauncher.launch(
+                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    )
+                }
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(BgGradient1, BgGradient2)
-                )
-            )
+            .background(Brush.verticalGradient(colors = listOf(BgGradient1, BgGradient2)))
     ) {
         Column(
             modifier = Modifier
@@ -166,7 +246,6 @@ fun PermissionScreen(
         ) {
             Spacer(modifier = Modifier.height(50.dp))
 
-            // ═══════════ HEADER ═══════════
             HeaderCard(
                 grantedCount = grantedCount,
                 totalCount = totalCount,
@@ -174,90 +253,40 @@ fun PermissionScreen(
                 allRequiredGranted = requiredGranted
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // ═══════════ SECTION TITLE ═══════════
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 4.dp, height = 18.dp)
-                        .background(Blue, RoundedCornerShape(2.dp))
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Required Permissions",
-                    color = White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            SectionTitle(text = stringResource(R.string.perm_section_required), color = Blue)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            requiredPermissions.forEach { permission ->
+                EnhancedPermissionCard(permission = permission, onGrantClick = { grant(permission) })
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            SectionTitle(text = stringResource(R.string.perm_section_optional), color = Orange)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            optionalPermissions.forEach { permission ->
+                EnhancedPermissionCard(permission = permission, onGrantClick = { grant(permission) })
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ═══════════ PERMISSION CARDS ═══════════
-            permissions.forEach { permission ->
-                EnhancedPermissionCard(
-                    permission = permission,
-                    onGrantClick = {
-                        when (permission.title) {
-                            "Usage Access" -> {
-                                val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                                usageAccessLauncher.launch(intent)
-                            }
-                            "VPN Access" -> {
-                                val intent = VpnService.prepare(context)
-                                if (intent != null) {
-                                    vpnPermissionLauncher.launch(intent)
-                                } else {
-                                    vpnPermissionGranted = true
-                                }
-                            }
-                            "Notifications" -> {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    notificationsGranted = true
-                                }
-                            }
-                            "Battery Optimization" -> {
-                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                    data = Uri.parse("package:${context.packageName}")
-                                }
-                                try {
-                                    batteryOptimizationLauncher.launch(intent)
-                                } catch (e: Exception) {
-                                    val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                    batteryOptimizationLauncher.launch(fallback)
-                                }
-                            }
-                        }
-                    }
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ═══════════ CONTINUE BUTTON ═══════════
-            ContinueButton(
-                enabled = requiredGranted,
-                onClick = onAllGranted
-            )
+            ContinueButton(enabled = requiredGranted, onClick = onAllGranted)
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ═══════════ SKIP BUTTON ═══════════
             TextButton(
                 onClick = onAllGranted,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Skip for now",
+                    text = stringResource(R.string.perm_skip),
                     color = Gray,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -266,6 +295,29 @@ fun PermissionScreen(
 
             Spacer(modifier = Modifier.height(40.dp))
         }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String, color: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 4.dp, height = 18.dp)
+                .background(color, RoundedCornerShape(2.dp))
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = text,
+            color = White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -302,10 +354,7 @@ private fun HeaderCard(
             .border(
                 width = 1.dp,
                 brush = Brush.linearGradient(
-                    colors = listOf(
-                        Blue.copy(alpha = 0.4f),
-                        Purple.copy(alpha = 0.2f)
-                    )
+                    colors = listOf(Blue.copy(alpha = 0.4f), Purple.copy(alpha = 0.2f))
                 ),
                 shape = RoundedCornerShape(28.dp)
             )
@@ -316,16 +365,11 @@ private fun HeaderCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // أيقونة مع gradient
                 Box(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(RoundedCornerShape(18.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(Blue, Purple)
-                            )
-                        ),
+                        .background(Brush.linearGradient(colors = listOf(Blue, Purple))),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = "🔐", fontSize = 28.sp)
@@ -335,20 +379,19 @@ private fun HeaderCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Setup Permissions",
+                        text = stringResource(R.string.perm_screen_title),
                         color = White,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Quick & Secure",
+                        text = stringResource(R.string.perm_progress, grantedCount, totalCount),
                         color = BlueLight,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
 
-                // Status badge
                 if (allRequiredGranted) {
                     Box(
                         modifier = Modifier
@@ -357,9 +400,9 @@ private fun HeaderCard(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "✓ Ready",
+                            text = "✓",
                             color = GreenLight,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -369,7 +412,7 @@ private fun HeaderCard(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Grant the following permissions to unlock full protection and monitoring.",
+                text = stringResource(R.string.perm_screen_subtitle),
                 color = Gray,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
@@ -377,35 +420,25 @@ private fun HeaderCard(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Progress section
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                Column {
+                Row(verticalAlignment = Alignment.Bottom) {
                     Text(
-                        text = "Progress",
-                        color = Gray,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
+                        text = "$grantedCount",
+                        color = White,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = "$grantedCount",
-                            color = White,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = " / $totalCount",
-                            color = Gray,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        )
-                    }
+                    Text(
+                        text = " / $totalCount",
+                        color = Gray,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
                 }
 
                 Text(
@@ -418,13 +451,12 @@ private fun HeaderCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Custom progress bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(BgDark)
+                    .background(BgGradient2)
             ) {
                 Box(
                     modifier = Modifier
@@ -432,9 +464,7 @@ private fun HeaderCard(
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(4.dp))
                         .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(Blue, Purple, GreenLight)
-                            )
+                            Brush.horizontalGradient(colors = listOf(Blue, Purple, GreenLight))
                         )
                 )
             }
@@ -468,18 +498,12 @@ private fun EnhancedPermissionCard(
                 shape = RoundedCornerShape(22.dp)
             )
     ) {
-        // شريط جانبي ملون
         Box(
             modifier = Modifier
                 .fillMaxHeight()
                 .width(4.dp)
                 .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            accent,
-                            accent.copy(alpha = 0.3f)
-                        )
-                    )
+                    Brush.verticalGradient(colors = listOf(accent, accent.copy(alpha = 0.3f)))
                 )
         )
 
@@ -488,7 +512,6 @@ private fun EnhancedPermissionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // أيقونة الكارت
                 Box(
                     modifier = Modifier
                         .size(52.dp)
@@ -523,7 +546,6 @@ private fun EnhancedPermissionCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        // Status badge محسّن
                         StatusBadge(
                             isGranted = permission.isGranted,
                             status = permission.status
@@ -543,7 +565,6 @@ private fun EnhancedPermissionCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // الزر / الحالة بـ animation
             Crossfade(
                 targetState = permission.isGranted,
                 animationSpec = tween(300),
@@ -559,15 +580,12 @@ private fun EnhancedPermissionCard(
     }
 }
 
-// ═══════════════════════════════════════════════
-// STATUS BADGE
-// ═══════════════════════════════════════════════
 @Composable
 private fun StatusBadge(isGranted: Boolean, status: PermissionStatus) {
     val (text, color) = when {
-        isGranted -> "GRANTED" to Green
-        status == PermissionStatus.REQUIRED -> "REQUIRED" to Red
-        else -> "OPTIONAL" to Orange
+        isGranted -> stringResource(R.string.perm_granted_badge) to Green
+        status == PermissionStatus.REQUIRED -> stringResource(R.string.perm_required_badge) to Red
+        else -> stringResource(R.string.perm_optional_badge) to Orange
     }
 
     Box(
@@ -585,15 +603,11 @@ private fun StatusBadge(isGranted: Boolean, status: PermissionStatus) {
             text = text,
             color = color,
             fontSize = 9.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.5.sp
+            fontWeight = FontWeight.ExtraBold
         )
     }
 }
 
-// ═══════════════════════════════════════════════
-// GRANTED INDICATOR
-// ═══════════════════════════════════════════════
 @Composable
 private fun GrantedIndicator() {
     Box(
@@ -602,17 +616,10 @@ private fun GrantedIndicator() {
             .clip(RoundedCornerShape(14.dp))
             .background(
                 Brush.linearGradient(
-                    colors = listOf(
-                        Green.copy(alpha = 0.2f),
-                        GreenLight.copy(alpha = 0.1f)
-                    )
+                    colors = listOf(Green.copy(alpha = 0.2f), GreenLight.copy(alpha = 0.1f))
                 )
             )
-            .border(
-                width = 1.dp,
-                color = Green.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(14.dp)
-            )
+            .border(width = 1.dp, color = Green.copy(alpha = 0.3f), shape = RoundedCornerShape(14.dp))
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -628,7 +635,7 @@ private fun GrantedIndicator() {
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Permission Granted",
+                text = stringResource(R.string.perm_granted_badge),
                 color = GreenLight,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -637,20 +644,13 @@ private fun GrantedIndicator() {
     }
 }
 
-// ═══════════════════════════════════════════════
-// GRANT BUTTON
-// ═══════════════════════════════════════════════
 @Composable
 private fun GrantButton(accent: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(accent, accent.copy(alpha = 0.7f))
-                )
-            )
+            .background(Brush.linearGradient(colors = listOf(accent, accent.copy(alpha = 0.7f))))
     ) {
         Button(
             onClick = onClick,
@@ -661,7 +661,7 @@ private fun GrantButton(accent: Color, onClick: () -> Unit) {
             contentPadding = PaddingValues(vertical = 12.dp)
         ) {
             Text(
-                text = "Grant Permission",
+                text = stringResource(R.string.btn_open_settings),
                 color = White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
@@ -672,9 +672,6 @@ private fun GrantButton(accent: Color, onClick: () -> Unit) {
     }
 }
 
-// ═══════════════════════════════════════════════
-// CONTINUE BUTTON
-// ═══════════════════════════════════════════════
 @Composable
 private fun ContinueButton(enabled: Boolean, onClick: () -> Unit) {
     Box(
@@ -688,11 +685,8 @@ private fun ContinueButton(enabled: Boolean, onClick: () -> Unit) {
             )
             .clip(RoundedCornerShape(18.dp))
             .background(
-                if (enabled) Brush.linearGradient(
-                    colors = listOf(Blue, Purple)
-                ) else Brush.linearGradient(
-                    colors = listOf(CardLight, CardDark)
-                )
+                if (enabled) Brush.linearGradient(colors = listOf(Blue, Purple))
+                else Brush.linearGradient(colors = listOf(CardLight, CardDark))
             )
     ) {
         Button(
@@ -707,7 +701,7 @@ private fun ContinueButton(enabled: Boolean, onClick: () -> Unit) {
             shape = RoundedCornerShape(18.dp)
         ) {
             Text(
-                text = if (enabled) "Continue" else "Grant required permissions",
+                text = stringResource(R.string.perm_continue),
                 color = if (enabled) White else Gray,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
@@ -721,9 +715,9 @@ private fun ContinueButton(enabled: Boolean, onClick: () -> Unit) {
 }
 
 // ═══════════════════════════════════════════════
-// HELPER FUNCTIONS
+// HELPERS
 // ═══════════════════════════════════════════════
-private fun checkNotificationPermission(context: android.content.Context): Boolean {
+private fun checkNotificationPermission(context: Context): Boolean {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         androidx.core.content.ContextCompat.checkSelfPermission(
             context,
@@ -732,7 +726,7 @@ private fun checkNotificationPermission(context: android.content.Context): Boole
     } else true
 }
 
-private fun checkBatteryOptimization(context: android.content.Context): Boolean {
-    val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager
+private fun checkBatteryOptimization(context: Context): Boolean {
+    val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
     return pm.isIgnoringBatteryOptimizations(context.packageName)
 }

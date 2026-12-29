@@ -12,8 +12,12 @@ import com.example.usageguard.data.model.NetworkPolicy
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.service.SmartVpnService
 import com.example.usageguard.data.settings.SettingsDataStore
+import com.example.usageguard.R
+import com.example.usageguard.ui.apps.AppItem
 import com.example.usageguard.ui.settings.BlockMode
 import com.example.usageguard.ui.settings.LimitPeriod
+import com.example.usageguard.utils.BillingCycle
+import com.example.usageguard.utils.LimitEvaluator
 import com.example.usageguard.utils.NetworkMonitor
 import com.example.usageguard.utils.NotificationHelper
 import com.example.usageguard.utils.PermissionUtils
@@ -22,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -219,46 +224,49 @@ class DashboardViewModel(
             _isLoading.value = true
 
             try {
-                repository.getAppsDataUsage().collect { appsList ->
+                val period = settingsDataStore.limitPeriod.first()
+                val startDay = settingsDataStore.billingCycleStartDay.first()
+                val cycleStart = BillingCycle.startMillis(period, startDay)
 
-                    val totalBytes = appsList.sumOf { it.usageBytes }
-                    val videoBytes = appsList
-                        .filter { it.isVideoApp }
-                        .sumOf { it.usageBytes }
-                    val otherBytes = totalBytes - videoBytes
+                // الحد بيتحسب على بيانات الموبايل في دورة الفاتورة، والاستهلاك اليومي للعرض بس
+                val cycleApps = repository.getAppsDataUsage(cycleStart, includeWifi = false).first()
+                val todayApps = repository.getAppsDataUsage().first()
 
-                    val alerts = appsList.take(3).map { app ->
-                        val appGB = bytesToGB(app.usageBytes)
-                        AppAlert(
-                            appName = app.name,
-                            packageName = app.packageName,
-                            iconRes = null,
-                            alertMessage = if (app.isVideoApp) {
-                                "high usage alert"
-                            } else {
-                                "${"%.0f".format(appGB * 1024)} MB used"
-                            },
-                            timeAgo = app.lastUsed,
-                            severity = when {
-                                appGB > 0.5 -> AlertSeverity.CRITICAL
-                                appGB > 0.2 -> AlertSeverity.WARNING
-                                else -> AlertSeverity.WARNING
-                            }
-                        )
-                    }
+                val totalBytes = cycleApps.sumOf { it.usageBytes }
+                val todayBytes = todayApps.sumOf { it.usageBytes }
+                val videoBytes = cycleApps.filter { it.isVideoApp }.sumOf { it.usageBytes }
+                val otherBytes = (totalBytes - videoBytes).coerceAtLeast(0L)
 
-                    _state.update { currentState ->
-                        currentState.copy(
-                            totalUsedGB = bytesToGB(totalBytes),
-                            todayUseGB = bytesToGB(totalBytes),
-                            videoUseGB = bytesToGB(videoBytes),
-                            otherUseGB = bytesToGB(otherBytes),
-                            recentAlerts = alerts
-                        )
-                    }
-
-                    checkAndSendLimitWarning(bytesToGB(totalBytes))
+                val alerts = cycleApps.take(3).map { app ->
+                    val appGB = bytesToGB(app.usageBytes)
+                    AppAlert(
+                        appName = app.name,
+                        packageName = app.packageName,
+                        iconRes = null,
+                        alertMessage = if (app.isVideoApp) {
+                            context.getString(R.string.dash_alert_high_usage)
+                        } else {
+                            context.getString(R.string.dash_alert_mb_used, (appGB * 1024).toInt())
+                        },
+                        timeAgo = context.getString(R.string.dash_today_label),
+                        severity = when {
+                            appGB > 0.5 -> AlertSeverity.CRITICAL
+                            else -> AlertSeverity.WARNING
+                        }
+                    )
                 }
+
+                _state.update { currentState ->
+                    currentState.copy(
+                        totalUsedGB = bytesToGB(totalBytes),
+                        todayUseGB = bytesToGB(todayBytes),
+                        videoUseGB = bytesToGB(videoBytes),
+                        otherUseGB = bytesToGB(otherBytes),
+                        recentAlerts = alerts
+                    )
+                }
+
+                checkAndSendLimitWarning(bytesToGB(totalBytes), cycleApps, cycleStart)
             } catch (e: Exception) {
                 showEmptyState()
             } finally {
@@ -267,7 +275,11 @@ class DashboardViewModel(
         }
     }
 
-    private fun checkAndSendLimitWarning(usedGB: Double) {
+    private fun checkAndSendLimitWarning(
+        usedGB: Double,
+        apps: List<AppItem>,
+        cycleStart: Long
+    ) {
         val limitGB = _state.value.limitGB
         val threshold = _state.value.alertThreshold
 
@@ -280,7 +292,13 @@ class DashboardViewModel(
             notificationHelper.showLimitWarningNotification(
                 usedGB = usedGB,
                 limitGB = limitGB,
-                threshold = (threshold * 100).toInt()
+                threshold = (threshold * 100).toInt(),
+                topApps = apps,
+                daysUntilEmpty = LimitEvaluator.daysUntilLimit(
+                    usedGB = usedGB,
+                    limitGB = limitGB,
+                    elapsedDays = BillingCycle.elapsedDays(cycleStart)
+                )
             )
         }
 

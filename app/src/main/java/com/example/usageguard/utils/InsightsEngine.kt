@@ -1,6 +1,7 @@
 package com.example.usageguard.utils
 
 import android.content.Context
+import com.example.usageguard.R
 import com.example.usageguard.data.model.InsightType
 import com.example.usageguard.data.model.SmartInsight
 import com.example.usageguard.data.repository.DataUsageRepository
@@ -37,10 +38,14 @@ class InsightsEngine(
                     SmartInsight(
                         id = "critical_usage_${currentDayId()}",
                         type = InsightType.CRITICAL_USAGE,
-                        title = "🚨 Almost Out of Data!",
-                        message = "You've used ${(percentage * 100).toInt()}% of your ${DataSizeFormatter.format(limitGB)} limit. " +
-                                "Only ${DataSizeFormatter.format(limitGB - usedGB)} remaining.",
-                        actionLabel = "Block All Now",
+                        title = context.getString(R.string.ins_critical_title),
+                        message = context.getString(
+                            R.string.ins_critical_msg,
+                            (percentage * 100).toInt(),
+                            DataSizeFormatter.format(limitGB),
+                            DataSizeFormatter.format(limitGB - usedGB)
+                        ),
+                        actionLabel = context.getString(R.string.ins_critical_action),
                         actionRoute = "block_all"
                     )
                 )
@@ -73,9 +78,11 @@ class InsightsEngine(
                     SmartInsight(
                         id = "good_news_${currentDayId()}",
                         type = InsightType.GOOD_NEWS,
-                        title = "🎉 Great Job!",
-                        message = "You've only used ${(percentage * 100).toInt()}% of your data today. " +
-                                "Keep up the good saving habits!"
+                        title = context.getString(R.string.ins_good_title),
+                        message = context.getString(
+                            R.string.ins_good_msg,
+                            (percentage * 100).toInt()
+                        )
                     )
                 )
             }
@@ -124,20 +131,18 @@ class InsightsEngine(
             hoursUntilLimit < 2 -> SmartInsight(
                 id = "prediction_${currentDayId()}_critical",
                 type = InsightType.CRITICAL_USAGE,
-                title = "⚠️ Limit reaching in ${formatHours(hoursUntilLimit)}",
-                message = "At your current rate, you'll hit your limit at $timeStr today. " +
-                        "Consider activating Data Shield now.",
-                actionLabel = "Activate Shield",
+                title = context.getString(R.string.ins_pred_critical_title, formatHours(hoursUntilLimit)),
+                message = context.getString(R.string.ins_pred_critical_msg, timeStr),
+                actionLabel = context.getString(R.string.ins_pred_critical_action),
                 actionRoute = "activate_shield"
             )
             
             isToday -> SmartInsight(
                 id = "prediction_${currentDayId()}_today",
                 type = InsightType.LIMIT_PREDICTION,
-                title = "📊 Limit forecast: $timeStr",
-                message = "You're consuming data faster than expected. " +
-                        "At this rate, your limit will be reached today around $timeStr.",
-                actionLabel = "View Details",
+                title = context.getString(R.string.ins_pred_today_title, timeStr),
+                message = context.getString(R.string.ins_pred_today_msg, timeStr),
+                actionLabel = context.getString(R.string.ins_pred_today_action),
                 actionRoute = "view_stats"
             )
             
@@ -147,10 +152,9 @@ class InsightsEngine(
                 SmartInsight(
                     id = "prediction_${currentDayId()}_week",
                     type = InsightType.LIMIT_PREDICTION,
-                    title = "📅 Limit forecast: $dayName",
-                    message = "Your data will run out by $dayName at $timeStr. " +
-                            "You might want to slow down.",
-                    actionLabel = "Set Limits",
+                    title = context.getString(R.string.ins_pred_day_title, dayName),
+                    message = context.getString(R.string.ins_pred_day_msg, dayName, timeStr),
+                    actionLabel = context.getString(R.string.ins_pred_day_action),
                     actionRoute = "set_app_limits"
                 )
             }
@@ -173,10 +177,14 @@ class InsightsEngine(
         return SmartInsight(
             id = "top_${topApp.packageName}_${currentDayId()}",
             type = InsightType.TOP_CONSUMER,
-            title = "🔥 ${topApp.name} is consuming a lot",
-            message = "${topApp.name} used ${DataSizeFormatter.format(bytesToGB(topApp.usageBytes))} (${percentage.toInt()}% of total). " +
-                    "You can block it or set a limit.",
-            actionLabel = "Block App",
+            title = context.getString(R.string.ins_top_title, topApp.name),
+            message = context.getString(
+                R.string.ins_top_msg,
+                topApp.name,
+                DataSizeFormatter.format(bytesToGB(topApp.usageBytes)),
+                percentage.toInt()
+            ),
+            actionLabel = context.getString(R.string.ins_top_action),
             actionRoute = "block:${topApp.packageName}",
             packageName = topApp.packageName
         )
@@ -197,10 +205,13 @@ class InsightsEngine(
         return SmartInsight(
             id = "unusual_${unusualApp.packageName}_${currentDayId()}",
             type = InsightType.UNUSUAL_USAGE,
-            title = "📈 Unusual activity detected",
-            message = "${unusualApp.name} is using ${DataSizeFormatter.format(bytesToGB(unusualApp.usageBytes))}, " +
-                    "which is much higher than usual.",
-            actionLabel = "Review",
+            title = context.getString(R.string.ins_unusual_title),
+            message = context.getString(
+                R.string.ins_unusual_msg,
+                unusualApp.name,
+                DataSizeFormatter.format(bytesToGB(unusualApp.usageBytes))
+            ),
+            actionLabel = context.getString(R.string.ins_unusual_action),
             actionRoute = "review:${unusualApp.packageName}",
             packageName = unusualApp.packageName
         )
@@ -220,10 +231,9 @@ class InsightsEngine(
                 SmartInsight(
                     id = "tip_video_${currentDayId()}",
                     type = InsightType.SAVING_TIP,
-                    title = "💡 Save data on videos",
-                    message = "$videoNames consume a lot of data. " +
-                            "Try setting them to 'WiFi Only' to save mobile data.",
-                    actionLabel = "Set WiFi Only",
+                    title = context.getString(R.string.ins_video_title),
+                    message = context.getString(R.string.ins_video_msg, videoNames),
+                    actionLabel = context.getString(R.string.ins_video_action),
                     actionRoute = "wifi_only:${videoApps.first().packageName}"
                 )
             )
@@ -235,10 +245,9 @@ class InsightsEngine(
                 SmartInsight(
                     id = "tip_smart_mode_${currentDayId()}",
                     type = InsightType.SAVING_TIP,
-                    title = "💡 Try Smart Mode",
-                    message = "Smart Mode automatically blocks apps you're not using. " +
-                            "Could save you up to 40% of your data!",
-                    actionLabel = "Enable Smart Mode",
+                    title = context.getString(R.string.ins_smart_title),
+                    message = context.getString(R.string.ins_smart_msg),
+                    actionLabel = context.getString(R.string.ins_smart_action),
                     actionRoute = "smart_mode"
                 )
             )
@@ -251,10 +260,9 @@ class InsightsEngine(
                 SmartInsight(
                     id = "tip_night_${currentDayId()}",
                     type = InsightType.SAVING_TIP,
-                    title = "🌙 Set up Night Mode",
-                    message = "Block social media at night to sleep better and save data. " +
-                            "Most people save 500MB+ per night.",
-                    actionLabel = "Add Schedule",
+                    title = context.getString(R.string.ins_night_title),
+                    message = context.getString(R.string.ins_night_msg),
+                    actionLabel = context.getString(R.string.ins_night_action),
                     actionRoute = "add_night_schedule"
                 )
             )
@@ -268,9 +276,9 @@ class InsightsEngine(
     
     private fun formatHours(hours: Double): String {
         return when {
-            hours < 1 -> "${(hours * 60).toInt()} min"
-            hours < 2 -> "1 hour"
-            else -> "${hours.toInt()} hours"
+            hours < 1 -> context.getString(R.string.ins_hours_min, (hours * 60).toInt())
+            hours < 2 -> context.getString(R.string.ins_hours_one)
+            else -> context.getString(R.string.ins_hours_many, hours.toInt())
         }
     }
     private fun currentDayId(): String {

@@ -44,15 +44,23 @@ class PreferenceManager(private val context: Context) {
             preferences[PERMISSION_KEY] ?: false
         }
 
-    suspend fun saveOnboardingCompleted() {
+    suspend fun saveOnboardingCompleted(completed: Boolean = true) {
         context.dataStore.edit { preferences ->
-            preferences[ONBOARDING_KEY] = true
+            preferences[ONBOARDING_KEY] = completed
         }
     }
 
-    suspend fun savePermissionCompleted() {
+    suspend fun savePermissionCompleted(completed: Boolean = true) {
         context.dataStore.edit { preferences ->
-            preferences[PERMISSION_KEY] = true
+            preferences[PERMISSION_KEY] = completed
+        }
+    }
+
+    /** إعادة تشغيل شاشات الترحيب والصلاحيات من الأول */
+    suspend fun resetIntro() {
+        context.dataStore.edit { preferences ->
+            preferences[ONBOARDING_KEY] = false
+            preferences[PERMISSION_KEY] = false
         }
     }
 }

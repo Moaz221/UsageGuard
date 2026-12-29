@@ -36,6 +36,9 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DataUsage
@@ -76,6 +79,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,7 +101,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.R
 import com.example.usageguard.ui.achievements.AchievementsScreen
 import com.example.usageguard.ui.categories.CategoriesScreen
+import com.example.usageguard.data.PreferenceManager
 import com.example.usageguard.ui.export.ExportScreen
+import com.example.usageguard.ui.history.BlockHistoryScreen
+import com.example.usageguard.ui.permissions.PermissionScreen
 import com.example.usageguard.ui.insights.InsightsScreen
 import com.example.usageguard.ui.networkpolicy.NetworkPolicyScreen
 import com.example.usageguard.ui.protected.ProtectedAppsScreen
@@ -121,6 +128,9 @@ sealed class SettingsScreen(val titleRes: Int) {
     object Achievements : SettingsScreen(R.string.setting_achievements)
     object Export : SettingsScreen(R.string.setting_export)
     object UserGuide : SettingsScreen(R.string.setting_guide_privacy)
+    object History : SettingsScreen(R.string.history_title)
+    object Permissions : SettingsScreen(R.string.settings_review_permissions)
+    object RerunIntro : SettingsScreen(R.string.settings_rerun_onboarding)
 }
 
 @Composable
@@ -169,6 +179,9 @@ fun SettingsScreen(
             SettingsScreen.Achievements -> AchievementsScreen(onBack = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Export -> ExportScreen(onBack = { currentScreen = SettingsScreen.Main })
             SettingsScreen.UserGuide -> UserGuideScreen { currentScreen = SettingsScreen.Main }
+            SettingsScreen.History -> BlockHistoryScreen(onBack = { currentScreen = SettingsScreen.Main })
+            SettingsScreen.Permissions -> PermissionScreen(onAllGranted = { currentScreen = SettingsScreen.Main })
+            SettingsScreen.RerunIntro -> RerunIntroEffect(onDone = { currentScreen = SettingsScreen.Main })
             else -> {}
         }
     }
@@ -209,7 +222,10 @@ private fun SettingsMainScreen(
             SettingsListItem(titleRes = R.string.setting_export, subtitleRes = R.string.setting_export_desc, icon = Icons.Default.IosShare, screen = SettingsScreen.Export),
             SettingsListItem(titleRes = R.string.setting_grace_period, subtitleString = if (state.gracePeriodEnabled) "${state.gracePeriodSeconds} sec" else "Off", icon = Icons.Default.Timer, screen = SettingsScreen.GracePeriod),
             SettingsListItem(titleRes = R.string.setting_performance, subtitleString = "Active: ${state.activeMonitorIntervalSeconds}s", icon = Icons.Default.Speed, screen = SettingsScreen.Performance),
-            SettingsListItem(titleRes = R.string.setting_guide_privacy, subtitleRes = R.string.setting_guide_privacy_desc, icon = Icons.AutoMirrored.Filled.MenuBook, screen = SettingsScreen.UserGuide)
+            SettingsListItem(titleRes = R.string.settings_review_permissions, subtitleRes = R.string.settings_review_permissions_desc, icon = Icons.Default.VerifiedUser, screen = SettingsScreen.Permissions),
+            SettingsListItem(titleRes = R.string.settings_history, subtitleRes = R.string.settings_history_desc, icon = Icons.Default.History, screen = SettingsScreen.History),
+            SettingsListItem(titleRes = R.string.setting_guide_privacy, subtitleRes = R.string.setting_guide_privacy_desc, icon = Icons.AutoMirrored.Filled.MenuBook, screen = SettingsScreen.UserGuide),
+            SettingsListItem(titleRes = R.string.settings_rerun_onboarding, subtitleRes = R.string.settings_rerun_onboarding_desc, icon = Icons.Default.Replay, screen = SettingsScreen.RerunIntro)
         )
     }
 
@@ -262,6 +278,8 @@ private fun SettingsMainScreen(
 
         SectionHeader(stringResource(R.string.section_quick_toggles))
         QuickTogglesCard(
+            dataShieldAuto = state.dataShieldEnabled,
+            onDataShieldChange = { viewModel.toggleDataShield(it) },
             autoBlockEnabled = state.autoBlockEnabled,
             blockOnlyOnMobile = state.blockOnlyOnMobileData,
             mobileDataWarning = state.mobileDataWarningEnabled,
@@ -314,6 +332,8 @@ private fun SectionHeader(title: String) {
 
 @Composable
 private fun QuickTogglesCard(
+    dataShieldAuto: Boolean,
+    onDataShieldChange: (Boolean) -> Unit,
     autoBlockEnabled: Boolean,
     blockOnlyOnMobile: Boolean,
     mobileDataWarning: Boolean,
@@ -330,6 +350,14 @@ private fun QuickTogglesCard(
         shape = RoundedCornerShape(16.dp)
     ) {
         Column {
+            ToggleRow(
+                icon = Icons.Default.Security,
+                title = stringResource(R.string.data_shield),
+                isChecked = dataShieldAuto,
+                onChange = onDataShieldChange,
+                description = stringResource(R.string.data_shield_auto_desc)
+            )
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = AppColors.TrackGray)
             ToggleRow(Icons.Default.Shield, stringResource(R.string.auto_block_title), autoBlockEnabled, onAutoBlockChange)
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = AppColors.TrackGray)
             ToggleRow(
@@ -349,11 +377,12 @@ private fun QuickTogglesCard(
 
 @Composable
 private fun ToggleRow(
-    icon: ImageVector, 
-    title: String, 
-    isChecked: Boolean, 
+    icon: ImageVector,
+    title: String,
+    isChecked: Boolean,
     onChange: (Boolean) -> Unit,
-    onInfoClick: (() -> Unit)? = null
+    onInfoClick: (() -> Unit)? = null,
+    description: String? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -364,17 +393,28 @@ private fun ToggleRow(
         }
         Spacer(modifier = Modifier.width(12.dp))
         
-        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = title, color = AppColors.TextWhite, fontSize = 15.sp)
-            if (onInfoClick != null) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Default.HelpOutline,
-                    contentDescription = "Help",
-                    tint = AppColors.TextGray.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .size(14.dp)
-                        .clickable { onInfoClick() }
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = title, color = AppColors.TextWhite, fontSize = 15.sp)
+                if (onInfoClick != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.Default.HelpOutline,
+                        contentDescription = null,
+                        tint = AppColors.TextGray.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clickable { onInfoClick() }
+                    )
+                }
+            }
+            if (description != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = description,
+                    color = AppColors.TextGray,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp
                 )
             }
         }
@@ -1221,5 +1261,14 @@ private fun SmartModePermissionWarning(onClick: () -> Unit) {
                 Text(stringResource(R.string.smart_mode_grant), color = AppColors.TextWhite.copy(alpha = 0.8f), fontSize = 12.sp)
             }
         }
+    }
+}
+
+@Composable
+private fun RerunIntroEffect(onDone: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        PreferenceManager(context).resetIntro()
+        onDone()
     }
 }

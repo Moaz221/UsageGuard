@@ -55,6 +55,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -77,6 +78,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -118,6 +122,18 @@ fun DashboardScreen(viewModel: DashboardViewModel) {
     val isOnMobileData by viewModel.isOnMobileData.collectAsState()
 
     var selectedNavItem by remember { mutableIntStateOf(0) }
+
+    // ⭐ إعادة فحص الصلاحية والبيانات لما المستخدم يرجع من إعدادات النظام
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshDashboard()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     
     // ⭐ State للشاشات الفرعية
     var showInsights by remember { mutableStateOf(false) }
@@ -419,7 +435,7 @@ private fun SmartInsightsQuickAccessCard(onClick: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Smart Insights",
+                            text = stringResource(R.string.dash_smart_insights),
                             color = AppColors.TextWhite,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
@@ -432,7 +448,7 @@ private fun SmartInsightsQuickAccessCard(onClick: () -> Unit) {
                                     .padding(horizontal = 6.dp, vertical = 1.dp)
                             ) {
                                 Text(
-                                    text = "$unreadCount NEW",
+                                    text = stringResource(R.string.dash_new_badge, unreadCount),
                                     color = Color.White,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -441,7 +457,7 @@ private fun SmartInsightsQuickAccessCard(onClick: () -> Unit) {
                         }
                     }
                     Text(
-                        text = "${insights.size} insights available",
+                        text = stringResource(R.string.dash_insights_available, insights.size),
                         color = AppColors.TextGray,
                         fontSize = 11.sp
                     )
@@ -548,14 +564,14 @@ private fun AchievementsQuickCard(onClick: () -> Unit) {
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Achievements",
+                            text = stringResource(R.string.dash_achievements),
                             color = AppColors.TextWhite,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "$totalPoints pts",
+                                text = stringResource(R.string.dash_points, totalPoints),
                                 color = AppColors.AccentGold,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -568,7 +584,7 @@ private fun AchievementsQuickCard(onClick: () -> Unit) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "${unlocked.size} unlocked",
+                                text = stringResource(R.string.dash_unlocked, unlocked.size),
                                 color = AppColors.TextGray,
                                 fontSize = 12.sp
                             )
@@ -598,14 +614,17 @@ private fun AchievementsQuickCard(onClick: () -> Unit) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Active Challenge",
+                                text = stringResource(R.string.dash_active_challenge),
                                 color = AppColors.AccentGold,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "%.1f / %.1f GB · ${ch.daysRemaining()}d left".format(
-                                    ch.currentUsageGB, ch.targetGB
+                                text = stringResource(
+                                    R.string.dash_challenge_progress,
+                                    ch.currentUsageGB,
+                                    ch.targetGB,
+                                    ch.daysRemaining()
                                 ),
                                 color = AppColors.TextWhite,
                                 fontSize = 11.sp
@@ -662,13 +681,13 @@ private fun ActiveScheduleCard() {
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Active Schedules",
+                        text = stringResource(R.string.dash_active_schedules),
                         color = AppColors.TextWhite,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${activeSchedules.size} rule(s) running",
+                        text = stringResource(R.string.dash_rules_running, activeSchedules.size),
                         color = AppColors.Green,
                         fontSize = 11.sp
                     )
@@ -703,7 +722,7 @@ private fun ActiveScheduleCard() {
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Until ${rule.endTimeStr()}",
+                            text = stringResource(R.string.dash_until, rule.endTimeStr()),
                             color = AppColors.TextGray,
                             fontSize = 11.sp
                         )
@@ -714,7 +733,7 @@ private fun ActiveScheduleCard() {
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = "ACTIVE",
+                            text = stringResource(R.string.status_active),
                             color = AppColors.Background,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -1036,7 +1055,7 @@ private fun BillingCycleInfoCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "${limitPeriod.displayName} Cycle",
+                        text = stringResource(R.string.dash_cycle, periodLabel(limitPeriod)),
                         color = AppColors.TextWhite,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
@@ -1055,7 +1074,7 @@ private fun BillingCycleInfoCard(
                         .padding(horizontal = 11.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "$daysRemaining days left",
+                        text = stringResource(R.string.dash_days_left, daysRemaining),
                         color = if (daysRemaining <= 3) AppColors.Red else AppColors.AccentGold,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -1102,7 +1121,7 @@ private fun BillingCycleInfoCard(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Auto Block: ${blockMode.displayName}",
+                    text = stringResource(R.string.dash_auto_block_label, blockModeLabel(blockMode)),
                     color = AppColors.TextGray,
                     fontSize = 13.sp
                 )
@@ -1378,7 +1397,7 @@ private fun NetworkUsageSplitCard(
         Column(modifier = Modifier.padding(18.dp)) {
 
             Text(
-                text = "Network Usage Split",
+                text = stringResource(R.string.dash_network_split),
                 color = AppColors.TextWhite,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
@@ -1416,7 +1435,7 @@ private fun NetworkUsageSplitCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Mobile Data",
+                        text = stringResource(R.string.dash_mobile_data),
                         color = AppColors.TextWhite,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1473,7 +1492,7 @@ private fun NetworkUsageSplitCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "WiFi",
+                        text = stringResource(R.string.dash_wifi),
                         color = AppColors.TextWhite,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1794,4 +1813,19 @@ private fun DashboardBottomNavBar(selectedIndex: Int, onItemClick: (Int) -> Unit
             )
         }
     }
+}
+
+// ── تسميات محلية للـenums ──
+@Composable
+private fun periodLabel(period: LimitPeriod): String = when (period) {
+    LimitPeriod.DAILY -> stringResource(R.string.dash_period_daily)
+    LimitPeriod.WEEKLY -> stringResource(R.string.dash_period_weekly)
+    LimitPeriod.MONTHLY -> stringResource(R.string.dash_period_monthly)
+}
+
+@Composable
+private fun blockModeLabel(mode: BlockMode): String = when (mode) {
+    BlockMode.TOP_3 -> stringResource(R.string.dash_block_top3)
+    BlockMode.VIDEO_ONLY -> stringResource(R.string.dash_block_video)
+    BlockMode.ALL_LIMITED -> stringResource(R.string.dash_block_all)
 }

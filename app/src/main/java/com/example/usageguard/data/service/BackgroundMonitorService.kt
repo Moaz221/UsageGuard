@@ -11,13 +11,17 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import android.net.VpnService
+import com.example.usageguard.R
 import com.example.usageguard.data.BlockListDataStore
+import com.example.usageguard.data.BlockReason
 import com.example.usageguard.data.InsightsDataStore
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.settings.SettingsDataStore
 import com.example.usageguard.utils.AchievementTracker
 import com.example.usageguard.utils.BillingCycle
 import com.example.usageguard.utils.InsightsEngine
+import com.example.usageguard.utils.LimitEvaluator
 import com.example.usageguard.utils.NotificationHelper
 import com.example.usageguard.utils.SmartNotificationHelper
 import kotlinx.coroutines.CoroutineScope
@@ -89,7 +93,7 @@ class BackgroundMonitorService : Service() {
     }
 
     private fun startMonitoring() {
-        val notification = notificationHelper.getBgMonitorNotification("Initializing usage monitor...")
+        val notification = notificationHelper.getBgMonitorNotification(getString(R.string.notif_bg_init))
         startForegroundCompat(notification)
 
         registerNetworkCallback()
@@ -157,6 +161,59 @@ class BackgroundMonitorService : Service() {
             .launchIn(serviceScope)
     }
 
+    /**
+     * ⭐ Data Shield: لما الإعداد يبقى مفعّل، الحماية بتشتغل تلقائي على الموبايل
+     * وبتقف على الواي فاي (نفس اللي مكتوب تحت الزرار في الإعدادات).
+     */
+    private fun applyDataShield(nowOnMobile: Boolean) {
+        serviceScope.launch {
+            try {
+                val enabled = settingsStore.dataShieldEnabled.first()
+                if (!enabled) return@launch
+
+                if (nowOnMobile) {
+                    if (VpnService.prepare(applicationContext) == null) {
+                        startShield()
+                    } else {
+                        Log.w(TAG, "Data Shield: محتاج إذن الـVPN من التطبيق مرة واحدة")
+                    }
+                } else {
+                    stopShield()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ Data Shield error: ${e.message}")
+            }
+        }
+    }
+
+    private fun startShield() {
+        val intent = Intent(this, SmartVpnService::class.java).apply {
+            action = SmartVpnService.ACTION_START
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+            Log.d(TAG, "🛡️ Data Shield started (mobile data)")
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Data Shield start failed: ${e.message}")
+        }
+    }
+
+    private fun stopShield() {
+        val intent = Intent(this, SmartVpnService::class.java).apply {
+            action = SmartVpnService.ACTION_STOP
+        }
+        try {
+            startService(intent)
+            Log.d(TAG, "🛡️ Data Shield stopped (WiFi)")
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Data Shield stop failed: ${e.message}")
+        }
+    }
+
     private fun registerNetworkCallback() {
         connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
@@ -176,7 +233,7 @@ class BackgroundMonitorService : Service() {
                     isOnMobileData = false
                     hasShownMobileDataWarning = false
                     Log.d(TAG, "📶 Switched back to WiFi")
-                    notificationHelper.updateBgMonitorNotification("Monitoring usage (WiFi Active)")
+                    notificationHelper.updateBgMonitorNotification(getString(R.string.notif_bg_wifi))
                 }
             }
 
@@ -190,7 +247,7 @@ class BackgroundMonitorService : Service() {
                 if (!stillOnMobile && isOnMobileData) {
                     isOnMobileData = false
                     hasShownMobileDataWarning = false
-                    notificationHelper.updateBgMonitorNotification("Monitoring usage (Network Lost)")
+                    notificationHelper.updateBgMonitorNotification(getString(R.string.notif_bg_network_lost))
                 }
             }
         }
@@ -240,7 +297,7 @@ class BackgroundMonitorService : Service() {
                 // ⭐ Update foreground بس لو الـ flag مفتوح
                 if (mobileDataWarningCurrentlyEnabled) {
                     notificationHelper.updateBgMonitorNotification(
-                        "⚠️ Using Mobile Data: ${"%.2f".format(usedGB)} GB used"
+                        getString(R.string.notif_usage_gb_used, "%.2f".format(usedGB))
                     )
                 }
             } catch (e: Exception) {
@@ -285,16 +342,11 @@ class BackgroundMonitorService : Service() {
             val percent = usedGB / limitGB
             lastCheckPercent = percent
 
-            val statusText = if (isOnMobileData && mobileDataWarningCurrentlyEnabled) {
-                "📶 Mobile: "
-            } else if (isOnMobileData) {
-                ""
-            } else {
-                "🏠 WiFi: "
-            }
+            val statusText = if (isOnMobileData) "📶 " else "🏠 "
 
             notificationHelper.updateBgMonitorNotification(
-                "$statusText${"%.2f".format(usedGB)} / ${"%.1f".format(limitGB)} GB (${(percent * 100).toInt()}%)"
+                "$statusText${"%.2f".format(usedGB)} / ${"%.1f".format(limitGB)} " +
+                    "${getString(R.string.unit_gb)} (${(percent * 100).toInt()}%)"
             )
 
             if (percent >= threshold && !hasShownLimitWarning) {
@@ -302,30 +354,34 @@ class BackgroundMonitorService : Service() {
                 notificationHelper.showLimitWarningNotification(
                     usedGB = usedGB,
                     limitGB = limitGB,
-                    threshold = (threshold * 100).toInt()
+                    threshold = (threshold * 100).toInt(),
+                    topApps = appsUsage,
+                    daysUntilEmpty = LimitEvaluator.daysUntilLimit(
+                        usedGB = usedGB,
+                        limitGB = limitGB,
+                        elapsedDays = BillingCycle.elapsedDays(cycleStart)
+                    )
                 )
             }
 
             if (percent >= 1.0) {
                 notificationHelper.showLimitReachedNotification(usedGB, limitGB)
                 if (autoBlock && appsUsage.isNotEmpty()) {
-                    // ⭐ بنحترم blockMode اللي المستخدم اختاره
-                    val blockMode = settingsStore.blockMode.first().uppercase()
-                    val candidates = when (blockMode) {
-                        "VIDEO_ONLY" -> appsUsage.filter { it.isVideoApp }
-                        "ALL_LIMITED" -> appsUsage
-                        else -> appsUsage.take(3) // TOP_3
-                    }
+                    val blockMode = settingsStore.blockMode.first()
                     val blockedPackages = blockListDataStore.blockedPackages.first()
-                    candidates
-                        .filter {
-                            it.packageName != packageName &&
-                                !blockedPackages.contains(it.packageName)
-                        }
-                        .forEach { app ->
-                            blockListDataStore.addToBlockList(app.packageName)
-                            notificationHelper.showAppBlockedNotification(app.name, limitGB)
-                        }
+
+                    val candidates = LimitEvaluator.selectAutoBlock(
+                        apps = appsUsage,
+                        mode = blockMode,
+                        protectedPackages = emptySet(),
+                        alreadyBlocked = blockedPackages,
+                        selfPackage = packageName
+                    )
+
+                    candidates.forEach { app ->
+                        blockListDataStore.addToBlockList(app.packageName, BlockReason.LIMIT)
+                        notificationHelper.showAppBlockedNotification(app.name, limitGB)
+                    }
                 }
             }
 
@@ -383,11 +439,17 @@ class BackgroundMonitorService : Service() {
     ) {
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             android.app.Notification.Builder(this, "smart_insights")
-                .setContentTitle("🎉 Achievement Unlocked!")
+                .setContentTitle(getString(R.string.ach_notif_title))
                 .setContentText("${achievement.emoji} ${achievement.displayName}")
                 .setStyle(
                     android.app.Notification.BigTextStyle()
-                        .bigText("${achievement.emoji} ${achievement.displayName}\n${achievement.description}\n+100 points!")
+                        .bigText(
+                            getString(
+                                R.string.ach_notif_big,
+                                "${achievement.emoji} ${achievement.displayName}",
+                                achievement.description
+                            )
+                        )
                 )
                 .setSmallIcon(android.R.drawable.btn_star_big_on)
                 .setAutoCancel(true)
@@ -395,7 +457,7 @@ class BackgroundMonitorService : Service() {
         } else {
             @Suppress("DEPRECATION")
             android.app.Notification.Builder(this)
-                .setContentTitle("🎉 Achievement Unlocked!")
+                .setContentTitle(getString(R.string.ach_notif_title))
                 .setContentText("${achievement.emoji} ${achievement.displayName}")
                 .setSmallIcon(android.R.drawable.btn_star_big_on)
                 .setAutoCancel(true)

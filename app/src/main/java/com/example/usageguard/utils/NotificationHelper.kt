@@ -1,5 +1,6 @@
 package com.example.usageguard.utils
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,10 +8,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import com.example.usageguard.MainActivity
 import com.example.usageguard.R
+import com.example.usageguard.receiver.BlockTopAppReceiver
+import com.example.usageguard.ui.apps.AppItem
 
 class NotificationHelper(private val context: Context) {
 
@@ -41,6 +43,8 @@ class NotificationHelper(private val context: Context) {
         createNotificationChannels()
     }
 
+    private fun str(resId: Int, vararg args: Any): String = context.getString(resId, *args)
+
     // ═══════════════════════════════════════════
     // Channels
     // ═══════════════════════════════════════════
@@ -50,43 +54,48 @@ class NotificationHelper(private val context: Context) {
 
             val channels = listOf(
                 NotificationChannel(
-                    CHANNEL_GENERAL, "General Alerts",
+                    CHANNEL_GENERAL,
+                    str(R.string.channel_general_name),
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "General notifications"
+                    description = str(R.string.channel_general_desc)
                     enableVibration(true)
                     lightColor = COLOR_GOLD
                 },
                 NotificationChannel(
-                    CHANNEL_LIMIT, "Data Limit Alerts",
+                    CHANNEL_LIMIT,
+                    str(R.string.channel_limit_name),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Critical limit alerts"
+                    description = str(R.string.channel_limit_desc)
                     enableVibration(true)
                     lightColor = COLOR_RED
-                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 },
                 NotificationChannel(
-                    CHANNEL_NETWORK, "Network Alerts",
+                    CHANNEL_NETWORK,
+                    str(R.string.channel_network_name),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Network change alerts"
+                    description = str(R.string.channel_network_desc)
                     enableVibration(true)
                     lightColor = COLOR_ORANGE
                 },
                 NotificationChannel(
-                    CHANNEL_APP_BLOCK, "App Block Alerts",
+                    CHANNEL_APP_BLOCK,
+                    str(R.string.channel_limit_name),
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "App block notifications"
+                    description = str(R.string.channel_limit_desc)
                     enableVibration(true)
                     lightColor = COLOR_RED
                 },
                 NotificationChannel(
-                    CHANNEL_BACKGROUND, "Background Monitor",
+                    CHANNEL_BACKGROUND,
+                    str(R.string.app_name),
                     NotificationManager.IMPORTANCE_MIN
                 ).apply {
-                    description = "Background monitoring"
+                    description = str(R.string.dashboard_subtitle)
                     setShowBadge(false)
                     enableVibration(false)
                 }
@@ -116,93 +125,34 @@ class NotificationHelper(private val context: Context) {
         )
     }
 
+    private fun getBlockTopAppPendingIntent(): PendingIntent {
+        val intent = Intent(context, BlockTopAppReceiver::class.java).apply {
+            action = BlockTopAppReceiver.ACTION_BLOCK_TOP_APP
+        }
+        return PendingIntent.getBroadcast(
+            context, 700, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     // ═══════════════════════════════════════════
     // Format Helpers
     // ═══════════════════════════════════════════
-    private fun formatUsage(gb: Double): String {
+    private fun formatUsageShort(gb: Double): String {
         return if (gb >= 0.1) {
-            "${"%.1f".format(gb)} GB used"
+            "${"%.1f".format(gb)} ${str(R.string.unit_gb)}"
         } else {
-            "${"%.1f".format(gb * 1024)} MB used"
+            "${"%.0f".format(gb * 1024)} ${str(R.string.unit_mb)}"
         }
     }
 
-    private fun formatUsageShort(gb: Double): String {
-        return if (gb >= 0.1) "${"%.1f".format(gb)} GB"
-        else "${"%.0f".format(gb * 1024)} MB"
-    }
-
     // ═══════════════════════════════════════════
-    // ★ Custom RemoteViews Builder ★
+    // ★★★ 1. Background Monitor ★★★
     // ═══════════════════════════════════════════
-    private fun buildSmallView(
-        mobileGB: Double,
-        wifiGB: Double
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.notification_usage)
-
-        views.setTextViewText(R.id.tv_mobile_usage, formatUsage(mobileGB))
-        views.setTextViewText(R.id.tv_wifi_usage, formatUsage(wifiGB))
-
-        // Extra info
-        views.setTextViewText(R.id.tv_mobile_extra, "")
-        views.setTextViewText(R.id.tv_wifi_extra, "")
-
-        return views
-    }
-
-    private fun buildExpandedView(
-        mobileGB: Double,
-        wifiGB: Double,
-        totalGB: Double,
-        limitGB: Double,
-        isShieldActive: Boolean,
-        daysRemaining: Int = 0
-    ): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.notification_usage_expanded)
-
-        // Status
-        views.setTextViewText(
-            R.id.tv_status,
-            if (isShieldActive) "Shield Active" else "Shield Off"
-        )
-        views.setTextColor(
-            R.id.tv_status,
-            if (isShieldActive) COLOR_GREEN else 0xFF888888.toInt()
-        )
-
-        // Mobile row
-        val mobileExtra = if (daysRemaining > 0) "$daysRemaining days" else ""
-        views.setTextViewText(R.id.tv_mobile_usage_exp, formatUsage(mobileGB))
-        views.setTextViewText(R.id.tv_mobile_extra_exp, mobileExtra)
-
-        // WiFi row
-        val wifiExtra = if (daysRemaining > 0) "$daysRemaining days" else ""
-        views.setTextViewText(R.id.tv_wifi_usage_exp, formatUsage(wifiGB))
-        views.setTextViewText(R.id.tv_wifi_extra_exp, wifiExtra)
-
-        // Total
-        views.setTextViewText(
-            R.id.tv_total_label,
-            "Total: ${formatUsageShort(totalGB)}"
-        )
-        views.setTextViewText(
-            R.id.tv_limit_info,
-            "of ${"%.1f".format(limitGB)} GB"
-        )
-
-        return views
-    }
-
-    // ═══════════════════════════════════════════
-    // ★★★ 1. Background Monitor (Custom Layout) ★★★
-    // ═══════════════════════════════════════════
-    fun getBgMonitorNotification(
-        contentText: String
-    ): android.app.Notification {
+    fun getBgMonitorNotification(contentText: String): Notification {
         return NotificationCompat.Builder(context, CHANNEL_BACKGROUND)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("UsageGuard Active")
+            .setContentTitle(str(R.string.notif_bg_title))
             .setContentText(contentText)
             .setColor(COLOR_GOLD)
             .setPriority(NotificationCompat.PRIORITY_MIN)
@@ -213,53 +163,9 @@ class NotificationHelper(private val context: Context) {
             .build()
     }
 
-    fun getBgMonitorCustomNotification(
-        mobileGB: Double,
-        wifiGB: Double,
-        totalGB: Double,
-        limitGB: Double,
-        isShieldActive: Boolean,
-        daysRemaining: Int = 0
-    ): android.app.Notification {
-        val smallView = buildSmallView(mobileGB, wifiGB)
-        val expandedView = buildExpandedView(
-            mobileGB, wifiGB, totalGB, limitGB, isShieldActive, daysRemaining
-        )
-
-        return NotificationCompat.Builder(context, CHANNEL_BACKGROUND)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setColor(COLOR_GOLD)
-            .setPriority(NotificationCompat.PRIORITY_MIN)
-            .setOngoing(true)
-            .setShowWhen(false)
-            .setContentIntent(getMainPendingIntent())
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setCustomContentView(smallView)
-            .setCustomBigContentView(expandedView)
-            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-            .build()
-    }
-
     fun updateBgMonitorNotification(content: String) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.notify(NOTIFICATION_BG_MONITOR, getBgMonitorNotification(content))
-    }
-
-    fun updateBgMonitorCustom(
-        mobileGB: Double,
-        wifiGB: Double,
-        totalGB: Double,
-        limitGB: Double,
-        isShieldActive: Boolean,
-        daysRemaining: Int = 0
-    ) {
-        val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        nm.notify(
-            NOTIFICATION_BG_MONITOR,
-            getBgMonitorCustomNotification(
-                mobileGB, wifiGB, totalGB, limitGB, isShieldActive, daysRemaining
-            )
-        )
     }
 
     // ═══════════════════════════════════════════
@@ -280,30 +186,28 @@ class NotificationHelper(private val context: Context) {
             else -> COLOR_GOLD
         }
 
-        val urgency = when {
-            percent >= 90 -> "Critical"
-            percent >= 70 -> "Warning"
-            else -> "Active"
-        }
-
         val notif = NotificationCompat.Builder(context, CHANNEL_NETWORK)
             .setSmallIcon(R.drawable.ic_notif_network)
-            .setContentTitle("Mobile Data · $urgency")
+            .setContentTitle(str(R.string.notif_mobile_data_title))
             .setContentText(
-                "${formatUsageShort(usedGB)} of ${formatUsageShort(limitGB)} · " +
-                        "${formatUsageShort(remainingGB)} left"
+                str(
+                    R.string.notif_mobile_data_content,
+                    formatUsageShort(usedGB),
+                    limitGB
+                )
             )
             .setColor(color)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .setBigContentTitle("Mobile Data · $urgency")
-                    .setSummaryText("$percent% used")
+                    .setBigContentTitle(str(R.string.notif_mobile_data_title))
+                    .setSummaryText("$percent%")
                     .bigText(
-                        "You're currently using mobile data\n\n" +
-                                "▸ Used: ${formatUsageShort(usedGB)} of ${formatUsageShort(limitGB)}\n" +
-                                "▸ Remaining: ${formatUsageShort(remainingGB)}\n" +
-                                "▸ Status: $percent% used\n\n" +
-                                "Connect to WiFi to save data."
+                        str(
+                            R.string.notif_mobile_data_big_text,
+                            usedGB,
+                            limitGB,
+                            remainingGB
+                        )
                     )
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -313,11 +217,11 @@ class NotificationHelper(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .addAction(
-                R.drawable.ic_notification, "Open App",
+                R.drawable.ic_notification, str(R.string.notif_action_open_app),
                 getMainPendingIntent(10)
             )
             .addAction(
-                R.drawable.ic_notif_wifi, "WiFi Settings",
+                R.drawable.ic_notif_wifi, str(R.string.notif_action_wifi),
                 getWifiSettingsPendingIntent()
             )
             .build()
@@ -328,10 +232,16 @@ class NotificationHelper(private val context: Context) {
     // ═══════════════════════════════════════════
     // ★★★ 3. Limit Warning ★★★
     // ═══════════════════════════════════════════
+    /**
+     * @param topApps أعلى التطبيقات استهلاكاً (بنعرض أول 3 بالأرقام)
+     * @param daysUntilEmpty كام يوم باقي على ما الباقة تخلص (null = مش معروف)
+     */
     fun showLimitWarningNotification(
         usedGB: Double,
         limitGB: Double,
-        threshold: Int
+        threshold: Int,
+        topApps: List<AppItem> = emptyList(),
+        daysUntilEmpty: Int? = null
     ) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val remainingGB = (limitGB - usedGB).coerceAtLeast(0.0)
@@ -342,27 +252,45 @@ class NotificationHelper(private val context: Context) {
             else -> COLOR_GOLD
         }
 
-        val notif = NotificationCompat.Builder(context, CHANNEL_LIMIT)
+        val topAppsLine = if (topApps.isEmpty()) {
+            ""
+        } else {
+            topApps.take(3)
+                .joinToString(" · ") { "${it.name} ${formatUsageShort(it.usageGB())}" }
+        }
+
+        val etaLine = when {
+            daysUntilEmpty == null -> ""
+            daysUntilEmpty <= 0 -> str(R.string.notif_eta_today)
+            else -> str(R.string.notif_eta_line, daysUntilEmpty)
+        }
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_LIMIT)
             .setSmallIcon(R.drawable.ic_notif_warning)
-            .setContentTitle("Usage at $threshold%")
+            .setContentTitle(str(R.string.notif_limit_warning_title))
             .setContentText(
-                "${formatUsageShort(usedGB)} of ${formatUsageShort(limitGB)} · " +
-                        "${formatUsageShort(remainingGB)} left"
+                str(
+                    R.string.notif_limit_warning_content,
+                    threshold
+                )
             )
             .setColor(color)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .setBigContentTitle("Data Usage at $threshold%")
-                    .setSummaryText("Action recommended")
+                    .setBigContentTitle(str(R.string.notif_limit_warning_title))
+                    .setSummaryText("$threshold%")
                     .bigText(
-                        "You've reached $threshold% of your limit\n\n" +
-                                "▸ Used: ${formatUsageShort(usedGB)}\n" +
-                                "▸ Limit: ${formatUsageShort(limitGB)}\n" +
-                                "▸ Remaining: ${formatUsageShort(remainingGB)}\n\n" +
-                                if (threshold >= 90)
-                                    "Auto-blocking will activate soon."
-                                else
-                                    "Consider reducing usage."
+                        buildString {
+                            append(str(R.string.notif_limit_warning_big_text, usedGB, limitGB, threshold))
+                            if (topAppsLine.isNotEmpty()) {
+                                append("\n\n")
+                                append(str(R.string.notif_top_apps_line, topAppsLine))
+                            }
+                            if (etaLine.isNotEmpty()) {
+                                append("\n")
+                                append(etaLine)
+                            }
+                        }
                     )
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -371,20 +299,22 @@ class NotificationHelper(private val context: Context) {
             .setGroup(GROUP_USAGE)
             .setProgress(100, threshold, false)
             .addAction(
-                R.drawable.ic_notification, "View Details",
+                R.drawable.ic_notification, str(R.string.notif_action_view_details),
                 getMainPendingIntent(20)
             )
-            .addAction(
-                R.drawable.ic_notif_wifi, "WiFi Settings",
-                getWifiSettingsPendingIntent()
-            )
-            .build()
 
-        nm.notify(NOTIFICATION_LIMIT_WARNING, notif)
+        if (topApps.isNotEmpty()) {
+            builder.addAction(
+                R.drawable.ic_notif_block, str(R.string.notif_action_block_top),
+                getBlockTopAppPendingIntent()
+            )
+        }
+
+        nm.notify(NOTIFICATION_LIMIT_WARNING, builder.build())
     }
 
     // ═══════════════════════════════════════════
-    // ★★★ 4. Limit Reached (Critical) ★★★
+    // ★★★ 4. Limit Reached ★★★
     // ═══════════════════════════════════════════
     fun showLimitReachedNotification(
         usedGB: Double,
@@ -393,26 +323,23 @@ class NotificationHelper(private val context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val overageGB = (usedGB - limitGB).coerceAtLeast(0.0)
 
+        val bigText = buildString {
+            append(str(R.string.notif_limit_reached_big_text, usedGB, limitGB))
+            if (overageGB > 0) {
+                append("\n")
+                append(str(R.string.notif_reached_over, formatUsageShort(overageGB)))
+            }
+        }
+
         val notif = NotificationCompat.Builder(context, CHANNEL_LIMIT)
             .setSmallIcon(R.drawable.ic_notif_block)
-            .setContentTitle("Data Limit Reached!")
-            .setContentText("Auto-blocking active · Top apps blocked")
+            .setContentTitle(str(R.string.notif_limit_reached_title))
+            .setContentText(str(R.string.notif_limit_reached_content, limitGB))
             .setColor(COLOR_RED)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .setBigContentTitle("Data Limit Reached!")
-                    .setSummaryText("Immediate action required")
-                    .bigText(
-                        buildString {
-                            append("Your data limit has been reached\n\n")
-                            append("▸ Used: ${formatUsageShort(usedGB)}\n")
-                            append("▸ Limit: ${formatUsageShort(limitGB)}\n")
-                            if (overageGB > 0) {
-                                append("▸ Over by: ${formatUsageShort(overageGB)}\n")
-                            }
-                            append("\nTop consuming apps have been blocked.")
-                        }
-                    )
+                    .setBigContentTitle(str(R.string.notif_limit_reached_title))
+                    .bigText(bigText)
             )
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setContentIntent(getMainPendingIntent(3))
@@ -422,11 +349,11 @@ class NotificationHelper(private val context: Context) {
             .setProgress(100, 100, false)
             .setFullScreenIntent(getMainPendingIntent(30), true)
             .addAction(
-                R.drawable.ic_notification, "Manage Apps",
+                R.drawable.ic_notification, str(R.string.notif_action_manage),
                 getMainPendingIntent(31)
             )
             .addAction(
-                R.drawable.ic_notif_warning, "Increase Limit",
+                R.drawable.ic_notif_warning, str(R.string.notif_action_increase_limit),
                 getMainPendingIntent(32)
             )
             .build()
@@ -445,21 +372,13 @@ class NotificationHelper(private val context: Context) {
 
         val notif = NotificationCompat.Builder(context, CHANNEL_APP_BLOCK)
             .setSmallIcon(R.drawable.ic_notif_block)
-            .setContentTitle("$appName Blocked")
-            .setContentText(
-                "Exceeded ${formatUsageShort(limitGB)} limit · Internet blocked"
-            )
+            .setContentTitle(str(R.string.notif_app_blocked_title))
+            .setContentText(str(R.string.notif_app_blocked_content, appName, limitGB))
             .setColor(COLOR_RED)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .setBigContentTitle("$appName Blocked")
-                    .setSummaryText("App limit exceeded")
-                    .bigText(
-                        "$appName has exceeded its data limit\n\n" +
-                                "▸ Limit: ${formatUsageShort(limitGB)}\n" +
-                                "▸ Action: Internet blocked\n\n" +
-                                "Open UsageGuard to unblock or adjust."
-                    )
+                    .setBigContentTitle(str(R.string.notif_app_blocked_title))
+                    .bigText(str(R.string.notif_app_blocked_big_text, appName, limitGB))
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(getMainPendingIntent(4))
@@ -467,7 +386,7 @@ class NotificationHelper(private val context: Context) {
             .setGroup(GROUP_BLOCK)
             .setCategory(NotificationCompat.CATEGORY_ERROR)
             .addAction(
-                R.drawable.ic_notification, "Manage",
+                R.drawable.ic_notification, str(R.string.notif_action_manage),
                 getMainPendingIntent(40)
             )
             .build()
@@ -476,15 +395,12 @@ class NotificationHelper(private val context: Context) {
         showBlockGroupSummary(nm)
     }
 
-    // ═══════════════════════════════════════════
-    // ★ Block Group Summary ★
-    // ═══════════════════════════════════════════
     private fun showBlockGroupSummary(nm: NotificationManager) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             val summary = NotificationCompat.Builder(context, CHANNEL_APP_BLOCK)
                 .setSmallIcon(R.drawable.ic_notif_block)
-                .setContentTitle("Apps Blocked")
-                .setContentText("Multiple apps blocked")
+                .setContentTitle(str(R.string.notif_blocked_group_title))
+                .setContentText(str(R.string.notif_blocked_group_text))
                 .setColor(COLOR_RED)
                 .setGroup(GROUP_BLOCK)
                 .setGroupSummary(true)
@@ -492,7 +408,7 @@ class NotificationHelper(private val context: Context) {
                 .setContentIntent(getMainPendingIntent(5))
                 .setStyle(
                     NotificationCompat.InboxStyle()
-                        .setSummaryText("Tap to manage")
+                        .setSummaryText(str(R.string.notif_blocked_group_text))
                 )
                 .build()
 
@@ -520,8 +436,14 @@ class NotificationHelper(private val context: Context) {
 
         val builder = NotificationCompat.Builder(context, CHANNEL_GENERAL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Daily Summary · $percent%")
-            .setContentText("${formatUsageShort(usedGB)} used · ${formatUsageShort(remainingGB)} left")
+            .setContentTitle(str(R.string.notif_daily_title, percent))
+            .setContentText(
+                str(
+                    R.string.notif_daily_content,
+                    formatUsageShort(usedGB),
+                    formatUsageShort(remainingGB)
+                )
+            )
             .setColor(color)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(getMainPendingIntent(6))
@@ -530,12 +452,8 @@ class NotificationHelper(private val context: Context) {
 
         if (topApps.isNotEmpty()) {
             val inboxStyle = NotificationCompat.InboxStyle()
-                .setBigContentTitle("Daily Summary · $percent%")
-                .setSummaryText("${formatUsageShort(usedGB)} of ${formatUsageShort(limitGB)}")
-
-            inboxStyle.addLine("▸ ${formatUsageShort(usedGB)} of ${formatUsageShort(limitGB)} used")
-            inboxStyle.addLine("▸ ${formatUsageShort(remainingGB)} remaining")
-            inboxStyle.addLine("")
+                .setBigContentTitle(str(R.string.notif_daily_title, percent))
+                .setSummaryText(str(R.string.notif_daily_content, formatUsageShort(usedGB), formatUsageShort(limitGB)))
 
             topApps.take(3).forEachIndexed { i, (name, gb) ->
                 inboxStyle.addLine("${i + 1}. $name · ${formatUsageShort(gb)}")
@@ -545,7 +463,7 @@ class NotificationHelper(private val context: Context) {
         }
 
         builder.addAction(
-            R.drawable.ic_notification, "Details",
+            R.drawable.ic_notification, str(R.string.notif_action_details),
             getMainPendingIntent(60)
         )
 

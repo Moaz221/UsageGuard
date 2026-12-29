@@ -17,17 +17,33 @@ class BlockListDataStore(private val context: Context) {
         val BLOCKED_PACKAGES_KEY = stringSetPreferencesKey("blocked_packages")
     }
 
+    private val history = BlockHistoryDataStore(context)
+
     // ⭐ جلب القائمة المحظورة
     val blockedPackages: Flow<Set<String>>
         get() = context.blockListDataStore.data.map { preferences ->
             preferences[BLOCKED_PACKAGES_KEY] ?: emptySet()
         }
 
-    // ⭐ إضافة تطبيق للقائمة
-    suspend fun addToBlockList(packageName: String) {
+    /** سجل الحجب: مين اتقفل وامتى وليه */
+    val blockEvents: Flow<List<BlockEvent>>
+        get() = history.events
+
+    // ⭐ إضافة تطبيق للقائمة (وبيتسجل في السجل لو جديد)
+    suspend fun addToBlockList(
+        packageName: String,
+        reason: BlockReason = BlockReason.MANUAL
+    ) {
+        var added = false
         context.blockListDataStore.edit { preferences ->
             val current = preferences[BLOCKED_PACKAGES_KEY] ?: emptySet()
-            preferences[BLOCKED_PACKAGES_KEY] = current + packageName
+            if (!current.contains(packageName)) {
+                preferences[BLOCKED_PACKAGES_KEY] = current + packageName
+                added = true
+            }
+        }
+        if (added) {
+            history.record(packageName, reason)
         }
     }
 
@@ -42,9 +58,13 @@ class BlockListDataStore(private val context: Context) {
     // ⭐ تبديل الحالة (Toggle)
     suspend fun toggleBlockList(packageName: String, shouldBlock: Boolean) {
         if (shouldBlock) {
-            addToBlockList(packageName)
+            addToBlockList(packageName, BlockReason.MANUAL)
         } else {
             removeFromBlockList(packageName)
         }
+    }
+
+    suspend fun clearHistory() {
+        history.clear()
     }
 }

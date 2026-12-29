@@ -20,8 +20,10 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import com.example.usageguard.MainActivity
+import com.example.usageguard.R
 import com.example.usageguard.data.AppLimitsDataStore
 import com.example.usageguard.data.BlockListDataStore
+import com.example.usageguard.data.BlockReason
 import com.example.usageguard.data.CategoriesDataStore
 import com.example.usageguard.data.NetworkPolicyDataStore
 import com.example.usageguard.data.ProtectedAppsDataStore
@@ -30,6 +32,7 @@ import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.settings.SettingsDataStore
 import com.example.usageguard.utils.BillingCycle
 import com.example.usageguard.utils.ForegroundAppDetector
+import com.example.usageguard.utils.LimitEvaluator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -149,7 +152,7 @@ class SmartVpnService : VpnService() {
 
         // الخدمة لازم تبقى foreground فوراً وإلا النظام ممكن يقتلها
         // (ForegroundServiceDidNotStartInTimeException) لو الـestablish اتأخر
-        ensureForeground("Preparing shield...")
+        ensureForeground(getString(R.string.vpn_notif_preparing))
 
         serviceScope.launch {
             try {
@@ -199,7 +202,7 @@ class SmartVpnService : VpnService() {
     }
 
     private fun ensureForeground(content: String) {
-        val notification = createNotification("🛡️ UsageGuard Shield", content)
+        val notification = createNotification(getString(R.string.vpn_notif_blocking_title), content)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
                 NOTIFICATION_ID,
@@ -395,11 +398,15 @@ class SmartVpnService : VpnService() {
             startForeground(
                 NOTIFICATION_ID,
                 createNotification(
-                    title = "🎯 Smart Mode Active",
-                    content = if (allowedApp != null) 
-                        "Active: ${getAppNameFromPackage(allowedApp)} • ${protectedApps.size} protected"
-                    else 
-                        "${protectedApps.size} protected apps"
+                    title = getString(R.string.vpn_notif_smart_title),
+                    content = if (allowedApp != null)
+                        getString(
+                            R.string.vpn_notif_smart_content,
+                            getAppNameFromPackage(allowedApp),
+                            protectedApps.size
+                        )
+                    else
+                        getString(R.string.vpn_notif_smart_content_none, protectedApps.size)
                 )
             )
 
@@ -477,8 +484,8 @@ class SmartVpnService : VpnService() {
         startForeground(
             NOTIFICATION_ID,
             createNotification(
-                title = "🛡️ UsageGuard Shield Active",
-                content = "Monitoring mode - no apps blocked"
+                title = getString(R.string.vpn_notif_monitor_title),
+                content = getString(R.string.vpn_notif_monitor_content)
             )
         )
 
@@ -544,8 +551,8 @@ class SmartVpnService : VpnService() {
             startForeground(
                 NOTIFICATION_ID,
                 createNotification(
-                    title = "🛡️ UsageGuard Shield Active",
-                    content = "Blocking $blockedAppsCount app(s)"
+                    title = getString(R.string.vpn_notif_blocking_title),
+                    content = getString(R.string.vpn_notif_blocking_content, blockedAppsCount)
                 )
             )
 
@@ -605,40 +612,32 @@ class SmartVpnService : VpnService() {
         checkIndividualAppLimits(appsUsage)
     }
 
-    private suspend fun handleGlobalLimitReached(appsUsage: List<com.example.usageguard.ui.apps.AppItem>) {
-        val currentBlockedPackages = blockListStore.blockedPackages.first().toMutableSet()
+    private suspend fun handleGlobalLimitReached(
+        appsUsage: List<com.example.usageguard.ui.apps.AppItem>
+    ) {
+        val currentBlockedPackages = blockListStore.blockedPackages.first()
         val protectedApps = protectedAppsStore.protectedPackages.first()
+        val blockMode = settingsStore.blockMode.first()
 
-        val blockMode = settingsStore.blockMode.first().uppercase()
-        val limitForMode = if (blockMode == "ALL_LIMITED") 10 else 3
+        val appsToBlock = LimitEvaluator.selectAutoBlock(
+            apps = appsUsage,
+            mode = blockMode,
+            protectedPackages = protectedApps,
+            alreadyBlocked = currentBlockedPackages,
+            selfPackage = packageName
+        )
 
-        val top3Apps = appsUsage
-            .filter { app ->
-                app.usageBytes > 0L && app.packageName != this@SmartVpnService.packageName &&
-                        !protectedApps.contains(app.packageName) && isPackageInstalled(app.packageName)
-            }
-            .filter { app -> blockMode != "VIDEO_ONLY" || app.isVideoApp }
-            .sortedByDescending { it.usageBytes }
-            .take(limitForMode)
-
-        if (top3Apps.isEmpty()) {
+        if (appsToBlock.isEmpty()) {
             Log.w(TAG, "⚠️ No apps found to auto block (or all are protected)")
             return
         }
 
-        var changed = false
-        top3Apps.forEach { app ->
-            if (!currentBlockedPackages.contains(app.packageName)) {
-                blockListStore.addToBlockList(app.packageName)
-                currentBlockedPackages.add(app.packageName)
-                changed = true
-            }
+        appsToBlock.forEach { app ->
+            blockListStore.addToBlockList(app.packageName, BlockReason.LIMIT)
         }
 
-        if (changed) {
-            showLimitReachedNotification(blockedAppsNames = top3Apps.map { it.name })
-            restartVpn()
-        }
+        showLimitReachedNotification(blockedAppsNames = appsToBlock.map { it.name })
+        restartVpn()
     }
 
     private suspend fun checkIndividualAppLimits(
@@ -671,7 +670,7 @@ class SmartVpnService : VpnService() {
             }
 
             Log.w(TAG, "🚨 ${app.name} exceeded its limit! Blocking now...")
-            blockListStore.addToBlockList(app.packageName)
+            blockListStore.addToBlockList(app.packageName, BlockReason.LIMIT)
             currentBlocked.add(app.packageName)
             graceUntil.remove(app.packageName)
             showPerAppLimitReachedNotification(app.name, limitState.limitGB)
@@ -684,16 +683,16 @@ class SmartVpnService : VpnService() {
         val notificationManager = getSystemService(NotificationManager::class.java) ?: return
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("🚫 App Limit Reached")
-                .setContentText("$appName exceeded ${"%.2f".format(limitGB)} GB limit. Blocked!")
+                .setContentTitle(getString(R.string.vpn_notif_app_limit_title))
+                .setContentText(getString(R.string.vpn_notif_app_limit_content, appName, limitGB))
                 .setSmallIcon(android.R.drawable.ic_lock_lock)
                 .setAutoCancel(true)
                 .build()
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("🚫 App Limit Reached")
-                .setContentText("$appName exceeded ${"%.2f".format(limitGB)} GB limit. Blocked!")
+                .setContentTitle(getString(R.string.vpn_notif_app_limit_title))
+                .setContentText(getString(R.string.vpn_notif_app_limit_content, appName, limitGB))
                 .setSmallIcon(android.R.drawable.ic_lock_lock)
                 .setAutoCancel(true)
                 .build()
@@ -799,12 +798,14 @@ class SmartVpnService : VpnService() {
         val appsText = blockedAppsNames.take(3).joinToString(", ")
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("🚫 Data Limit Reached").setContentText("Blocked top apps: $appsText")
+                .setContentTitle(getString(R.string.vpn_notif_limit_title))
+                .setContentText(getString(R.string.vpn_notif_limit_content, appsText))
                 .setSmallIcon(android.R.drawable.ic_lock_lock).setContentIntent(pendingIntent).setAutoCancel(true).build()
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("🚫 Data Limit Reached").setContentText("Blocked top apps: $appsText")
+                .setContentTitle(getString(R.string.vpn_notif_limit_title))
+                .setContentText(getString(R.string.vpn_notif_limit_content, appsText))
                 .setSmallIcon(android.R.drawable.ic_lock_lock).setContentIntent(pendingIntent).setAutoCancel(true).build()
         }
         notificationManager.notify(LIMIT_REACHED_NOTIFICATION_ID, notification)

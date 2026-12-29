@@ -1,16 +1,19 @@
 package com.example.usageguard.ui.widgets
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
+import androidx.glance.LocalContext
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.action.actionStartActivity as startActivityWithIntent
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.cornerRadius
@@ -22,6 +25,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.example.usageguard.MainActivity
+import com.example.usageguard.R
+import com.example.usageguard.utils.BillingCycle
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.settings.SettingsDataStore
 import kotlinx.coroutines.flow.first
@@ -32,8 +37,13 @@ class UsageWidget : GlanceAppWidget() {
         val repository = DataUsageRepository(context)
         val settings = SettingsDataStore(context)
 
+        // ⭐ نفس حساب التطبيق: بيانات الموبايل من بداية دورة الفاتورة
+        val period = try { settings.limitPeriod.first() } catch (e: Exception) { "DAILY" }
+        val startDay = try { settings.billingCycleStartDay.first() } catch (e: Exception) { 1 }
+        val cycleStart = BillingCycle.startMillis(period, startDay)
+
         val appsList = try {
-            repository.getAppsDataUsage().first()
+            repository.getAppsDataUsage(cycleStart, includeWifi = false).first()
         } catch (e: Exception) {
             emptyList()
         }
@@ -136,6 +146,10 @@ class UsageWidget : GlanceAppWidget() {
         progress: Float,
         topApps: List<Pair<String, Double>>
     ) {
+        val ctx = LocalContext.current
+        val blockTopIntent = Intent(ctx, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_BLOCK_TOP_APP, true)
+        }
         val statusColor = when {
             progress >= 0.9f -> red
             progress >= 0.6f -> orange
@@ -143,9 +157,9 @@ class UsageWidget : GlanceAppWidget() {
         }
 
         val statusText = when {
-            progress >= 0.9f -> "CRITICAL"
-            progress >= 0.6f -> "WARNING"
-            else -> "SAFE"
+            progress >= 0.9f -> ctx.getString(R.string.widget_status_critical)
+            progress >= 0.6f -> ctx.getString(R.string.widget_status_warning)
+            else -> ctx.getString(R.string.widget_status_safe)
         }
 
         Column(
@@ -177,7 +191,7 @@ class UsageWidget : GlanceAppWidget() {
                 Spacer(modifier = GlanceModifier.width(6.dp))
 
                 Text(
-                    text = "UsageGuard",
+                    text = ctx.getString(R.string.widget_name),
                     style = TextStyle(
                         color = textGray,
                         fontSize = 11.sp,
@@ -226,7 +240,7 @@ class UsageWidget : GlanceAppWidget() {
                         )
                         Spacer(modifier = GlanceModifier.width(3.dp))
                         Text(
-                            text = "GB",
+                            text = ctx.getString(R.string.unit_gb),
                             style = TextStyle(
                                 color = gold,
                                 fontSize = 14.sp,
@@ -237,7 +251,7 @@ class UsageWidget : GlanceAppWidget() {
                     }
                     Spacer(modifier = GlanceModifier.height(2.dp))
                     Text(
-                        text = "of %.1f GB limit".format(limitGB),
+                        text = ctx.getString(R.string.widget_of_limit, limitGB),
                         style = TextStyle(
                             color = textGray,
                             fontSize = 10.sp
@@ -256,7 +270,7 @@ class UsageWidget : GlanceAppWidget() {
                         )
                     )
                     Text(
-                        text = "used",
+                        text = ctx.getString(R.string.widget_used_label),
                         style = TextStyle(
                             color = textGray,
                             fontSize = 10.sp
@@ -278,6 +292,30 @@ class UsageWidget : GlanceAppWidget() {
                 color = statusColor,
                 backgroundColor = trackGray
             )
+
+            Spacer(modifier = GlanceModifier.height(10.dp))
+
+            // ══════════════════════════════
+            // ★ زرار "احجب أعلى تطبيق" ★
+            // ══════════════════════════════
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "🚫 " + ctx.getString(R.string.widget_block_top),
+                    style = TextStyle(
+                        color = gold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    modifier = GlanceModifier
+                        .background(cardBg)
+                        .cornerRadius(10.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .clickable(startActivityWithIntent(blockTopIntent))
+                )
+            }
 
             Spacer(modifier = GlanceModifier.height(12.dp))
 
@@ -306,7 +344,7 @@ class UsageWidget : GlanceAppWidget() {
                         )
                     )
                     Text(
-                        text = "GB Left",
+                        text = ctx.getString(R.string.widget_left_label),
                         style = TextStyle(
                             color = textGray,
                             fontSize = 9.sp
@@ -336,7 +374,7 @@ class UsageWidget : GlanceAppWidget() {
                         )
                     )
                     Text(
-                        text = "GB Used",
+                        text = ctx.getString(R.string.widget_gb_used_label),
                         style = TextStyle(
                             color = textGray,
                             fontSize = 9.sp
@@ -366,7 +404,7 @@ class UsageWidget : GlanceAppWidget() {
                         )
                     )
                     Text(
-                        text = "GB Total",
+                        text = ctx.getString(R.string.widget_gb_total_label),
                         style = TextStyle(
                             color = textGray,
                             fontSize = 9.sp
@@ -382,7 +420,7 @@ class UsageWidget : GlanceAppWidget() {
             // ══════════════════════════════
             if (topApps.isNotEmpty()) {
                 Text(
-                    text = "TOP USAGE",
+                    text = ctx.getString(R.string.widget_top_usage),
                     style = TextStyle(
                         color = goldDim,
                         fontSize = 9.sp,
@@ -498,7 +536,7 @@ class UsageWidget : GlanceAppWidget() {
                 Spacer(modifier = GlanceModifier.width(5.dp))
 
                 Text(
-                    text = "Shield Active",
+                    text = ctx.getString(R.string.widget_shield_active),
                     style = TextStyle(
                         color = green,
                         fontSize = 9.sp,
@@ -508,7 +546,7 @@ class UsageWidget : GlanceAppWidget() {
                 )
 
                 Text(
-                    text = "Tap to open",
+                    text = ctx.getString(R.string.widget_tap_to_open),
                     style = TextStyle(
                         color = textGray,
                         fontSize = 9.sp
