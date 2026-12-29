@@ -1,6 +1,7 @@
 package com.example.usageguard
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.content.pm.PackageManager
@@ -22,6 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.usageguard.data.PreferenceManager
 import com.example.usageguard.data.service.SmartVpnService
+import com.example.usageguard.utils.AppLocale
 import com.example.usageguard.utils.QuickBlock
 import com.example.usageguard.data.service.BackgroundMonitorService
 import com.example.usageguard.ui.permissions.PermissionScreen
@@ -58,6 +60,10 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, R.string.vpn_needed_declined, Toast.LENGTH_LONG).show()
         }
         pendingBlockAfterConsent = false
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
     }
 
     private val notificationPermissionLauncher = registerForActivityResult(

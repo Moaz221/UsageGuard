@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -110,6 +111,7 @@ import com.example.usageguard.ui.networkpolicy.NetworkPolicyScreen
 import com.example.usageguard.ui.protected.ProtectedAppsScreen
 import com.example.usageguard.ui.schedules.SchedulesScreen
 import com.example.usageguard.ui.theme.AppColors
+import com.example.usageguard.utils.AppLocale
 import com.example.usageguard.utils.PermissionUtils
 
 sealed class SettingsScreen(val titleRes: Int) {
@@ -131,6 +133,7 @@ sealed class SettingsScreen(val titleRes: Int) {
     object History : SettingsScreen(R.string.history_title)
     object Permissions : SettingsScreen(R.string.settings_review_permissions)
     object RerunIntro : SettingsScreen(R.string.settings_rerun_onboarding)
+    object Language : SettingsScreen(R.string.lang_title)
 }
 
 @Composable
@@ -182,6 +185,7 @@ fun SettingsScreen(
             SettingsScreen.History -> BlockHistoryScreen(onBack = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Permissions -> PermissionScreen(onAllGranted = { currentScreen = SettingsScreen.Main })
             SettingsScreen.RerunIntro -> RerunIntroEffect(onDone = { currentScreen = SettingsScreen.Main })
+            SettingsScreen.Language -> LanguageScreen(onBack = { currentScreen = SettingsScreen.Main })
             else -> {}
         }
     }
@@ -225,6 +229,7 @@ private fun SettingsMainScreen(
             SettingsListItem(titleRes = R.string.settings_review_permissions, subtitleRes = R.string.settings_review_permissions_desc, icon = Icons.Default.VerifiedUser, screen = SettingsScreen.Permissions),
             SettingsListItem(titleRes = R.string.settings_history, subtitleRes = R.string.settings_history_desc, icon = Icons.Default.History, screen = SettingsScreen.History),
             SettingsListItem(titleRes = R.string.setting_guide_privacy, subtitleRes = R.string.setting_guide_privacy_desc, icon = Icons.AutoMirrored.Filled.MenuBook, screen = SettingsScreen.UserGuide),
+            SettingsListItem(titleRes = R.string.lang_title, subtitleRes = R.string.lang_subtitle, icon = Icons.Default.Language, screen = SettingsScreen.Language),
             SettingsListItem(titleRes = R.string.settings_rerun_onboarding, subtitleRes = R.string.settings_rerun_onboarding_desc, icon = Icons.Default.Replay, screen = SettingsScreen.RerunIntro)
         )
     }
@@ -1270,5 +1275,66 @@ private fun RerunIntroEffect(onDone: () -> Unit) {
     LaunchedEffect(Unit) {
         PreferenceManager(context).resetIntro()
         onDone()
+    }
+}
+
+@Composable
+private fun LanguageScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var selected by remember { mutableStateOf(AppLocale.current(context)) }
+
+    val options = listOf(
+        AppLocale.SYSTEM to stringResource(R.string.lang_system),
+        AppLocale.ARABIC to stringResource(R.string.lang_arabic),
+        AppLocale.ENGLISH to stringResource(R.string.lang_english)
+    )
+
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Text(
+            text = stringResource(R.string.lang_subtitle),
+            color = AppColors.TextGray,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+
+        options.forEach { (value, label) ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp)
+                    .clickable {
+                        AppLocale.set(context, value)
+                        selected = value
+                        (context as? android.app.Activity)?.recreate()
+                    },
+                colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = label,
+                        color = AppColors.TextWhite,
+                        fontSize = 15.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (selected == value) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = AppColors.AccentGold
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+            Text(text = stringResource(R.string.btn_cancel), color = AppColors.TextGray)
+        }
     }
 }

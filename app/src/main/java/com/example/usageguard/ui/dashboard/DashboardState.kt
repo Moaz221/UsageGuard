@@ -10,6 +10,8 @@ data class DashboardState(
     val todayUseGB: Double = 0.0,
     val videoUseGB: Double = 0.0,
     val otherUseGB: Double = 0.0,
+    val mobileUseGB: Double = 0.0,
+    val wifiUseGB: Double = 0.0,
 
     // Alerts
     val recentAlerts: List<AppAlert> = emptyList(),

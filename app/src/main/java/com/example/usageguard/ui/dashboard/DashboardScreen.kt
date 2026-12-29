@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -390,8 +391,8 @@ private fun DashboardHomeContent(
         Spacer(modifier = Modifier.height(18.dp))
 
         NetworkUsageSplitCard(
-            mobileUsed = state.todayUseGB * 0.4,
-            wifiUsed = state.todayUseGB * 0.6
+            mobileUsed = state.mobileUseGB,
+            wifiUsed = state.wifiUseGB
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -759,6 +760,7 @@ private fun CircularConsumptionCard(
     usedGB: Double,
     limitGB: Double
 ) {
+    val gaugeTitle = stringResource(R.string.dash_cycle_consumption)
     val percentage = if (limitGB > 0) (usedGB / limitGB).toFloat().coerceIn(0f, 1f) else 0f
     val safePercentage = if (percentage.isNaN()) 0f else percentage
 
@@ -796,7 +798,7 @@ private fun CircularConsumptionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.today_consumption),
+                    text = gaugeTitle,
                     color = AppColors.AccentGold,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
@@ -1077,7 +1079,11 @@ private fun BillingCycleInfoCard(
                         .padding(horizontal = 11.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.dash_days_left, daysRemaining),
+                        text = pluralStringResource(
+                            R.plurals.dash_days_left,
+                            daysRemaining,
+                            daysRemaining
+                        ),
                         color = if (daysRemaining <= 3) AppColors.Red else AppColors.AccentGold,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold

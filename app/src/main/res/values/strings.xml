@@ -418,7 +418,6 @@
     <string name="dash_mobile_data">Mobile Data</string>
     <string name="dash_wifi">WiFi</string>
     <string name="dash_cycle">%1$s Cycle</string>
-    <string name="dash_days_left">%1$d days left</string>
     <string name="dash_period_daily">Daily</string>
     <string name="dash_period_weekly">Weekly</string>
     <string name="dash_period_monthly">Monthly</string>
@@ -447,4 +446,14 @@
     <string name="shield_suggestion_title">You\'re burning through data</string>
     <string name="shield_suggestion_text">%1$d%% of your plan used on mobile data. Turn on Data Shield to stop the extra usage.</string>
     <string name="shield_suggestion_action">Turn on Data Shield</string>
+    <string name="dash_cycle_consumption">Cycle consumption</string>
+    <string name="lang_title">App language</string>
+    <string name="lang_subtitle">The app follows your phone by default</string>
+    <string name="lang_system">Same as phone</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_english">English</string>
+    <plurals name="dash_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
 </resources>

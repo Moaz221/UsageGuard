@@ -393,7 +393,6 @@
     <string name="dash_mobile_data">بيانات الموبايل</string>
     <string name="dash_wifi">واي فاي</string>
     <string name="dash_cycle">دورة %1$s</string>
-    <string name="dash_days_left">فاضل %1$d يوم</string>
     <string name="dash_period_daily">يومي</string>
     <string name="dash_period_weekly">أسبوعي</string>
     <string name="dash_period_monthly">شهري</string>
@@ -422,4 +421,18 @@
     <string name="shield_suggestion_title">انت بتستهلك نت كتير</string>
     <string name="shield_suggestion_text">استهلكت %1$d%% من باقتك على بيانات الموبايل. فعّل Data Shield عشان توقف الاستهلاك الزيادة.</string>
     <string name="shield_suggestion_action">فعّل Data Shield</string>
+    <string name="dash_cycle_consumption">استهلاك الدورة</string>
+    <string name="lang_title">لغة التطبيق</string>
+    <string name="lang_subtitle">افتراضيًا التطبيق بيمشي على لغة الموبايل</string>
+    <string name="lang_system">زي الموبايل</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_english">English</string>
+    <plurals name="dash_days_left">
+        <item quantity="zero">الباقة خلصت</item>
+        <item quantity="one">فاضل يوم واحد</item>
+        <item quantity="two">فاضل يومين</item>
+        <item quantity="few">فاضل %1$d أيام</item>
+        <item quantity="many">فاضل %1$d يوم</item>
+        <item quantity="other">فاضل %1$d يوم</item>
+    </plurals>
 </resources>

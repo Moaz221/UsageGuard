@@ -28,7 +28,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 class DashboardViewModel(
@@ -41,6 +43,11 @@ class DashboardViewModel(
     private val blockListDataStore = BlockListDataStore(context)
     private val networkPolicyStore = NetworkPolicyDataStore(context)
     private val networkMonitor = NetworkMonitor(context)
+
+    companion object {
+        /** أقل استهلاك يستاهل تنبيه في "التنبيهات الأخيرة" */
+        private const val MIN_ALERT_BYTES = 10L * 1024 * 1024
+    }
     private val notificationHelper = NotificationHelper(context)
 
     private val _state = MutableStateFlow(DashboardState())
@@ -227,34 +234,46 @@ class DashboardViewModel(
                 val period = settingsDataStore.limitPeriod.first()
                 val startDay = settingsDataStore.billingCycleStartDay.first()
                 val cycleStart = BillingCycle.startMillis(period, startDay)
+                val now = System.currentTimeMillis()
 
-                // الحد بيتحسب على بيانات الموبايل في دورة الفاتورة، والاستهلاك اليومي للعرض بس
-                val cycleApps = repository.getAppsDataUsage(cycleStart, includeWifi = false).first()
-                val todayApps = repository.getAppsDataUsage().first()
+                // قراءة الإحصائيات على IO (مش على الـmain thread)
+                val snapshot = withContext(Dispatchers.IO) {
+                    val cycleApps = repository.getAppsDataUsage(cycleStart, includeWifi = false).first()
+                    val todayApps = repository.getAppsDataUsage().first()
+                    val mobileBytes = repository.getMobileUsageBytes(cycleStart, now)
+                    val wifiBytes = repository.getWifiUsageBytes(cycleStart, now)
+                    Quad(cycleApps, todayApps, mobileBytes, wifiBytes)
+                }
 
+                val cycleApps = snapshot.cycleApps
                 val totalBytes = cycleApps.sumOf { it.usageBytes }
-                val todayBytes = todayApps.sumOf { it.usageBytes }
+                val todayBytes = snapshot.todayApps.sumOf { it.usageBytes }
                 val videoBytes = cycleApps.filter { it.isVideoApp }.sumOf { it.usageBytes }
                 val otherBytes = (totalBytes - videoBytes).coerceAtLeast(0L)
 
-                val alerts = cycleApps.take(3).map { app ->
-                    val appGB = bytesToGB(app.usageBytes)
-                    AppAlert(
-                        appName = app.name,
-                        packageName = app.packageName,
-                        iconRes = null,
-                        alertMessage = if (app.isVideoApp) {
-                            context.getString(R.string.dash_alert_high_usage)
-                        } else {
-                            context.getString(R.string.dash_alert_mb_used, (appGB * 1024).toInt())
-                        },
-                        timeAgo = context.getString(R.string.dash_today_label),
-                        severity = when {
-                            appGB > 0.5 -> AlertSeverity.CRITICAL
-                            else -> AlertSeverity.WARNING
-                        }
-                    )
-                }
+                // ⭐ التنبيهات لأي تطبيق استهلك 10 ميجا أو أكتر بس (كانت بتطلع لتطبيقات 0 ميجا)
+                val alerts = cycleApps
+                    .filter { it.usageBytes >= MIN_ALERT_BYTES }
+                    .take(3)
+                    .map { app ->
+                        val appGB = bytesToGB(app.usageBytes)
+                        val appMB = (app.usageBytes / (1024.0 * 1024.0)).toInt()
+                        AppAlert(
+                            appName = app.name,
+                            packageName = app.packageName,
+                            iconRes = null,
+                            alertMessage = if (app.isVideoApp) {
+                                context.getString(R.string.dash_alert_high_usage)
+                            } else {
+                                context.getString(R.string.dash_alert_mb_used, appMB)
+                            },
+                            timeAgo = context.getString(R.string.dash_today_label),
+                            severity = when {
+                                appGB > 0.5 -> AlertSeverity.CRITICAL
+                                else -> AlertSeverity.WARNING
+                            }
+                        )
+                    }
 
                 _state.update { currentState ->
                     currentState.copy(
@@ -262,6 +281,8 @@ class DashboardViewModel(
                         todayUseGB = bytesToGB(todayBytes),
                         videoUseGB = bytesToGB(videoBytes),
                         otherUseGB = bytesToGB(otherBytes),
+                        mobileUseGB = bytesToGB(snapshot.mobileBytes),
+                        wifiUseGB = bytesToGB(snapshot.wifiBytes),
                         recentAlerts = alerts
                     )
                 }
@@ -274,6 +295,13 @@ class DashboardViewModel(
             }
         }
     }
+
+    private data class Quad(
+        val cycleApps: List<AppItem>,
+        val todayApps: List<AppItem>,
+        val mobileBytes: Long,
+        val wifiBytes: Long
+    )
 
     private fun checkAndSendLimitWarning(
         usedGB: Double,
@@ -392,6 +420,8 @@ class DashboardViewModel(
                 todayUseGB = 0.0,
                 videoUseGB = 0.0,
                 otherUseGB = 0.0,
+                mobileUseGB = 0.0,
+                wifiUseGB = 0.0,
                 recentAlerts = emptyList()
             )
         }
