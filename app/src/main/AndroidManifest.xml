@@ -9,14 +9,15 @@
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" /> <!-- صلاحيات الـ Foreground Service -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" /> <!-- الإشعارات -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" /> <!-- الإشعارات -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- البدء التلقائي بعد إعادة تشغيل الجهاز -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" /> <!-- منع النظام من قتل الخدمة -->
     <uses-permission android:name="android.permission.WAKE_LOCK" /> <!-- VPN -->
     <uses-permission
         android:name="android.permission.BIND_VPN_SERVICE"
         tools:ignore="ProtectedPermissions" /> <!-- جلب التطبيقات -->
+    <!-- QUERY_ALL_PACKAGES لازم لعرض استهلاك كل تطبيق على الجهاز.
+         محتاج Declaration في Play Console وقت النشر. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" /> <!-- استثناء من Battery Optimization -->
@@ -28,7 +29,7 @@
         android:maxSdkVersion="28" />
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@drawable/appphoto"
@@ -42,12 +43,6 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="@string/admob_app_id" />
 
-        <activity
-            android:name=".ui.statistcs.StatisticsScreen"
-            android:exported="false"
-            android:label="@string/title_activity_statistics_screen"
-            android:theme="@style/Theme.UsageGuard"
-            tools:ignore="MissingClass" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -87,8 +82,12 @@
             android:name=".data.service.BackgroundMonitorService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="dataSync"
-            android:stopWithTask="false" /> <!-- Receiver للبدء التلقائي -->
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Continuous on-device data usage monitoring and limit alerts" />
+        </service> <!-- Receiver للبدء التلقائي -->
         <receiver
             android:name=".receiver.BootReceiver"
             android:enabled="true"

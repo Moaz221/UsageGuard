@@ -23,7 +23,8 @@ class DataUsageRepository(
 
     companion object {
         private const val TAG = "DataUsageRepository"
-        private const val CACHE_DURATION_MS = 60_000L // كاش لمدة دقيقة
+        private const val CACHE_DURATION_MS = 60_000L // كاش قايمة التطبيقات
+        private const val USAGE_CACHE_MS = 20_000L // كاش أرقام الاستهلاك
     }
 
     private val networkStatsManager =
@@ -72,19 +73,56 @@ class DataUsageRepository(
         return cachedApps ?: emptyList()
     }
 
-    @RequiresApi(Build.VERSION_CODES.M)
-    fun getAppsDataUsage(): Flow<List<AppItem>> = flow {
-        val calendar = Calendar.getInstance()
-        val endTime = calendar.timeInMillis
+    private data class UsageCacheKey(val startTime: Long, val includeWifi: Boolean)
 
+    @Volatile
+    private var usageCache: List<AppItem>? = null
+
+    @Volatile
+    private var usageCacheKey: UsageCacheKey? = null
+
+    @Volatile
+    private var usageCacheAt: Long = 0L
+
+    private fun startOfToday(): Long {
+        val calendar = Calendar.getInstance()
         calendar.set(Calendar.HOUR_OF_DAY, 0)
         calendar.set(Calendar.MINUTE, 0)
         calendar.set(Calendar.SECOND, 0)
         calendar.set(Calendar.MILLISECOND, 0)
+        return calendar.timeInMillis
+    }
 
-        val startTime = calendar.timeInMillis
+    /** استهلاك النهاردة لكل التطبيقات (موبايل + واي فاي) - ده اللي الـUI بيعرضه */
+    @RequiresApi(Build.VERSION_CODES.M)
+    fun getAppsDataUsage(): Flow<List<AppItem>> =
+        getAppsDataUsage(startOfToday(), includeWifi = true)
 
-        val pkgUsage = getPerAppUsage(startTime, endTime)
+    /**
+     * استهلاك التطبيقات من startTime لحد دلوقتي.
+     * includeWifi = false معناها موبايل بس، وده اللي بيتقارن بباقة النت.
+     */
+    @RequiresApi(Build.VERSION_CODES.M)
+    fun getAppsDataUsage(startTime: Long, includeWifi: Boolean): Flow<List<AppItem>> = flow {
+        emit(loadAppsUsage(startTime, includeWifi))
+    }.catch { e ->
+        Log.e(TAG, "❌ getAppsDataUsage failed: ${e.message}")
+        emit(emptyList())
+    }.flowOn(Dispatchers.IO)
+
+    @RequiresApi(Build.VERSION_CODES.M)
+    private fun loadAppsUsage(startTime: Long, includeWifi: Boolean): List<AppItem> {
+        // كاش قصير: الخدمات بتسأل كل كام ثانية، ومفيش داعي نعمل query لكل التطبيقات كل مرة
+        val key = UsageCacheKey(startTime, includeWifi)
+        val cached = usageCache
+        if (cached != null && usageCacheKey == key &&
+            System.currentTimeMillis() - usageCacheAt < USAGE_CACHE_MS
+        ) {
+            return cached
+        }
+
+        val endTime = System.currentTimeMillis()
+        val pkgUsage = getPerAppUsage(startTime, endTime, includeWifi)
         val installedApps = getInstalledAppsSafe()
 
         val appsList = installedApps.mapNotNull { appInfo ->
@@ -112,32 +150,40 @@ class DataUsageRepository(
             }
         }.sortedByDescending { it.usageBytes }
 
-        emit(appsList)
-    }.catch { e ->
-        // ✅ الطريقة الصحيحة: استخدام .catch operator
-        Log.e(TAG, "❌ getAppsDataUsage failed: ${e.message}")
-        emit(emptyList())
-    }.flowOn(Dispatchers.IO)
+        usageCache = appsList
+        usageCacheKey = key
+        usageCacheAt = System.currentTimeMillis()
+        return appsList
+    }
 
     @RequiresApi(Build.VERSION_CODES.M)
-    fun getPerAppUsage(startTime: Long, endTime: Long): Map<String, Long> {
+    fun getPerAppUsage(startTime: Long, endTime: Long): Map<String, Long> =
+        getPerAppUsage(startTime, endTime, includeWifi = true)
+
+    @RequiresApi(Build.VERSION_CODES.M)
+    fun getPerAppUsage(
+        startTime: Long,
+        endTime: Long,
+        includeWifi: Boolean
+    ): Map<String, Long> {
         return try {
             val uidUsageMap = mutableMapOf<Int, Long>()
             readNetworkStats(ConnectivityManager.TYPE_MOBILE, startTime, endTime, uidUsageMap)
-            readNetworkStats(ConnectivityManager.TYPE_WIFI, startTime, endTime, uidUsageMap)
+            if (includeWifi) {
+                readNetworkStats(ConnectivityManager.TYPE_WIFI, startTime, endTime, uidUsageMap)
+            }
 
             val installedApps = getInstalledAppsSafe()
             val pkgUsageMap = mutableMapOf<String, Long>()
+            val seenUids = mutableSetOf<Int>()
 
             installedApps.forEach { appInfo ->
-                try {
-                    val usage = uidUsageMap[appInfo.uid] ?: 0L
-                    if (usage > 0) {
-                        pkgUsageMap[appInfo.packageName] =
-                            (pkgUsageMap[appInfo.packageName] ?: 0L) + usage
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "Skipped UID for ${appInfo.packageName}")
+                // تطبيقات بتشترك في نفس الـuid: نحسبها مرة واحدة بدل ما نضاعف الرقم
+                if (!seenUids.add(appInfo.uid)) return@forEach
+
+                val usage = uidUsageMap[appInfo.uid] ?: 0L
+                if (usage > 0) {
+                    pkgUsageMap[appInfo.packageName] = usage
                 }
             }
             pkgUsageMap
@@ -234,6 +280,9 @@ class DataUsageRepository(
     fun clearCache() {
         cachedApps = null
         lastCacheTime = 0
+        usageCache = null
+        usageCacheKey = null
+        usageCacheAt = 0L
     }
 
     // ═══════════════════════════════════════════════

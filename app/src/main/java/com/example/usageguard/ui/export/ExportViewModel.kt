@@ -12,11 +12,13 @@ import com.example.usageguard.data.settings.SettingsDataStore
 import com.example.usageguard.utils.CategoryClassifier
 import com.example.usageguard.utils.PdfReportGenerator
 import com.example.usageguard.utils.ShareHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
 
@@ -82,18 +84,21 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
             )
 
             try {
-                val data = buildReportData()
+                // ⭐ توليد الـPDF (رسم 6 صفحات + قراءة الإحصائيات) تقيل جداً على الـmain thread
+                val file = withContext(Dispatchers.IO) {
+                    val data = buildReportData()
 
-                val options = PdfReportGenerator.ReportOptions(
-                    includeCover = _uiState.value.includeCover,
-                    includeSummary = _uiState.value.includeSummary,
-                    includeDailyTrends = _uiState.value.includeDailyTrends,
-                    includeTopApps = _uiState.value.includeTopApps,
-                    includeCategories = _uiState.value.includeCategories,
-                    includeInsights = _uiState.value.includeInsights
-                )
+                    val options = PdfReportGenerator.ReportOptions(
+                        includeCover = _uiState.value.includeCover,
+                        includeSummary = _uiState.value.includeSummary,
+                        includeDailyTrends = _uiState.value.includeDailyTrends,
+                        includeTopApps = _uiState.value.includeTopApps,
+                        includeCategories = _uiState.value.includeCategories,
+                        includeInsights = _uiState.value.includeInsights
+                    )
 
-                val file = pdfGenerator.generateReport(data, options)
+                    pdfGenerator.generateReport(data, options)
+                }
 
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,

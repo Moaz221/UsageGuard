@@ -7,6 +7,8 @@ import android.net.VpnService
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.usageguard.data.BlockListDataStore
+import com.example.usageguard.data.NetworkPolicyDataStore
+import com.example.usageguard.data.model.NetworkPolicy
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.service.SmartVpnService
 import com.example.usageguard.data.settings.SettingsDataStore
@@ -32,6 +34,7 @@ class DashboardViewModel(
     private val repository = DataUsageRepository(context)
     private val settingsDataStore = SettingsDataStore(context)
     private val blockListDataStore = BlockListDataStore(context)
+    private val networkPolicyStore = NetworkPolicyDataStore(context)
     private val networkMonitor = NetworkMonitor(context)
     private val notificationHelper = NotificationHelper(context)
 
@@ -206,7 +209,8 @@ class DashboardViewModel(
         if (_hasPermission.value) {
             loadRealData()
         } else {
-            loadDummyData()
+            // ⭐ من غير صلاحية الاستخدام مفيش أرقام حقيقية، فمنعرضش أرقام وهمية
+            showEmptyState()
         }
     }
 
@@ -256,7 +260,7 @@ class DashboardViewModel(
                     checkAndSendLimitWarning(bytesToGB(totalBytes))
                 }
             } catch (e: Exception) {
-                loadDummyData()
+                showEmptyState()
             } finally {
                 _isLoading.value = false
             }
@@ -344,21 +348,6 @@ class DashboardViewModel(
 
     private fun bytesToGB(bytes: Long): Double = bytes / (1024.0 * 1024.0 * 1024.0)
 
-    private fun loadDummyData() {
-        _state.update { current ->
-            DashboardState(
-                totalUsedGB = 1.4,
-                limitGB = current.limitGB,
-                limitPeriod = current.limitPeriod,
-                blockMode = current.blockMode,
-                recentAlerts = listOf(
-                    AppAlert("YouTube", "com.google.android.youtube", null, "high usage", "10 mins ago", AlertSeverity.WARNING),
-                    AppAlert("TikTok", "com.zhiliaoapp.musically", null, "high usage", "2 hours ago", AlertSeverity.CRITICAL)
-                )
-            )
-        }
-    }
-
     // ⭐ تنفيذ البلوك لتطبيق معين
     fun blockSpecificApp(packageName: String) {
         viewModelScope.launch {
@@ -366,10 +355,27 @@ class DashboardViewModel(
         }
     }
 
-    // ⭐ تنفيذ WiFi Only لتطبيق معين (مؤقتاً نضيفه للبلوك ليست)
+    // ⭐ WiFi Only: كانت بتضيف التطبيق للـblock list (يعني بتقفله خالص)،
+    // الصح إنها تحط network policy = WIFI_ONLY
     fun setAppWifiOnly(packageName: String) {
         viewModelScope.launch {
-            blockListDataStore.addToBlockList(packageName)
+            networkPolicyStore.setPolicy(packageName, NetworkPolicy.WIFI_ONLY)
+        }
+    }
+
+    /**
+     * مفيش صلاحية Usage Access (أو القراءة فشلت): منصفّرش الأرقام كلها بصفر
+     * بدل ما نعرض استهلاك وهمي (كان بيعرض 1.4 GB وYouTube/TikTok كأنهم حقيقيين).
+     */
+    private fun showEmptyState() {
+        _state.update { current ->
+            current.copy(
+                totalUsedGB = 0.0,
+                todayUseGB = 0.0,
+                videoUseGB = 0.0,
+                otherUseGB = 0.0,
+                recentAlerts = emptyList()
+            )
         }
     }
 }

@@ -37,6 +37,20 @@ class AppLimitsDataStore(private val context: Context) {
             }
         }
 
+    data class AppLimitState(val limitGB: Double, val enabled: Boolean)
+
+    /** كل الليميتات + حالة التفعيل في قراءة واحدة (بدل قراءتين لكل تطبيق) */
+    val allLimitsWithState: Flow<Map<String, AppLimitState>>
+        get() = context.appLimitsDataStore.data.map { prefs ->
+            val packageNames = prefs[ALL_LIMITS_KEY] ?: emptySet()
+            packageNames.associateWith { packageName ->
+                AppLimitState(
+                    limitGB = prefs[getLimitKey(packageName)] ?: 0.0,
+                    enabled = prefs[getEnabledKey(packageName)] ?: false
+                )
+            }
+        }
+
     // ⭐ ليميت تطبيق واحد
     fun getAppLimit(packageName: String): Flow<Double?> {
         return context.appLimitsDataStore.data.map { prefs ->

@@ -26,3 +26,7 @@ captures/
 .idea/navEditor.xml
 .idea/assetWizardSettings.xml
  app/google-services.json
+# Release signing (متشالش على git)
+keystore.properties
+*.jks
+*.keystore

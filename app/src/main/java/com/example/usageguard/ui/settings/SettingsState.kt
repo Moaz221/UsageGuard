@@ -46,7 +46,7 @@ data class SettingsState(
     val gracePeriodSeconds: Int = 30, // 0, 10, 30, 60
 
     // ⭐ Performance Intervals
-    val activeMonitorIntervalSeconds: Int = 5,
+    val activeMonitorIntervalSeconds: Int = 30,
     val backgroundMonitorIntervalSeconds: Int = 30,
 
     // ⭐ General

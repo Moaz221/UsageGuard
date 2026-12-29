@@ -591,7 +591,7 @@ private fun PerformanceDetailScreen(state: SettingsState, onBack: () -> Unit, vi
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             Text(stringResource(R.string.performance_desc), color = AppColors.TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(24.dp))
-            IntervalCard(stringResource(R.string.active_monitor), stringResource(R.string.active_monitor_desc), Icons.Default.Visibility, state.activeMonitorIntervalSeconds, listOf(3, 5, 10, 15)) { viewModel.setActiveMonitorInterval(it) }
+            IntervalCard(stringResource(R.string.active_monitor), stringResource(R.string.active_monitor_desc), Icons.Default.Visibility, state.activeMonitorIntervalSeconds, listOf(15, 30, 60, 120)) { viewModel.setActiveMonitorInterval(it) }
             Spacer(modifier = Modifier.height(20.dp))
             IntervalCard(stringResource(R.string.bg_monitor), stringResource(R.string.bg_monitor_desc), Icons.Default.VisibilityOff, state.backgroundMonitorIntervalSeconds, listOf(15, 30, 60, 120)) { viewModel.setBackgroundMonitorInterval(it) }
             Spacer(modifier = Modifier.height(40.dp))

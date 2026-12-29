@@ -7,6 +7,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
@@ -15,6 +16,7 @@ import com.example.usageguard.data.InsightsDataStore
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.settings.SettingsDataStore
 import com.example.usageguard.utils.AchievementTracker
+import com.example.usageguard.utils.BillingCycle
 import com.example.usageguard.utils.InsightsEngine
 import com.example.usageguard.utils.NotificationHelper
 import com.example.usageguard.utils.SmartNotificationHelper
@@ -88,12 +90,37 @@ class BackgroundMonitorService : Service() {
 
     private fun startMonitoring() {
         val notification = notificationHelper.getBgMonitorNotification("Initializing usage monitor...")
-        startForeground(NotificationHelper.NOTIFICATION_BG_MONITOR, notification)
+        startForegroundCompat(notification)
 
         registerNetworkCallback()
         startUsageMonitorLoop()
         startInsightsMonitor()
         Log.d(TAG, "🚀 Background monitoring started")
+    }
+
+    /**
+     * لازم نمرر نوع الـforeground service صريح على Android 14+،
+     * والنوع هنا specialUse (مش dataSync) عشان مانقعش في حد الـ6 ساعات بتاع Android 15.
+     */
+    private fun startForegroundCompat(notification: android.app.Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NotificationHelper.NOTIFICATION_BG_MONITOR,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NotificationHelper.NOTIFICATION_BG_MONITOR, notification)
+        }
+    }
+
+    /**
+     * Android 15+: النظام بينادي هنا لو الخدمة عدّت الوقت المسموح.
+     * لازم نقفل نفسنا فوراً وإلا النظام بيرمي RemoteServiceException.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(TAG, "⏱️ Foreground service timeout - stopping monitor")
+        stopMonitoring()
     }
 
     private fun observeSettingsChanges() {
@@ -194,7 +221,12 @@ class BackgroundMonitorService : Service() {
 
             try {
                 val limitGB = settingsStore.dataLimitGB.first()
-                val appsUsage = usageRepository.getAppsDataUsage().first()
+                val period = settingsStore.limitPeriod.first()
+                val cycleStartDay = settingsStore.billingCycleStartDay.first()
+                val cycleStart = BillingCycle.startMillis(period, cycleStartDay)
+                val appsUsage = usageRepository
+                    .getAppsDataUsage(cycleStart, includeWifi = false)
+                    .first()
                 val totalBytes = appsUsage.sumOf { it.usageBytes }
                 val usedGB = totalBytes / (1024.0 * 1024.0 * 1024.0)
                 val percent = if (limitGB > 0) usedGB / limitGB else 0.0
@@ -226,7 +258,9 @@ class BackgroundMonitorService : Service() {
                 } catch (e: Exception) {
                     Log.e(TAG, "❌ Usage check error: ${e.message}")
                 }
-                delay(USAGE_CHECK_INTERVAL_MS)
+                // ⭐ بنحترم الـinterval اللي المستخدم ظابطه (افتراضي 30 ثانية)
+                val seconds = settingsStore.backgroundMonitorIntervalSeconds.first()
+                delay(seconds.coerceIn(15, 300) * 1000L)
             }
         }
     }
@@ -236,10 +270,16 @@ class BackgroundMonitorService : Service() {
             val limitGB = settingsStore.dataLimitGB.first()
             val threshold = settingsStore.alertThreshold.first()
             val autoBlock = settingsStore.autoBlockEnabled.first()
+            val period = settingsStore.limitPeriod.first()
+            val cycleStartDay = settingsStore.billingCycleStartDay.first()
 
             if (limitGB <= 0) return
 
-            val appsUsage = usageRepository.getAppsDataUsage().first()
+            // ⭐ الموبايل بس، ومن بداية دورة الفاتورة (مش استهلاك اليوم مع الواي فاي)
+            val cycleStart = BillingCycle.startMillis(period, cycleStartDay)
+            val appsUsage = usageRepository
+                .getAppsDataUsage(cycleStart, includeWifi = false)
+                .first()
             val totalBytes = appsUsage.sumOf { it.usageBytes }
             val usedGB = totalBytes / (1024.0 * 1024.0 * 1024.0)
             val percent = usedGB / limitGB
@@ -269,12 +309,23 @@ class BackgroundMonitorService : Service() {
             if (percent >= 1.0) {
                 notificationHelper.showLimitReachedNotification(usedGB, limitGB)
                 if (autoBlock && appsUsage.isNotEmpty()) {
-                    val topApp = appsUsage.first()
-                    val blockedPackages = blockListDataStore.blockedPackages.first()
-                    if (!blockedPackages.contains(topApp.packageName)) {
-                        blockListDataStore.addToBlockList(topApp.packageName)
-                        notificationHelper.showAppBlockedNotification(topApp.name, limitGB)
+                    // ⭐ بنحترم blockMode اللي المستخدم اختاره
+                    val blockMode = settingsStore.blockMode.first().uppercase()
+                    val candidates = when (blockMode) {
+                        "VIDEO_ONLY" -> appsUsage.filter { it.isVideoApp }
+                        "ALL_LIMITED" -> appsUsage
+                        else -> appsUsage.take(3) // TOP_3
                     }
+                    val blockedPackages = blockListDataStore.blockedPackages.first()
+                    candidates
+                        .filter {
+                            it.packageName != packageName &&
+                                !blockedPackages.contains(it.packageName)
+                        }
+                        .forEach { app ->
+                            blockListDataStore.addToBlockList(app.packageName)
+                            notificationHelper.showAppBlockedNotification(app.name, limitGB)
+                        }
                 }
             }
 
@@ -384,15 +435,4 @@ class BackgroundMonitorService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        val restartIntent = Intent(applicationContext, BackgroundMonitorService::class.java).apply {
-            action = ACTION_START
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            applicationContext.startForegroundService(restartIntent)
-        } else {
-            applicationContext.startService(restartIntent)
-        }
-        super.onTaskRemoved(rootIntent)
-    }
 }

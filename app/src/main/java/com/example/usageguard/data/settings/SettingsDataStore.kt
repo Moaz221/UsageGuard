@@ -115,7 +115,7 @@ class SettingsDataStore(private val context: Context) {
     // ⭐ Performance Intervals
     val activeMonitorIntervalSeconds: Flow<Int>
         get() = context.settingsDataStore.data.map { prefs ->
-            prefs[ACTIVE_MONITOR_INTERVAL_KEY] ?: 5
+            prefs[ACTIVE_MONITOR_INTERVAL_KEY] ?: 30
         }
 
     val backgroundMonitorIntervalSeconds: Flow<Int>

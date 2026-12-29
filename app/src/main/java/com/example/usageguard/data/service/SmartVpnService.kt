@@ -14,6 +14,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -27,6 +28,7 @@ import com.example.usageguard.data.ProtectedAppsDataStore
 import com.example.usageguard.data.SchedulesDataStore
 import com.example.usageguard.data.repository.DataUsageRepository
 import com.example.usageguard.data.settings.SettingsDataStore
+import com.example.usageguard.utils.BillingCycle
 import com.example.usageguard.utils.ForegroundAppDetector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +66,11 @@ class SmartVpnService : VpnService() {
 
     private var smartModeJob: Job? = null
     private var lastForegroundApp: String? = null
+    private var lastScheduleBlocks: Set<String> = emptySet()
+    private var pendingForegroundApp: String? = null
+    private var pendingForegroundCount = 0
+    private var lastSmartRebuildAt = 0L
+    private val graceUntil = mutableMapOf<String, Long>()
     private var currentNetworkType: NetworkType = NetworkType.WIFI
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
@@ -86,8 +93,12 @@ class SmartVpnService : VpnService() {
         const val NOTIFICATION_ID = 1001
         const val CHANNEL_ID = "vpn_channel"
         const val LIMIT_REACHED_NOTIFICATION_ID = 1002
-        const val MONITOR_INTERVAL_MS = 5_000L
+        const val MONITOR_INTERVAL_MS = 30_000L
+        const val MIN_MONITOR_INTERVAL_MS = 15_000L
         const val SCHEDULE_CHECK_INTERVAL_MS = 60_000L
+        const val SMART_MODE_CHECK_INTERVAL_MS = 3_000L
+        const val SMART_STABLE_CHECKS = 2
+        const val MIN_SMART_REBUILD_INTERVAL_MS = 10_000L
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -105,6 +116,14 @@ class SmartVpnService : VpnService() {
         }
 
         Log.d(TAG, "✅ Service created")
+        // بنسجل حالة الجدولة الحالية عشان أول دورة ماتعملش restart من غير داعي
+        serviceScope.launch {
+            try {
+                lastScheduleBlocks = getAppsToBlockBySchedule().toSet()
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ Failed to read initial schedule blocks: ${e.message}")
+            }
+        }
         startScheduleMonitor()
     }
 
@@ -112,9 +131,15 @@ class SmartVpnService : VpnService() {
         when (intent?.action) {
             ACTION_START -> startVpn()
             ACTION_STOP -> stopVpn()
+            // النظام رجّع الخدمة بعد ما قتلها (START_STICKY) بـintent فاضي:
+            // لو كانت شغالة قبل كده نكمّل، بدل ما نسيبها خدمة من غير foreground
+            null -> if (wasRunningBefore()) startVpn()
         }
         return START_STICKY
     }
+
+    private fun wasRunningBefore(): Boolean =
+        getSharedPreferences("vpn_state", MODE_PRIVATE).getBoolean("is_running", false)
 
     private fun startVpn() {
         if (isRunning) {
@@ -122,12 +147,24 @@ class SmartVpnService : VpnService() {
             return
         }
 
+        // الخدمة لازم تبقى foreground فوراً وإلا النظام ممكن يقتلها
+        // (ForegroundServiceDidNotStartInTimeException) لو الـestablish اتأخر
+        ensureForeground("Preparing shield...")
+
         serviceScope.launch {
             try {
                 val smartModeEnabled = settingsStore.smartModeEnabled.first()
                 if (smartModeEnabled) {
                     Log.d(TAG, "🎯 Smart Mode is ENABLED - blocking all except active app")
                     startSmartModeVpn()
+                    return@launch
+                }
+
+                // ⭐ الإعداد blockOnlyOnMobileData: على الواي فاي منحجبش
+                val blockOnlyOnMobile = settingsStore.blockOnlyOnMobileData.first()
+                if (blockOnlyOnMobile && getCurrentNetworkType() == NetworkType.WIFI) {
+                    Log.d(TAG, "📶 Block-on-mobile-only: إحنا على WiFi، monitor-only")
+                    startMonitorOnlyMode()
                     return@launch
                 }
 
@@ -161,16 +198,41 @@ class SmartVpnService : VpnService() {
         }
     }
 
+    private fun ensureForeground(content: String) {
+        val notification = createNotification("🛡️ UsageGuard Shield", content)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
     private fun getCurrentNetworkType(): NetworkType {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val active = cm.activeNetwork ?: return NetworkType.NONE
-        val caps = cm.getNetworkCapabilities(active) ?: return NetworkType.NONE
 
-        return when {
+        fun typeOf(caps: NetworkCapabilities?): NetworkType = when {
+            caps == null -> NetworkType.NONE
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> NetworkType.NONE
             caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkType.WIFI
             caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkType.MOBILE
             else -> NetworkType.NONE
         }
+
+        // الـactiveNetwork بيبقى هو الـVPN نفسه وقت ما الـtunnel شغال،
+        // فلو لقيته VPN بندور على الشبكة الحقيقية اللي تحته
+        val active = cm.activeNetwork
+        val activeType = typeOf(active?.let { cm.getNetworkCapabilities(it) })
+        if (activeType != NetworkType.NONE) return activeType
+
+        cm.allNetworks.forEach { network ->
+            val type = typeOf(cm.getNetworkCapabilities(network))
+            if (type != NetworkType.NONE) return type
+        }
+        return NetworkType.NONE
     }
 
     private suspend fun getAppsToBlockByNetworkPolicy(): List<String> {
@@ -217,12 +279,18 @@ class SmartVpnService : VpnService() {
         
         networkCallback = object : ConnectivityManager.NetworkCallback() {
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                // شبكة الـVPN نفسها (transport = VPN) مش تغيير في اتصال المستخدم،
+                // وكانت بتعمل restart للـtunnel مع كل establish
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return
+
                 val newType = when {
                     caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkType.WIFI
                     caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkType.MOBILE
                     else -> NetworkType.NONE
                 }
-                
+
+                if (newType == NetworkType.NONE) return
+
                 if (newType != currentNetworkType && isRunning) {
                     Log.d(TAG, "🔄 Network changed: $currentNetworkType → $newType")
                     currentNetworkType = newType
@@ -246,8 +314,19 @@ class SmartVpnService : VpnService() {
         scheduleMonitorJob?.cancel()
         scheduleMonitorJob = serviceScope.launch {
             while (isActive) {
-                if (isRunning && !settingsStore.smartModeEnabled.first()) {
-                    restartVpn()
+                try {
+                    val smartModeEnabled = settingsStore.smartModeEnabled.first()
+                    if (!smartModeEnabled) {
+                        // بنعيد بناء الـtunnel بس لما قايمة الحجب المجدول تتغير فعلاً
+                        val scheduleBlocks = getAppsToBlockBySchedule().toSet()
+                        if (scheduleBlocks != lastScheduleBlocks) {
+                            Log.d(TAG, "🗓️ Schedule blocks changed: ${lastScheduleBlocks.size} → ${scheduleBlocks.size}")
+                            lastScheduleBlocks = scheduleBlocks
+                            if (isRunning) restartVpn()
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "❌ Schedule monitor error: ${e.message}", e)
                 }
                 delay(SCHEDULE_CHECK_INTERVAL_MS)
             }
@@ -339,14 +418,35 @@ class SmartVpnService : VpnService() {
                 try {
                     val currentApp = foregroundDetector.getCurrentForegroundApp()
                     if (currentApp != null && currentApp != lastForegroundApp && currentApp != packageName) {
-                        Log.d(TAG, "🔄 Foreground changed: $lastForegroundApp → $currentApp")
-                        lastForegroundApp = currentApp
-                        restartSmartVpn(currentApp)
+                        // التطبيق لازم يفضل في المقدمة دورتين ورا بعض قبل ما نعيد بناء الـtunnel،
+                        // عشان إشعار أو keyboard أو switch سريع مايعملش restart للـVPN
+                        if (currentApp == pendingForegroundApp) {
+                            pendingForegroundCount++
+                        } else {
+                            pendingForegroundApp = currentApp
+                            pendingForegroundCount = 1
+                        }
+
+                        val isStable = pendingForegroundCount >= SMART_STABLE_CHECKS
+                        val cooldownPassed = System.currentTimeMillis() - lastSmartRebuildAt >=
+                            MIN_SMART_REBUILD_INTERVAL_MS
+
+                        if (isStable && cooldownPassed) {
+                            Log.d(TAG, "🔄 Foreground changed: $lastForegroundApp → $currentApp")
+                            lastForegroundApp = currentApp
+                            pendingForegroundApp = null
+                            pendingForegroundCount = 0
+                            lastSmartRebuildAt = System.currentTimeMillis()
+                            restartSmartVpn(currentApp)
+                        }
+                    } else {
+                        pendingForegroundApp = null
+                        pendingForegroundCount = 0
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "❌ Smart monitor error: ${e.message}", e)
                 }
-                delay(2_000L)
+                delay(SMART_MODE_CHECK_INTERVAL_MS)
             }
         }
     }
@@ -468,15 +568,29 @@ class SmartVpnService : VpnService() {
                 } catch (e: Exception) {
                     Log.e(TAG, "❌ Usage monitor error: ${e.message}", e)
                 }
-                delay(MONITOR_INTERVAL_MS)
+                delay(monitorIntervalMs())
             }
         }
+    }
+
+    /** بنحترم interval الإعدادات، وبحد أدنى 15 ثانية عشان البطارية */
+    private suspend fun monitorIntervalMs(): Long {
+        val seconds = try {
+            settingsStore.activeMonitorIntervalSeconds.first()
+        } catch (e: Exception) {
+            (MONITOR_INTERVAL_MS / 1000L).toInt()
+        }
+        return (seconds * 1000L).coerceAtLeast(MIN_MONITOR_INTERVAL_MS)
     }
 
     private suspend fun checkLimitAndAutoBlock() {
         val autoBlockEnabled = settingsStore.autoBlockEnabled.first()
         val limitGB = settingsStore.dataLimitGB.first()
-        val appsUsage = usageRepository.getAppsDataUsage().first()
+        val period = settingsStore.limitPeriod.first()
+        val cycleStartDay = settingsStore.billingCycleStartDay.first()
+        // ⭐ الموبايل بس، من بداية دورة الفاتورة
+        val cycleStart = BillingCycle.startMillis(period, cycleStartDay)
+        val appsUsage = usageRepository.getAppsDataUsage(cycleStart, includeWifi = false).first()
         val totalBytes = appsUsage.sumOf { it.usageBytes }
         val totalGB = totalBytes / (1024.0 * 1024.0 * 1024.0)
 
@@ -495,13 +609,17 @@ class SmartVpnService : VpnService() {
         val currentBlockedPackages = blockListStore.blockedPackages.first().toMutableSet()
         val protectedApps = protectedAppsStore.protectedPackages.first()
 
+        val blockMode = settingsStore.blockMode.first().uppercase()
+        val limitForMode = if (blockMode == "ALL_LIMITED") 10 else 3
+
         val top3Apps = appsUsage
             .filter { app ->
                 app.usageBytes > 0L && app.packageName != this@SmartVpnService.packageName &&
                         !protectedApps.contains(app.packageName) && isPackageInstalled(app.packageName)
             }
+            .filter { app -> blockMode != "VIDEO_ONLY" || app.isVideoApp }
             .sortedByDescending { it.usageBytes }
-            .take(3)
+            .take(limitForMode)
 
         if (top3Apps.isEmpty()) {
             Log.w(TAG, "⚠️ No apps found to auto block (or all are protected)")
@@ -523,27 +641,42 @@ class SmartVpnService : VpnService() {
         }
     }
 
-    private suspend fun checkIndividualAppLimits(appsUsage: List<com.example.usageguard.ui.apps.AppItem>) {
+    private suspend fun checkIndividualAppLimits(
+        appsUsage: List<com.example.usageguard.ui.apps.AppItem>
+    ) {
         val currentBlocked = blockListStore.blockedPackages.first().toMutableSet()
         val protectedApps = protectedAppsStore.protectedPackages.first()
+        // ⭐ قراءة واحدة لكل الليميتات بدل قراءتين DataStore لكل تطبيق
+        val allLimits = appLimitsStore.allLimitsWithState.first()
+        val graceEnabled = settingsStore.gracePeriodEnabled.first()
+        val graceSeconds = settingsStore.gracePeriodSeconds.first()
+        val now = System.currentTimeMillis()
 
         for (app in appsUsage) {
             if (protectedApps.contains(app.packageName)) continue
-            
-            val appLimit = appLimitsStore.getAppLimit(app.packageName).first() ?: continue
-            val isEnabled = appLimitsStore.isPerAppLimitEnabled(app.packageName).first()
 
-            if (!isEnabled || appLimit <= 0.0) continue
+            val limitState = allLimits[app.packageName] ?: continue
+            if (!limitState.enabled || limitState.limitGB <= 0.0) continue
+
             val appGB = app.usageBytes / (1024.0 * 1024.0 * 1024.0)
+            if (appGB < limitState.limitGB || currentBlocked.contains(app.packageName)) continue
 
-            if (appGB >= appLimit && !currentBlocked.contains(app.packageName)) {
-                Log.w(TAG, "🚨 ${app.name} exceeded its limit! Blocking now...")
-                blockListStore.addToBlockList(app.packageName)
-                currentBlocked.add(app.packageName)
-                showPerAppLimitReachedNotification(app.name, appLimit)
-                restartVpn()
-                break
+            // ⭐ فترة سماح اختيارية قبل الحجب
+            if (graceEnabled) {
+                val until = graceUntil.getOrPut(app.packageName) {
+                    Log.d(TAG, "⏳ ${app.name} عدّى الحد، grace ${graceSeconds}s")
+                    now + graceSeconds * 1000L
+                }
+                if (now < until) continue
             }
+
+            Log.w(TAG, "🚨 ${app.name} exceeded its limit! Blocking now...")
+            blockListStore.addToBlockList(app.packageName)
+            currentBlocked.add(app.packageName)
+            graceUntil.remove(app.packageName)
+            showPerAppLimitReachedNotification(app.name, limitState.limitGB)
+            restartVpn()
+            break
         }
     }
 
@@ -603,9 +736,11 @@ class SmartVpnService : VpnService() {
         usageMonitorJob = null
         smartModeJob?.cancel()
         smartModeJob = null
-        scheduleMonitorJob?.cancel()
-        scheduleMonitorJob = null
+        // ⚠️ scheduleMonitorJob مابنلغيهوش هنا: كان بيلغي نفسه أول ما restartVpn يتنادى،
+        // فالحجب المجدول كان بيشتغل مرة واحدة وبعدها يتوقف خالص
         lastForegroundApp = null
+        pendingForegroundApp = null
+        pendingForegroundCount = 0
         packetThread?.interrupt()
         packetThread = null
         try { vpnInterface?.close() } catch (_: Exception) {}

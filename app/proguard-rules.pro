@@ -1,21 +1,22 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# ═══ UsageGuard - R8 rules ═══
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# سطور مفيدة لقراءة الكراشات من الـrelease build
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+-keepattributes *Annotation*, InnerClasses, Signature, Exceptions
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# kotlinx.serialization (الـDataStore بيخزن JSON للـmodels)
+-keepattributes RuntimeVisibleAnnotations, AnnotationDefault
+-dontnote kotlinx.serialization.**
+-keepclassmembers class com.example.usageguard.data.model.** { *; }
+-keep,includedescriptorclasses class com.example.usageguard.**$$serializer { *; }
+-keepclassmembers class com.example.usageguard.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.example.usageguard.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Glance widgets (الـreceiver بيتبني من الـmanifest، بس الـComposition محتاجة الحفظ)
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
