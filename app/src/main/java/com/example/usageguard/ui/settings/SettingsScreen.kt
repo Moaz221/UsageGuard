@@ -228,7 +228,7 @@ private fun SettingsMainScreen(
 
     val allItems = remember(state, periodName, blockName, cycleSummary, graceSummary, perfSummary) {
         listOf(
-            SettingsListItem(titleRes = R.string.setting_data_limit, subtitleString = String.format(java.util.Locale.US, "%.1f GB", state.dataLimitGB), icon = Icons.Default.DataUsage, screen = SettingsScreen.DataLimit),
+            SettingsListItem(titleRes = R.string.setting_data_limit, subtitleString = String.format(java.util.Locale.US, "\u2066%.1f GB\u2069", state.dataLimitGB), icon = Icons.Default.DataUsage, screen = SettingsScreen.DataLimit),
             SettingsListItem(titleRes = R.string.setting_billing_cycle, subtitleString = cycleSummary, icon = Icons.Default.CalendarToday, screen = SettingsScreen.BillingCycle),
             SettingsListItem(titleRes = R.string.setting_alert_threshold, subtitleString = "${(state.alertThresholdPercent * 100).toInt()}%", icon = Icons.Default.NotificationsActive, screen = SettingsScreen.AlertThreshold),
             SettingsListItem(titleRes = R.string.setting_block_mode, subtitleString = blockName, icon = Icons.Default.Block, screen = SettingsScreen.BlockMode),
