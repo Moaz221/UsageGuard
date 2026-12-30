@@ -74,22 +74,26 @@ fun HomeScreen(
             OnboardingPage(
                 stringResource(R.string.onboarding_title_0),
                 stringResource(R.string.onboarding_desc_0),
-                Icons.Outlined.Insights
+                Icons.Outlined.Insights,
+                R.raw.limit_animation
             ),
             OnboardingPage(
                 stringResource(R.string.onboarding_title_1),
                 stringResource(R.string.onboarding_desc_1),
-                Icons.Outlined.QueryStats
+                Icons.Outlined.QueryStats,
+                R.raw.wifigard
             ),
             OnboardingPage(
                 stringResource(R.string.onboarding_title_2),
                 stringResource(R.string.onboarding_desc_2),
-                Icons.Outlined.Speed
+                Icons.Outlined.Speed,
+                R.raw.loading
             ),
             OnboardingPage(
                 stringResource(R.string.onboarding_title_3),
                 stringResource(R.string.onboarding_desc_3),
-                Icons.Outlined.Shield
+                Icons.Outlined.Shield,
+                R.raw.vpn_animation
             )
         )
 
@@ -189,21 +193,24 @@ fun OnboardingPageContent(page: OnboardingPage) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // أيقونات Material ذهبية على خلفية غامقة — نفس نظام ألوان التطبيق
-        Box(
-            modifier = Modifier
-                .size(200.dp)
-                .padding(bottom = 32.dp)
-                .clip(RoundedCornerShape(36.dp))
-                .background(Color(0xFF16161E))
-                .border(1.dp, Color(0xFF2A2A33), RoundedCornerShape(36.dp)),
-            contentAlignment = Alignment.Center
-        ) {
+        // أنيميشن Lottie بلون ذهبي على خلفية غامقة (نفس هوية التطبيق)
+        if (page.lottieRawRes != 0) {
+            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(page.lottieRawRes))
+            LottieAnimation(
+                composition = composition,
+                iterations = LottieConstants.IterateForever,
+                modifier = Modifier
+                    .size(280.dp)
+                    .padding(bottom = 24.dp)
+            )
+        } else {
             Icon(
                 imageVector = page.icon,
                 contentDescription = null,
                 tint = Color(0xFFD4A017),
-                modifier = Modifier.size(96.dp)
+                modifier = Modifier
+                    .size(180.dp)
+                    .padding(bottom = 32.dp)
             )
         }
 
