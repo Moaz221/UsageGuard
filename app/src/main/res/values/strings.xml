@@ -126,4 +126,9 @@
         <item quantity="one">Blocks %1$d category</item>
         <item quantity="other">Blocks %1$d categories</item>
     </plurals>
+
+    <string name="bg_block">Block</string>
+    <string name="bg_unblock">Unblock</string>
+
+    <string name="bg_usage_empty_hint">No usage recorded in this period. If every app shows zero, check the Usage Access permission in settings.</string>
 </resources>

@@ -5,7 +5,9 @@ import android.net.ConnectivityManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.usageguard.data.repository.BackgroundUsageItem
+import com.example.usageguard.data.BlockListDataStore
 import com.example.usageguard.data.repository.BackgroundUsageRepository
+import com.example.usageguard.utils.ShieldController
 import com.example.usageguard.utils.BillingCycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,7 @@ enum class BackgroundRange(val days: Int) {
 
 data class BackgroundUsageState(
     val items: List<BackgroundUsageItem> = emptyList(),
+    val blockedPackages: Set<String> = emptySet(),
     val network: BackgroundNetwork = BackgroundNetwork.MOBILE,
     val range: BackgroundRange = BackgroundRange.WEEK,
     val isLoading: Boolean = true,
@@ -38,11 +41,28 @@ data class BackgroundUsageState(
 class BackgroundUsageViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = BackgroundUsageRepository(application)
+    private val blockListStore = BlockListDataStore(application)
     private val _state = MutableStateFlow(BackgroundUsageState())
     val state: StateFlow<BackgroundUsageState> = _state.asStateFlow()
 
     init {
         load()
+        viewModelScope.launch {
+            blockListStore.blockedPackages.collect { blocked ->
+                _state.update { it.copy(blockedPackages = blocked) }
+            }
+        }
+    }
+
+    /** حجب/فك حجب تطبيق من نفس الشاشة */
+    fun toggleBlock(packageName: String) {
+        val blocked = _state.value.blockedPackages.contains(packageName)
+        viewModelScope.launch {
+            if (blocked) blockListStore.removeFromBlockList(packageName)
+            else blockListStore.addToBlockList(packageName)
+            // طبّق فورًا على الدرع
+            ShieldController.applySmartModeChange(getApplication())
+        }
     }
 
     fun setNetwork(network: BackgroundNetwork) {

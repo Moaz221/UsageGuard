@@ -188,8 +188,14 @@ class StatisticsViewModel(
     fun formatBytes(bytes: Long): String {
         val gb = bytes / (1024.0 * 1024.0 * 1024.0)
         val mb = bytes / (1024.0 * 1024.0)
-        val text = if (gb >= 1.0) String.format(Locale.US, "%.1f GB", gb)
-        else String.format(Locale.US, "%.0f MB", mb)
+        val kb = bytes / 1024.0
+        // تحت ميجا بنعرض كيلو، وتحت جيجا بنعرض ميجا — عشان 250KB ماتطلعش 0 MB
+        val text = when {
+            bytes <= 0L -> "0 KB"
+            gb >= 1.0 -> String.format(Locale.US, "%.1f GB", gb)
+            mb >= 1.0 -> String.format(Locale.US, "%.0f MB", mb)
+            else -> String.format(Locale.US, "%.0f KB", kb)
+        }
         return "\u202A$text\u202C"
     }
 

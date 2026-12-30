@@ -131,7 +131,7 @@ fun BackgroundUsageScreen(
         when {
             state.isLoading -> LoadingBlock()
             state.hasError -> MessageBlock(stringResource(R.string.bg_usage_error))
-            state.isEmpty -> MessageBlock(stringResource(R.string.bg_usage_empty))
+            state.isEmpty -> MessageBlock(stringResource(R.string.bg_usage_empty_hint))
             else -> LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -143,7 +143,11 @@ fun BackgroundUsageScreen(
                     )
                 }
                 items(state.items, key = { it.uid }) { item ->
-                    BackgroundRow(item)
+                    BackgroundRow(
+                        item = item,
+                        isBlocked = state.blockedPackages.contains(item.packageName),
+                        onToggleBlock = { viewModel.toggleBlock(item.packageName) }
+                    )
                 }
             }
         }
@@ -165,7 +169,11 @@ private fun SummaryCard(totalBackground: Long, appsCount: Int) {
 }
 
 @Composable
-private fun BackgroundRow(item: BackgroundUsageItem) {
+private fun BackgroundRow(
+    item: BackgroundUsageItem,
+    isBlocked: Boolean,
+    onToggleBlock: () -> Unit
+) {
     UgCard(padding = PaddingValues(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -207,6 +215,27 @@ private fun BackgroundRow(item: BackgroundUsageItem) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(UgRadius.pill))
+                        .background(
+                            if (isBlocked) UgColors.Gold.copy(alpha = 0.18f) else UgColors.CardSurface
+                        )
+                        .clickable(onClick = onToggleBlock)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isBlocked) R.string.bg_unblock else R.string.bg_block
+                        ),
+                        color = if (isBlocked) UgColors.Gold else UgColors.TextDim,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

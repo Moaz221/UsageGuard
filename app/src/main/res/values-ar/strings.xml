@@ -130,4 +130,9 @@
         <item quantity="many">بيحجب %1$d فئة</item>
         <item quantity="other">بيحجب %1$d فئة</item>
     </plurals>
+
+    <string name="bg_block">احجب</string>
+    <string name="bg_unblock">فك الحجب</string>
+
+    <string name="bg_usage_empty_hint">مفيش استهلاك مسجّل في الفترة دي. لو الأرقام صفر في كل التطبيقات، اتأكد من صلاحية «الوصول للاستخدام» من الإعدادات.</string>
 </resources>

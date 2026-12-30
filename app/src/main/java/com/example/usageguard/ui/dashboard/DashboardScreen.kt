@@ -793,30 +793,29 @@ fun UgFloatingNavBar(selectedIndex: Int, onItemClick: (Int) -> Unit) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .shadow(14.dp, RoundedCornerShape(34.dp))
-            .clip(RoundedCornerShape(34.dp))
-            .background(UgColors.Surface.copy(alpha = 0.94f))
-            .border(1.dp, UgColors.Line, RoundedCornerShape(34.dp))
-            .height(66.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .shadow(8.dp, RoundedCornerShape(30.dp))
+            .clip(RoundedCornerShape(30.dp))
+            .background(UgColors.Surface.copy(alpha = 0.97f))
+            .border(0.6.dp, UgColors.Line.copy(alpha = 0.7f), RoundedCornerShape(30.dp))
+            .height(62.dp)
     ) {
         val itemWidth = maxWidth / items.size
         // offset بيتعامل مع اتجاه الصفحة: في RTL x=0 هو أول تاب على اليمين
         val targetX = itemWidth * selectedIndex
-        // Animatable بتبدأ من المكان الصح من أول فريم، وبعدها تتحرك بسلاسة لما التاب يتغير
         val capsuleX = remember { Animatable(targetX.value) }
         LaunchedEffect(targetX) {
             capsuleX.animateTo(targetX.value, tween(durationMillis = 280, easing = FastOutSlowInEasing))
         }
 
-        // الكبسولة الذهبية المليانة بتتحرك بسلاسة بين التابات
+        // الكبسولة الذهبية بتاخد ارتفاع الشريط كله
         Box(
             modifier = Modifier
                 .offset(x = capsuleX.value.dp)
-                .padding(horizontal = 6.dp, vertical = 7.dp)
-                .width(itemWidth - 12.dp)
+                .padding(horizontal = 4.dp, vertical = 4.dp)
+                .width(itemWidth - 8.dp)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(26.dp))
                 .background(Brush.verticalGradient(listOf(UgColors.GoldLight, UgColors.Gold)))
         )
 
@@ -834,14 +833,14 @@ fun UgFloatingNavBar(selectedIndex: Int, onItemClick: (Int) -> Unit) {
                     Icon(
                         imageVector = item.icon,
                         contentDescription = stringResource(item.labelRes),
-                        tint = if (active) UgColors.OnStatus else UgColors.TextMuted,
-                        modifier = Modifier.size(20.dp)
+                        tint = if (active) UgColors.OnStatus else UgColors.TextDim,
+                        modifier = Modifier.size(19.dp)
                     )
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(item.labelRes),
-                        color = if (active) UgColors.OnStatus else UgColors.TextMuted,
-                        fontSize = 10.sp,
+                        color = if (active) UgColors.OnStatus else UgColors.TextDim,
+                        fontSize = 11.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

@@ -175,7 +175,7 @@ fun CoachTourOverlay(
     ) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        val pad = with(density) { 5.dp.toPx() }
+        val pad = with(density) { 12.dp.toPx() }
         val radius = with(density) { 18.dp.toPx() }
 
         // لو العنصر اتقاس فعليًا نستخدم مكانه الحقيقي، وإلا النِسَب

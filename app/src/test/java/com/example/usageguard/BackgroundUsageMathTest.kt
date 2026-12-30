@@ -51,14 +51,16 @@ class BackgroundUsageMathTest {
     }
 
     @Test
-    fun rowsWithoutBackgroundAreDroppedAndSortedDescending() {
+    fun rowsWithNoUsageAreDroppedAndBackgroundFirst() {
         val rows = listOf(
             BackgroundUsageItem(1, "a", "A", backgroundBytes = 100, foregroundBytes = 900),
             BackgroundUsageItem(2, "b", "B", backgroundBytes = 0, foregroundBytes = 500),
-            BackgroundUsageItem(3, "c", "C", backgroundBytes = 800, foregroundBytes = 200)
+            BackgroundUsageItem(3, "c", "C", backgroundBytes = 800, foregroundBytes = 200),
+            BackgroundUsageItem(4, "d", "D", backgroundBytes = 0, foregroundBytes = 0)
         )
         val sorted = BackgroundUsageMath.sortByBackground(rows)
-        assertEquals(listOf("c", "a"), sorted.map { it.packageName })
+        // اللي في الخلفية الأول، وبعده اللي في المقدمة بس، والصفوف الفاضية بتخرج
+        assertEquals(listOf("c", "a", "b"), sorted.map { it.packageName })
     }
 
     @Test

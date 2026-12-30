@@ -56,8 +56,11 @@ object BackgroundUsageMath {
 
     /** ترتيب تنازلي حسب استهلاك الخلفية، واللي مالهوش خلفية يخرج */
     fun sortByBackground(rows: List<BackgroundUsageItem>): List<BackgroundUsageItem> =
-        rows.filter { it.backgroundBytes > 0L }
-            .sortedByDescending { it.backgroundBytes }
+        rows.filter { it.totalBytes > 0L }
+            .sortedWith(
+                compareByDescending<BackgroundUsageItem> { it.backgroundBytes }
+                    .thenByDescending { it.totalBytes }
+            )
 }
 
 class BackgroundUsageRepository(private val context: Context) {
