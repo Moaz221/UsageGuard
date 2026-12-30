@@ -46,12 +46,9 @@ import com.example.usageguard.ui.design.UgRadius
 import com.example.usageguard.ui.design.UgType
 import com.example.usageguard.ui.theme.AppColors
 
-/**
- * لينك فورم الفيدباك — مكان واحد بس لتغييره.
- * ⚠️ PLACEHOLDER لحد ما ييجي لينك Google Form الحقيقي.
- */
+/** لينك فورم الفيدباك — مكان واحد بس لتغييره. */
 object FeedbackConfig {
-    const val FORM_URL = "https://forms.gle/REPLACE_WITH_REAL_FORM"
+    const val FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfPF88UbNvP3yfxFEDVUsdjv-urNOBLZsGw-EtjEm6JzpDdWA/viewform"
 }
 
 private enum class FeedbackStatus { IDLE, OPENED, NO_BROWSER }

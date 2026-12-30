@@ -137,4 +137,20 @@ fun ShotNavBar(selectedIndex: Int = 0) {
     }
 }
 
-
+/** معاينة نمط شاشة الصلاحيات برقم عربي فوقها */
+@Composable
+fun ShotPermissionStyle(
+    number: String,
+    style: com.example.usageguard.ui.permissions.PermissionStyle
+) {
+    Box(Modifier.fillMaxSize().background(com.example.usageguard.ui.design.UgColors.Bg)) {
+        com.example.usageguard.ui.permissions.PermissionScreen(onAllGranted = {}, style = style)
+        androidx.compose.material3.Text(
+            text = number,
+            color = com.example.usageguard.ui.design.UgColors.Gold,
+            fontSize = 40.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(top = 8.dp)
+        )
+    }
+}

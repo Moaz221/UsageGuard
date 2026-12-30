@@ -67,6 +67,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.usageguard.R
 import com.example.usageguard.utils.PermissionUtils
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.clickable
+import com.example.usageguard.ui.design.UgCard
+import com.example.usageguard.ui.design.UgBar
 
 // 🎨 ألوان
 private val BgGradient1 = Color(0xFF0F1729)
@@ -104,7 +110,8 @@ data class PermissionItem(
  */
 @Composable
 fun PermissionScreen(
-    onAllGranted: () -> Unit
+    onAllGranted: () -> Unit,
+    style: PermissionStyle = PermissionStyle.FLAT_CARDS
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -263,24 +270,70 @@ fun PermissionScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            SectionTitle(text = stringResource(R.string.perm_section_required), color = Blue)
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            requiredPermissions.forEach { permission ->
-                EnhancedPermissionCard(permission = permission, onGrantClick = { grant(permission) })
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            SectionTitle(text = stringResource(R.string.perm_section_optional), color = Orange)
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            optionalPermissions.forEach { permission ->
-                EnhancedPermissionCard(permission = permission, onGrantClick = { grant(permission) })
-                Spacer(modifier = Modifier.height(12.dp))
+            when (style) {
+                PermissionStyle.HERO -> {
+                    // ٤) الصلاحية المطلوبة في كارت بارز، والباقي صفوف صغيرة
+                    requiredPermissions.firstOrNull()?.let { hero ->
+                        HeroPermissionCard(permission = hero, onGrantClick = { grant(hero) })
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                    val rest = requiredPermissions.drop(1) + optionalPermissions
+                    if (rest.isNotEmpty()) {
+                        SectionTitle(text = stringResource(R.string.perm_section_optional), color = UgColors.Gold)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        rest.forEach { permission ->
+                            CompactPermissionRow(permission = permission, onGrantClick = { grant(permission) })
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                    }
+                }
+                PermissionStyle.SWITCHES -> {
+                    SectionTitle(text = stringResource(R.string.perm_section_required), color = UgColors.Gold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    UgCard(padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                        requiredPermissions.forEachIndexed { index, permission ->
+                            if (index > 0) HorizontalDivider(color = UgColors.Line, thickness = 0.6.dp)
+                            SwitchPermissionRow(permission = permission, onToggle = { grant(permission) })
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    SectionTitle(text = stringResource(R.string.perm_section_optional), color = UgColors.Gold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    UgCard(padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                        optionalPermissions.forEachIndexed { index, permission ->
+                            if (index > 0) HorizontalDivider(color = UgColors.Line, thickness = 0.6.dp)
+                            SwitchPermissionRow(permission = permission, onToggle = { grant(permission) })
+                        }
+                    }
+                }
+                PermissionStyle.SIMPLE_ROWS -> {
+                    SectionTitle(text = stringResource(R.string.perm_section_required), color = UgColors.Gold)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    requiredPermissions.forEach { permission ->
+                        SimplePermissionRow(permission = permission, onGrantClick = { grant(permission) })
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    SectionTitle(text = stringResource(R.string.perm_section_optional), color = UgColors.Gold)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    optionalPermissions.forEach { permission ->
+                        SimplePermissionRow(permission = permission, onGrantClick = { grant(permission) })
+                    }
+                }
+                PermissionStyle.FLAT_CARDS -> {
+                    SectionTitle(text = stringResource(R.string.perm_section_required), color = UgColors.Gold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    requiredPermissions.forEach { permission ->
+                        EnhancedPermissionCard(permission = permission, onGrantClick = { grant(permission) })
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SectionTitle(text = stringResource(R.string.perm_section_optional), color = UgColors.Gold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    optionalPermissions.forEach { permission ->
+                        EnhancedPermissionCard(permission = permission, onGrantClick = { grant(permission) })
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -329,9 +382,6 @@ private fun SectionTitle(text: String, color: Color) {
     }
 }
 
-// ═══════════════════════════════════════════════
-// HEADER CARD
-// ═══════════════════════════════════════════════
 @Composable
 private fun HeaderCard(
     grantedCount: Int,
@@ -339,265 +389,118 @@ private fun HeaderCard(
     animatedProgress: Float,
     allRequiredGranted: Boolean
 ) {
-    val percentage = (animatedProgress * 100).toInt()
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 20.dp,
-                shape = RoundedCornerShape(UgRadius.card),
-                spotColor = Blue.copy(alpha = 0.3f)
-            )
-            .clip(RoundedCornerShape(28.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Blue.copy(alpha = 0.18f),
-                        Purple.copy(alpha = 0.12f),
-                        CardDark
-                    )
-                )
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(Blue.copy(alpha = 0.4f), Purple.copy(alpha = 0.2f))
-                ),
-                shape = RoundedCornerShape(UgRadius.card)
-            )
-            .padding(24.dp)
-    ) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(colors = listOf(Blue, Purple))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "!", fontSize = 28.sp)
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.perm_screen_title),
-                        color = White,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        // ⭐ عزل اتجاه عشان الأرقام تترتب صح جوه نص عربي
-                        text = "\u202A" + stringResource(
-                            R.string.perm_progress,
-                            String.format(java.util.Locale.US, "%d", grantedCount),
-                            String.format(java.util.Locale.US, "%d", totalCount)
-                        ) + "\u202C",
-                        color = BlueLight,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                if (allRequiredGranted) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Green.copy(alpha = 0.2f))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = "✓",
-                            color = GreenLight,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
+    UgCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.perm_screen_subtitle),
-                color = Gray,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                text = stringResource(R.string.perm_screen_title),
+                color = UgColors.Text,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                // ⭐ الرقم الكبير كوحدة LTR واحدة عشان "1 / 4" مايتقلبش
-                Text(
-                    text = "\u202A${String.format(java.util.Locale.US, "%d", grantedCount)} / " +
-                        "${String.format(java.util.Locale.US, "%d", totalCount)}\u202C",
-                    color = White,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-
-                Text(
-                    text = String.format(java.util.Locale.US, "%d%%", percentage),
-                    color = Color(0xFFD4A017),
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0xFF2A2A33))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(animatedProgress)
-                        .fillMaxHeight()
-                        .align(Alignment.CenterStart)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(Color(0xFFB8860B), Color(0xFFD4A017), Color(0xFFFFD54F))
-                            )
-                        )
-                )
-            }
+            Text(
+                // عزل LTR عشان «1 / 4» مايتقلبش في العربي
+                text = "\u2066$grantedCount / $totalCount\u2069",
+                color = UgColors.Gold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.perm_screen_subtitle),
+            color = UgColors.TextDim,
+            fontSize = 12.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(12.dp))
+        UgBar(progress = animatedProgress, height = 6.dp)
     }
 }
 
-// ═══════════════════════════════════════════════
-// PERMISSION CARD
-// ═══════════════════════════════════════════════
+
 @Composable
 private fun EnhancedPermissionCard(
     permission: PermissionItem,
     onGrantClick: () -> Unit
 ) {
-    val accent = if (permission.isGranted) Green else permission.accentColor
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(UgRadius.card),
-                spotColor = accent.copy(alpha = 0.2f)
-            )
-            .clip(RoundedCornerShape(22.dp))
-            .background(CardDark)
-            .border(
-                width = 1.dp,
-                color = accent.copy(alpha = if (permission.isGranted) 0.4f else 0.15f),
-                shape = RoundedCornerShape(UgRadius.card)
-            )
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(4.dp)
-                .background(
-                    Brush.verticalGradient(colors = listOf(accent, accent.copy(alpha = 0.3f)))
-                )
-        )
-
-        Column(modifier = Modifier.padding(18.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+    UgCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (permission.isGranted) UgColors.Gold.copy(alpha = 0.12f)
+                        else UgColors.Surface
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    accent.copy(alpha = 0.25f),
-                                    accent.copy(alpha = 0.1f)
-                                )
-                            )
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = accent.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(UgRadius.card)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    androidx.compose.material3.Icon(
-                        imageVector = permission.icon,
-                        contentDescription = null,
-                        tint = permission.accentColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = permission.title,
-                            color = White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        StatusBadge(
-                            isGranted = permission.isGranted,
-                            status = permission.status
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = permission.description,
-                        color = Gray,
-                        fontSize = 11.5.sp,
-                        lineHeight = 16.sp
-                    )
-                }
+                androidx.compose.material3.Icon(
+                    imageVector = permission.icon,
+                    contentDescription = null,
+                    tint = if (permission.isGranted) UgColors.Gold else UgColors.TextDim,
+                    modifier = Modifier.size(19.dp)
+                )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(Modifier.width(12.dp))
 
-            Crossfade(
-                targetState = permission.isGranted,
-                animationSpec = tween(300),
-                label = "grant_state"
-            ) { granted ->
-                if (granted) {
-                    GrantedIndicator()
-                } else {
-                    GrantButton(accent = permission.accentColor, onClick = onGrantClick)
-                }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = permission.title,
+                    color = UgColors.Text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = permission.description,
+                    color = UgColors.TextDim,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(UgRadius.pill))
+                    .background(
+                        if (permission.isGranted) UgColors.Gold.copy(alpha = 0.16f)
+                        else UgColors.Surface
+                    )
+                    .then(
+                        if (permission.isGranted) Modifier
+                        else Modifier.clickable(onClick = onGrantClick)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = if (permission.isGranted)
+                        stringResource(R.string.perm_granted_badge)
+                    else
+                        stringResource(R.string.perm_open_settings),
+                    color = if (permission.isGranted) UgColors.Gold else UgColors.TextDim,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
+
+
 
 @Composable
 private fun StatusBadge(isGranted: Boolean, status: PermissionStatus) {
@@ -750,4 +653,243 @@ private fun checkNotificationPermission(context: Context): Boolean {
 private fun checkBatteryOptimization(context: Context): Boolean {
     val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
     return pm.isIgnoringBatteryOptimizations(context.packageName)
+}
+
+/** أنماط شاشة الصلاحيات */
+enum class PermissionStyle { SIMPLE_ROWS, FLAT_CARDS, SWITCHES, HERO }
+
+/** ١) صف بسيط: دايرة + عنوان + وصف + زرار صغير على الشمال، من غير كارت */
+@Composable
+private fun SimplePermissionRow(permission: PermissionItem, onGrantClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(UgColors.Surface),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = permission.icon,
+                contentDescription = null,
+                tint = if (permission.isGranted) UgColors.Gold else UgColors.TextDim,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = permission.title,
+                color = UgColors.Text,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = permission.description,
+                color = UgColors.TextDim,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        if (permission.isGranted) {
+            Text(
+                text = stringResource(R.string.perm_granted_badge),
+                color = UgColors.Gold,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(UgRadius.pill))
+                    .background(UgColors.Gold)
+                    .clickable(onClick = onGrantClick)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.perm_open_settings),
+                    color = UgColors.OnStatus,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+/** ٣) صف بسويتش */
+@Composable
+private fun SwitchPermissionRow(permission: PermissionItem, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = permission.title,
+                color = UgColors.Text,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = permission.description,
+                color = UgColors.TextDim,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(UgColors.Surface),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = permission.icon,
+                contentDescription = null,
+                tint = if (permission.isGranted) UgColors.Gold else UgColors.TextDim,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Switch(
+            checked = permission.isGranted,
+            onCheckedChange = { if (it) onToggle() },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = UgColors.OnStatus,
+                checkedTrackColor = UgColors.Gold,
+                uncheckedThumbColor = UgColors.TextDim,
+                uncheckedTrackColor = UgColors.Surface
+            )
+        )
+    }
+}
+
+/** ٤) كارت بارز للصلاحية المطلوبة */
+@Composable
+private fun HeroPermissionCard(permission: PermissionItem, onGrantClick: () -> Unit) {
+    UgCard(padding = PaddingValues(18.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(UgColors.Gold.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = permission.icon,
+                    contentDescription = null,
+                    tint = UgColors.Gold,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = permission.title,
+                color = UgColors.Text,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = permission.description,
+                color = UgColors.TextDim,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(Modifier.height(14.dp))
+            if (permission.isGranted) {
+                Text(
+                    text = stringResource(R.string.perm_granted_badge),
+                    color = UgColors.Gold,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(UgRadius.inner))
+                        .background(UgColors.Gold)
+                        .clickable(onClick = onGrantClick)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.perm_open_settings),
+                        color = UgColors.OnStatus,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** صف صغير للصلاحيات التانية في نمط الكارت البارز */
+@Composable
+private fun CompactPermissionRow(permission: PermissionItem, onGrantClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(UgRadius.inner))
+            .clickable(onClick = onGrantClick)
+            .padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(UgColors.Surface),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.material3.Icon(
+                imageVector = permission.icon,
+                contentDescription = null,
+                tint = if (permission.isGranted) UgColors.Gold else UgColors.TextDim,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = permission.title,
+            color = UgColors.Text,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = if (permission.isGranted) stringResource(R.string.perm_granted_badge)
+            else stringResource(R.string.perm_open_settings),
+            color = if (permission.isGranted) UgColors.Gold else UgColors.TextDim,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
 }

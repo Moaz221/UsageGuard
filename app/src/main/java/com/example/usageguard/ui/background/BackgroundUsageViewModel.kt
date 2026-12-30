@@ -35,6 +35,8 @@ data class BackgroundUsageState(
     val hasError: Boolean = false
 ) {
     val totalBackgroundBytes: Long get() = items.sumOf { it.backgroundBytes }
+    /** كل الأرقام غير معروفة؟ نعرض «—» بدل صفر */
+    val allUnknown: Boolean get() = items.isNotEmpty() && items.none { it.backgroundKnown }
     val isEmpty: Boolean get() = !isLoading && items.isEmpty()
 }
 

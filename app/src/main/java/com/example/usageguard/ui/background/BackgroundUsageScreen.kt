@@ -139,7 +139,8 @@ fun BackgroundUsageScreen(
                 item {
                     SummaryCard(
                         totalBackground = state.totalBackgroundBytes,
-                        appsCount = state.items.size
+                        appsCount = state.items.size,
+                        unknown = state.allUnknown
                     )
                 }
                 items(state.items, key = { it.uid }) { item ->
@@ -155,11 +156,14 @@ fun BackgroundUsageScreen(
 }
 
 @Composable
-private fun SummaryCard(totalBackground: Long, appsCount: Int) {
+private fun SummaryCard(totalBackground: Long, appsCount: Int, unknown: Boolean) {
     UgCard {
         Text(stringResource(R.string.bg_total_label), style = UgType.label)
         Spacer(Modifier.height(4.dp))
-        Text(ltr(formatBytes(totalBackground)), style = UgType.number.copy(fontSize = 24.sp))
+        Text(
+            text = if (unknown) "—" else ltr(formatBytes(totalBackground)),
+            style = UgType.number.copy(fontSize = 24.sp)
+        )
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.bg_apps_count, appsCount),
@@ -210,7 +214,7 @@ private fun BackgroundRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${(item.backgroundShare * 100).toInt()}%",
+                    text = if (!item.backgroundKnown) "" else "${(item.backgroundShare * 100).toInt()}%",
                     style = UgType.caption,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

@@ -142,4 +142,6 @@
     <string name="feedback_open_form">افتح فورم الفيدباك</string>
     <string name="feedback_form_opened">اتفتح الفورم في المتصفح</string>
     <string name="feedback_no_browser">مفيش متصفح على الجهاز يفتح الفورم</string>
+
+    <string name="perm_open_settings">فتح الإعدادات</string>
 </resources>

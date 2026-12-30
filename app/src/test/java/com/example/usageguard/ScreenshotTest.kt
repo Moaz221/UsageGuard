@@ -168,5 +168,17 @@ class ScreenshotTest {
     }
 
     @Test
+    fun permStyle1() = capture("28-perm-1") { ShotPermissionStyle("1", com.example.usageguard.ui.permissions.PermissionStyle.SIMPLE_ROWS) }
+
+    @Test
+    fun permStyle2() = capture("28-perm-2") { ShotPermissionStyle("2", com.example.usageguard.ui.permissions.PermissionStyle.FLAT_CARDS) }
+
+    @Test
+    fun permStyle3() = capture("28-perm-3") { ShotPermissionStyle("3", com.example.usageguard.ui.permissions.PermissionStyle.SWITCHES) }
+
+    @Test
+    fun permStyle4() = capture("28-perm-4") { ShotPermissionStyle("4", com.example.usageguard.ui.permissions.PermissionStyle.HERO) }
+
+    @Test
     fun permissions() = capture("05-permissions") { PermissionScreen(onAllGranted = {}) }
 }

@@ -22,7 +22,9 @@ data class BackgroundUsageItem(
     val packageName: String,
     val appName: String,
     val backgroundBytes: Long,
-    val foregroundBytes: Long
+    val foregroundBytes: Long,
+    /** false = النظام مارجّعش تقسيم foreground/background للتطبيق ده */
+    val backgroundKnown: Boolean = true
 ) {
     val totalBytes: Long get() = backgroundBytes + foregroundBytes
 
@@ -34,9 +36,14 @@ data class BackgroundUsageItem(
 /** الحساب الخالص (من غير أندرويد) عشان يتختبر */
 object BackgroundUsageMath {
 
-    /** حالة الـbucket زي ما النظام بيرجّعها (NetworkStats.Bucket.STATE_*) */
-    const val STATE_FOREGROUND = 1   // SET_FOREGROUND
-    const val STATE_BACKGROUND = 2   // SET_BACKGROUND
+    /**
+     * حالات الـbucket من النظام نفسه:
+     * STATE_ALL = -1، STATE_DEFAULT = 1 (الخلفية)، STATE_FOREGROUND = 2.
+     * قبل كده كانوا معكوسين (1/2 بالعكس)، وqueryDetails بيرجّع STATE_ALL،
+     * فكل الاستهلاك كان بيتحسب foreground والخلفية تطلع صفر دايمًا.
+     */
+    val STATE_FOREGROUND = NetworkStats.Bucket.STATE_FOREGROUND   // 2
+    val STATE_BACKGROUND = NetworkStats.Bucket.STATE_DEFAULT      // 1
 
     data class RawBucket(val uid: Int, val state: Int, val bytes: Long)
 
@@ -67,6 +74,8 @@ class BackgroundUsageRepository(private val context: Context) {
 
     companion object {
         private const val TAG = "BackgroundUsageRepo"
+        /** سقف عدد التطبيقات اللي بنقسّمها — كل تقسيم استعلامين، فمش هنلف على كل UID */
+        private const val MAX_UIDS_TO_SPLIT = 60
     }
 
     private val networkStatsManager: NetworkStatsManager? =
@@ -85,44 +94,85 @@ class BackgroundUsageRepository(private val context: Context) {
         startMillis: Long,
         endMillis: Long
     ): List<BackgroundUsageItem> = withContext(Dispatchers.IO) {
-        val buckets = readBuckets(networkType, startMillis, endMillis)
-        val aggregated = BackgroundUsageMath.aggregate(buckets)
+        // ١) مين أصلاً بيستهلك: إجمالي لكل UID (queryDetails واحد)
+        val totals = readTotals(networkType, startMillis, endMillis)
+        if (totals.isEmpty()) return@withContext emptyList()
 
-        val rows = aggregated.mapNotNull { (uid, values) ->
-            val (foreground, background) = values
-            val packageName = packageForUid(uid) ?: return@mapNotNull null
-            BackgroundUsageItem(
-                uid = uid,
-                packageName = packageName,
-                appName = appName(packageName),
-                backgroundBytes = background,
-                foregroundBytes = foreground
-            )
-        }
+        // ٢) تقسيم foreground/background لكل UID من الاستعلام المخصص
+        val rows = totals.entries
+            .sortedByDescending { it.value }
+            .take(MAX_UIDS_TO_SPLIT)
+            .mapNotNull { (uid, total) ->
+                val packageName = packageForUid(uid) ?: return@mapNotNull null
+                val foreground = readState(networkType, uid, BackgroundUsageMath.STATE_FOREGROUND, startMillis, endMillis)
+                val background = readState(networkType, uid, BackgroundUsageMath.STATE_BACKGROUND, startMillis, endMillis)
+                val known = foreground != null || background != null
+                BackgroundUsageItem(
+                    uid = uid,
+                    packageName = packageName,
+                    appName = appName(packageName),
+                    backgroundBytes = background ?: 0L,
+                    foregroundBytes = foreground ?: (total - (background ?: 0L)).coerceAtLeast(0L),
+                    backgroundKnown = known
+                )
+            }
         BackgroundUsageMath.sortByBackground(rows)
     }
 
+    /** إجمالي الاستهلاك لكل UID في المدى (rx+tx) */
     @RequiresApi(Build.VERSION_CODES.M)
-    private fun readBuckets(networkType: Int, startMillis: Long, endMillis: Long): List<BackgroundUsageMath.RawBucket> {
-        val manager = networkStatsManager ?: return emptyList()
-        val buckets = ArrayList<BackgroundUsageMath.RawBucket>()
+    private fun readTotals(networkType: Int, startMillis: Long, endMillis: Long): Map<Int, Long> {
+        val manager = networkStatsManager ?: return emptyMap()
+        val totals = HashMap<Int, Long>()
         try {
-            // استعلام واحد للفترة كلها: كل bucket فيه uid + state
             manager.queryDetails(networkType, null, startMillis, endMillis)?.use { stats ->
                 val bucket = NetworkStats.Bucket()
                 while (stats.hasNextBucket()) {
                     stats.getNextBucket(bucket)
-                    buckets += BackgroundUsageMath.RawBucket(
-                        uid = bucket.uid,
-                        state = bucket.state,
-                        bytes = bucket.rxBytes + bucket.txBytes
-                    )
+                    if (bucket.uid <= 0) continue
+                    val bytes = bucket.rxBytes + bucket.txBytes
+                    if (bytes <= 0L) continue
+                    totals[bucket.uid] = (totals[bucket.uid] ?: 0L) + bytes
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "queryDetails failed for type=$networkType: ${e.message}")
         }
-        return buckets
+        return totals
+    }
+
+    /** استهلاك UID واحد في حالة معيّنة (foreground أو background) */
+    @RequiresApi(Build.VERSION_CODES.M)
+    private fun readState(
+        networkType: Int,
+        uid: Int,
+        state: Int,
+        startMillis: Long,
+        endMillis: Long
+    ): Long? {
+        val manager = networkStatsManager ?: return null
+        return try {
+            manager.queryDetailsForUidTagState(
+                networkType,
+                null,
+                startMillis,
+                endMillis,
+                uid,
+                NetworkStats.Bucket.TAG_NONE,
+                state
+            )?.use { stats ->
+                var bytes = 0L
+                val bucket = NetworkStats.Bucket()
+                while (stats.hasNextBucket()) {
+                    stats.getNextBucket(bucket)
+                    bytes += bucket.rxBytes + bucket.txBytes
+                }
+                bytes
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "queryDetailsForUidTagState failed uid=$uid state=$state: ${e.message}")
+            null
+        }
     }
 
     private fun packageForUid(uid: Int): String? = try {

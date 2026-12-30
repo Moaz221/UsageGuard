@@ -138,4 +138,6 @@
     <string name="feedback_open_form">Open the feedback form</string>
     <string name="feedback_form_opened">The form opened in the browser</string>
     <string name="feedback_no_browser">No browser on this device to open the form</string>
+
+    <string name="perm_open_settings">Open settings</string>
 </resources>

@@ -200,8 +200,8 @@ fun OnboardingPageContent(page: OnboardingPage) {
                 composition = composition,
                 iterations = LottieConstants.IterateForever,
                 modifier = Modifier
-                    .size(76.dp)
-                    .padding(bottom = 20.dp)
+                    .size(150.dp)
+                    .padding(bottom = 18.dp)
             )
         } else {
             Icon(
