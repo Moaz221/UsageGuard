@@ -19,6 +19,15 @@ class PreferenceManager(private val context: Context) {
         val PERMISSION_KEY = booleanPreferencesKey("permission_completed")
     }
 
+    // ⭐ نسخة SharedPreferences متزامنة: الفلاج مايضيعش لو الداتا ستور اتأخر/اتعطل
+    private val introPrefs = context.getSharedPreferences("intro_flags", Context.MODE_PRIVATE)
+
+    fun isOnboardingCompletedNow(): Boolean =
+        introPrefs.getBoolean(ONBOARDING_KEY.name, false)
+
+    fun isPermissionCompletedNow(): Boolean =
+        introPrefs.getBoolean(PERMISSION_KEY.name, false)
+
     val isOnboardingCompleted: Flow<Boolean> = context.dataStore.data
         .catch { exception ->
             // ⚡ المهم: لو حصل error، ارجع preferences فاضية بدل ما تعلق
@@ -29,7 +38,8 @@ class PreferenceManager(private val context: Context) {
             }
         }
         .map { preferences ->
-            preferences[ONBOARDING_KEY] ?: false
+            // الـSharedPreferences أولًا (كتابة متزامنة)، وبعدها الداتا ستور
+            introPrefs.getBoolean(ONBOARDING_KEY.name, false) || (preferences[ONBOARDING_KEY] ?: false)
         }
 
     val isPermissionCompleted: Flow<Boolean> = context.dataStore.data
@@ -41,16 +51,19 @@ class PreferenceManager(private val context: Context) {
             }
         }
         .map { preferences ->
-            preferences[PERMISSION_KEY] ?: false
+            introPrefs.getBoolean(PERMISSION_KEY.name, false) || (preferences[PERMISSION_KEY] ?: false)
         }
 
     suspend fun saveOnboardingCompleted(completed: Boolean = true) {
+        // كتابة متزامنة أولًا: مضمونة حتى لو العملية اتقتلت بعدها
+        introPrefs.edit().putBoolean(ONBOARDING_KEY.name, completed).commit()
         context.dataStore.edit { preferences ->
             preferences[ONBOARDING_KEY] = completed
         }
     }
 
     suspend fun savePermissionCompleted(completed: Boolean = true) {
+        introPrefs.edit().putBoolean(PERMISSION_KEY.name, completed).commit()
         context.dataStore.edit { preferences ->
             preferences[PERMISSION_KEY] = completed
         }
@@ -58,6 +71,10 @@ class PreferenceManager(private val context: Context) {
 
     /** إعادة تشغيل شاشات الترحيب والصلاحيات من الأول */
     suspend fun resetIntro() {
+        introPrefs.edit()
+            .putBoolean(ONBOARDING_KEY.name, false)
+            .putBoolean(PERMISSION_KEY.name, false)
+            .commit()
         context.dataStore.edit { preferences ->
             preferences[ONBOARDING_KEY] = false
             preferences[PERMISSION_KEY] = false

@@ -446,7 +446,7 @@ private fun ConsumptionCard(state: DashboardState, onTourAnchor: (Int, Rect) -> 
                 Text(stringResource(R.string.dash_usage_label), style = UgType.label)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = ltr("${formatGB(state.totalUsedGB)} / ${formatGB(state.limitGB)} GB"),
+                    text = ltr(usedVsLimit(state.totalUsedGB, state.limitGB)),
                     style = UgType.number.copy(fontSize = 19.sp),
                                     )
                 Spacer(Modifier.height(6.dp))
@@ -463,7 +463,14 @@ private fun ConsumptionCard(state: DashboardState, onTourAnchor: (Int, Rect) -> 
                     }
                 }
             }
-            UgRing(progress = percent / 100f, size = 92.dp, stroke = 9.dp, label = "$percent%")
+            UgRing(
+                progress = percent / 100f,
+                size = 92.dp,
+                stroke = 9.dp,
+                label = if (percent < 1) {
+                    String.format(Locale.US, "%.2f%%", state.usagePercentage())
+                } else "$percent%"
+            )
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -801,6 +808,18 @@ private const val GB = 1024.0 * 1024.0 * 1024.0
 private fun ltr(value: String): String = "\u202A$value\u202C"
 
 private fun formatGB(value: Double): String = String.format(Locale.US, "%.2f", value)
+
+/** تحت ١ جيجا نعرض بالميجا، وفوق كده بالجيجا — عشان «5 ميجا» ماتبانش 0.00 */
+private fun usedVsLimit(usedGB: Double, limitGB: Double): String =
+    if (usedGB < 1.0) {
+        val mb = (usedGB * 1024).let { if (it < 10) String.format(Locale.US, "%.1f", it) else String.format(Locale.US, "%.0f", it) }
+        "$mb MB / ${formatGB(limitGB)} GB"
+    } else {
+        "${formatGB(usedGB)} / ${formatGB(limitGB)} GB"
+    }
+
+/** النسبة بدقة عشرية واحدة تحت ١٪ عشان ماتطلعش 0% */
+private fun percentLabel(percent: Int): String = "$percent%"
 
 private fun formatBytes(bytes: Double): String = DataSizeFormatter.format(bytes / GB)
 
