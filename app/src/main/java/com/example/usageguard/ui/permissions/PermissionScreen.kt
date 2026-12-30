@@ -448,7 +448,7 @@ private fun HeaderCard(
 
                 Text(
                     text = String.format(java.util.Locale.US, "%d%%", percentage),
-                    color = BlueLight,
+                    color = Color(0xFFD4A017),
                     fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -461,15 +461,18 @@ private fun HeaderCard(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(BgGradient2)
+                    .background(Color(0xFF2A2A33))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(animatedProgress)
                         .fillMaxHeight()
+                        .align(Alignment.CenterStart)
                         .clip(RoundedCornerShape(4.dp))
                         .background(
-                            Brush.horizontalGradient(colors = listOf(Blue, Purple, GreenLight))
+                            Brush.horizontalGradient(
+                                colors = listOf(Color(0xFFB8860B), Color(0xFFD4A017), Color(0xFFFFD54F))
+                            )
                         )
                 )
             }

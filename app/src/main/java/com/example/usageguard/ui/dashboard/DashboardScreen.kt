@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -456,7 +457,7 @@ private fun ConsumptionCard(state: DashboardState, onTourAnchor: (Int, Rect) -> 
                     )
                     if (state.daysRemaining > 0) {
                         UgSoftChip(
-                            text = stringResource(R.string.dash_remaining_chip, state.daysRemaining),
+                            text = pluralStringResource(R.plurals.dash_days_chip, state.daysRemaining, state.daysRemaining),
                             color = UgColors.TextDim
                         )
                     }
@@ -471,7 +472,7 @@ private fun ConsumptionCard(state: DashboardState, onTourAnchor: (Int, Rect) -> 
             Spacer(Modifier.weight(1f))
             if (state.daysRemaining > 0) {
                 Text(
-                    stringResource(R.string.dash_cycle_ends, state.daysRemaining),
+                    pluralStringResource(R.plurals.dash_days_ends, state.daysRemaining, state.daysRemaining),
                     style = UgType.caption
                 )
             }
@@ -811,9 +812,9 @@ private fun cycleRangeText(state: DashboardState): String {
     val endCal = Calendar.getInstance().apply { timeInMillis = state.currentCycleStart }
     val cycleDays = (state.elapsedDays + state.daysRemaining).coerceAtLeast(1)
     endCal.add(Calendar.DAY_OF_YEAR, cycleDays - 1)
+    // المدى كله في مقطع LTR واحد عشان التواريخ ماتتقلبش في السياق العربي
     return stringResource(
         R.string.dash_cycle_range,
-        fmt.format(start),
-        fmt.format(endCal.time)
+        "\u2066" + fmt.format(start) + " — " + fmt.format(endCal.time) + "\u2069"
     )
 }

@@ -15,8 +15,13 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.QueryStats
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,7 +57,8 @@ import com.example.usageguard.ui.dashboard.DashboardViewModel
 data class OnboardingPage(
     val title: String,
     val description: String,
-    val lottieRawRes: Int
+    val icon: ImageVector,
+    val lottieRawRes: Int = 0
 )
 
 @Composable
@@ -68,22 +74,22 @@ fun HomeScreen(
             OnboardingPage(
                 stringResource(R.string.onboarding_title_0),
                 stringResource(R.string.onboarding_desc_0),
-                0
+                Icons.Outlined.Insights
             ),
             OnboardingPage(
                 stringResource(R.string.onboarding_title_1),
                 stringResource(R.string.onboarding_desc_1),
-                R.raw.wifigard
+                Icons.Outlined.QueryStats
             ),
             OnboardingPage(
                 stringResource(R.string.onboarding_title_2),
                 stringResource(R.string.onboarding_desc_2),
-                R.raw.limit_animation
+                Icons.Outlined.Speed
             ),
             OnboardingPage(
                 stringResource(R.string.onboarding_title_3),
                 stringResource(R.string.onboarding_desc_3),
-                R.raw.vpn_animation
+                Icons.Outlined.Shield
             )
         )
 
@@ -183,24 +189,21 @@ fun OnboardingPageContent(page: OnboardingPage) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        if (page.lottieRawRes != 0) {
-            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(page.lottieRawRes))
-            LottieAnimation(
-                composition = composition,
-                iterations = LottieConstants.IterateForever,
-                modifier = Modifier
-                    .size(300.dp)
-                    .padding(bottom = 32.dp)
-            )
-        } else {
-            // أيقونة Material بدل الأنيميشن (الأنيميشن القديم كان فيه كلمة إنجليزي)
+        // أيقونات Material ذهبية على خلفية غامقة — نفس نظام ألوان التطبيق
+        Box(
+            modifier = Modifier
+                .size(200.dp)
+                .padding(bottom = 32.dp)
+                .clip(RoundedCornerShape(36.dp))
+                .background(Color(0xFF16161E))
+                .border(1.dp, Color(0xFF2A2A33), RoundedCornerShape(36.dp)),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
-                imageVector = Icons.Outlined.Insights,
+                imageVector = page.icon,
                 contentDescription = null,
                 tint = Color(0xFFD4A017),
-                modifier = Modifier
-                    .size(180.dp)
-                    .padding(bottom = 32.dp)
+                modifier = Modifier.size(96.dp)
             )
         }
 
