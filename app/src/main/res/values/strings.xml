@@ -65,4 +65,25 @@
 
     <string name="about_made_by">Made by : Moaz Ragab Kamel</string>
     <string name="about_no_browser">No browser on this device to open the link</string>
+
+    <string name="feedback_title">Feedback / Suggestion</string>
+    <string name="feedback_subtitle">Tell us what is wrong or what you want</string>
+    <string name="feedback_kind_label">Type</string>
+    <string name="feedback_kind_problem">Problem</string>
+    <string name="feedback_kind_suggestion">Suggestion</string>
+    <string name="feedback_kind_rating">Rating</string>
+    <string name="feedback_rating_label">Rating</string>
+    <string name="feedback_message_label">Description</string>
+    <string name="feedback_message_hint">Write the details here...</string>
+    <string name="feedback_email_label">Contact email (optional)</string>
+    <string name="feedback_email_hint">name@example.com</string>
+    <string name="feedback_send">Send feedback</string>
+    <string name="feedback_copy">Copy feedback text</string>
+    <string name="feedback_no_email_app">No email app on this device - copy the text and send it anywhere</string>
+    <string name="feedback_opened">The email app is open, tap send and it reaches us</string>
+    <string name="feedback_copied">Copied, you can paste it anywhere</string>
+    <string name="setting_feedback">Feedback / Suggestion</string>
+    <string name="setting_feedback_desc">Problem, suggestion or rating</string>
+
+    <string name="dash_split_total">Total %1$s</string>
 </resources>

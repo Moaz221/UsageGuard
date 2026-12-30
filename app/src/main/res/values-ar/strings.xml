@@ -65,4 +65,25 @@
 
     <string name="about_made_by">Made by : Moaz Ragab Kamel</string>
     <string name="about_no_browser">مفيش متصفح على الجهاز يفتح اللينك</string>
+
+    <string name="feedback_title">فيدباك / اقتراح</string>
+    <string name="feedback_subtitle">قولنا إيه اللي مضايقك أو إيه اللي نفسك فيه</string>
+    <string name="feedback_kind_label">النوع</string>
+    <string name="feedback_kind_problem">مشكلة</string>
+    <string name="feedback_kind_suggestion">اقتراح</string>
+    <string name="feedback_kind_rating">تقييم</string>
+    <string name="feedback_rating_label">التقييم</string>
+    <string name="feedback_message_label">الوصف</string>
+    <string name="feedback_message_hint">اكتب التفاصيل هنا...</string>
+    <string name="feedback_email_label">إيميل للتواصل (اختياري)</string>
+    <string name="feedback_email_hint">name@example.com</string>
+    <string name="feedback_send">إرسال الفيدباك</string>
+    <string name="feedback_copy">نسخ نص الفيدباك</string>
+    <string name="feedback_no_email_app">مفيش تطبيق إيميل على الجهاز — انسخ النص وابعته لأي حد يوصلنا</string>
+    <string name="feedback_opened">اتفتح تطبيق الإيميل، دوس إرسال وهيوصلنا</string>
+    <string name="feedback_copied">اتنسخ، تقدر تلصقه في أي مكان</string>
+    <string name="setting_feedback">فيدباك / اقتراح</string>
+    <string name="setting_feedback_desc">مشكلة أو اقتراح أو تقييم</string>
+
+    <string name="dash_split_total">إجمالي %1$s</string>
 </resources>

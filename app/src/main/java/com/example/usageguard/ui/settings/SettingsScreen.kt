@@ -66,6 +66,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -143,6 +144,7 @@ sealed class SettingsScreen(val titleRes: Int) {
     object ResetTour : SettingsScreen(R.string.settings_tour_reset)
     object Language : SettingsScreen(R.string.lang_title)
     object BackgroundUsage : SettingsScreen(R.string.setting_background_usage)
+    object Feedback : SettingsScreen(R.string.setting_feedback)
 }
 
 @Composable
@@ -199,6 +201,7 @@ fun SettingsScreen(
             SettingsScreen.ResetTour -> ResetTourEffect(onDone = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Language -> LanguageScreen(onBack = { currentScreen = SettingsScreen.Main })
             SettingsScreen.BackgroundUsage -> BackgroundUsageScreen(onBack = { currentScreen = SettingsScreen.Main })
+            SettingsScreen.Feedback -> com.example.usageguard.ui.feedback.FeedbackScreen(onBack = { currentScreen = SettingsScreen.Main })
             else -> {}
         }
     }
@@ -251,6 +254,7 @@ private fun SettingsMainScreen(
             SettingsListItem(titleRes = R.string.setting_performance, subtitleString = perfSummary, icon = Icons.Default.Speed, screen = SettingsScreen.Performance),
             SettingsListItem(titleRes = R.string.settings_review_permissions, subtitleRes = R.string.settings_review_permissions_desc, icon = Icons.Default.VerifiedUser, screen = SettingsScreen.Permissions),
             SettingsListItem(titleRes = R.string.setting_background_usage, subtitleRes = R.string.setting_background_usage_desc, icon = Icons.Default.CloudDownload, screen = SettingsScreen.BackgroundUsage),
+            SettingsListItem(titleRes = R.string.setting_feedback, subtitleRes = R.string.setting_feedback_desc, icon = Icons.Default.Feedback, screen = SettingsScreen.Feedback),
             SettingsListItem(titleRes = R.string.settings_history, subtitleRes = R.string.settings_history_desc, icon = Icons.Default.History, screen = SettingsScreen.History),
             SettingsListItem(titleRes = R.string.setting_guide_privacy, subtitleRes = R.string.setting_guide_privacy_desc, icon = Icons.AutoMirrored.Filled.MenuBook, screen = SettingsScreen.UserGuide),
             SettingsListItem(titleRes = R.string.lang_title, subtitleRes = R.string.lang_subtitle, icon = Icons.Default.Language, screen = SettingsScreen.Language),

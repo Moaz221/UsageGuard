@@ -120,6 +120,11 @@ class ScreenshotTest {
     }
 
     @Test
+    fun feedbackShot() = capture("17-feedback") {
+        com.example.usageguard.ui.feedback.FeedbackScreen(onBack = {})
+    }
+
+    @Test
     fun developerCredit() = capture("16-developer-credit") {
         androidx.compose.foundation.layout.Column(
             modifier = androidx.compose.ui.Modifier

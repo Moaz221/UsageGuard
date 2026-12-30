@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -337,16 +340,20 @@ internal fun DashboardHome(
 
         UgGap()
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // ⭐ ارتفاع موحّد: الكارتين بيقروا نفس الارتفاع مهما اختلف محتواهم
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             NetworkSplitCard(
                 mobileGB = state.mobileUseGB,
                 wifiGB = state.wifiUseGB,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
             WeekChartCard(
                 daily = state.dailyBytes,
                 avgBytes = state.avgDailyBytes,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
 
@@ -496,18 +503,30 @@ private fun NetworkSplitCard(mobileGB: Double, wifiGB: Double, modifier: Modifie
     UgCard(modifier = modifier) {
         UgSectionTitle(stringResource(R.string.dash_network_split))
         Spacer(Modifier.height(10.dp))
-        NetRow(
-            label = stringResource(R.string.dash_mobile_data),
-            value = formatBytes(mobileGB * GB),
-            fraction = (mobileGB / total).toFloat(),
-            color = UgColors.Gold
-        )
-        Spacer(Modifier.height(9.dp))
-        NetRow(
-            label = stringResource(R.string.dash_wifi),
-            value = formatBytes(wifiGB * GB),
-            fraction = (wifiGB / total).toFloat(),
-            color = UgColors.TextMuted
+        // الصفوف بتتباعد بالتساوي في المساحة المتاحة
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            NetRow(
+                label = stringResource(R.string.dash_mobile_data),
+                value = formatBytes(mobileGB * GB),
+                fraction = (mobileGB / total).toFloat(),
+                color = UgColors.Gold
+            )
+            NetRow(
+                label = stringResource(R.string.dash_wifi),
+                value = formatBytes(wifiGB * GB),
+                fraction = (wifiGB / total).toFloat(),
+                color = UgColors.TextMuted
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.dash_split_total, ltr(formatBytes((mobileGB + wifiGB) * GB))),
+            style = UgType.caption,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -538,17 +557,18 @@ private fun WeekChartCard(daily: List<Long>, avgBytes: Long, modifier: Modifier 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp),
+                .weight(1f)
+                .heightIn(min = 62.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             daily.forEachIndexed { index, bytes ->
-                val h = (bytes.toFloat() / max * 58f).coerceAtLeast(4f)
+                val h = (bytes.toFloat() / max * 100f).coerceAtLeast(6f)
                 val isToday = index == daily.lastIndex
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(h.dp)
+                        .fillMaxHeight(h / 100f)
                         .clip(RoundedCornerShape(4.dp))
                         .background(
                             if (isToday) Brush.verticalGradient(listOf(UgColors.GoldLight, UgColors.Gold))
@@ -564,7 +584,9 @@ private fun WeekChartCard(daily: List<Long>, avgBytes: Long, modifier: Modifier 
             text = if (avgBytes > 0) stringResource(R.string.dash_avg_daily, ltr(formatBytes(avgBytes.toDouble())))
             else stringResource(R.string.dash_no_data_yet),
             style = UgType.caption,
-                    )
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
