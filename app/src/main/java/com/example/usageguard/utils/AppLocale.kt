@@ -2,6 +2,7 @@ package com.example.usageguard.utils
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.LocaleList
 import java.util.Locale
 
 /**
@@ -38,6 +39,7 @@ object AppLocale {
 
         val config = Configuration(base.resources.configuration)
         config.setLocale(locale)
+        config.setLocales(LocaleList(locale))
         config.setLayoutDirection(locale)
 
         return base.createConfigurationContext(config)
