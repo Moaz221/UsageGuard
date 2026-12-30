@@ -79,31 +79,36 @@ class SchedulesViewModel(application: Application) : AndroidViewModel(applicatio
 // ─── Presets ───
 enum class SchedulePreset(
     val displayName: String,
+    val nameRes: Int,
     val emoji: String,
     val startHour: Int,
     val endHour: Int,
     val categories: Set<String>
 ) {
     NIGHT_MODE(
-        "Night Mode",
+        "وضع الليل",
+        com.example.usageguard.R.string.sched_preset_night,
         "🌙",
         0, 7,
         setOf(AppCategory.SOCIAL_MEDIA.name, AppCategory.VIDEO_STREAMING.name)
     ),
     STUDY_TIME(
-        "Study Time",
+        "وقت المذاكرة",
+        com.example.usageguard.R.string.sched_preset_study,
         "📚",
         16, 18,
         setOf(AppCategory.GAMES.name, AppCategory.SOCIAL_MEDIA.name)
     ),
     WORK_HOURS(
-        "Work Hours",
+        "وقت الشغل",
+        com.example.usageguard.R.string.sched_preset_work,
         "💼",
         9, 17,
         setOf(AppCategory.SOCIAL_MEDIA.name, AppCategory.GAMES.name, AppCategory.VIDEO_STREAMING.name)
     ),
     BEDTIME(
-        "Bedtime",
+        "وقت النوم",
+        com.example.usageguard.R.string.sched_preset_bedtime,
         "🛌",
         23, 6,
         setOf(

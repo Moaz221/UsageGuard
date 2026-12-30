@@ -76,7 +76,7 @@
     <string name="feedback_message_label">الوصف</string>
     <string name="feedback_message_hint">اكتب التفاصيل هنا...</string>
     <string name="feedback_email_label">إيميل للتواصل (اختياري)</string>
-    <string name="feedback_email_hint">name@example.com</string>
+    <string name="feedback_email_hint">إيميلك (اختياري)</string>
     <string name="feedback_send">إرسال الفيدباك</string>
     <string name="feedback_copy">نسخ نص الفيدباك</string>
     <string name="feedback_no_email_app">مفيش تطبيق إيميل على الجهاز — انسخ النص وابعته لأي حد يوصلنا</string>
@@ -86,4 +86,48 @@
     <string name="setting_feedback_desc">مشكلة أو اقتراح أو تقييم</string>
 
     <string name="dash_split_total">إجمالي %1$s</string>
+
+    <string name="export_subtitle">اختار المدى والمحتوى وشوف المعاينة قبل التصدير</string>
+    <string name="export_range_title">المدى الزمني</string>
+    <string name="export_content_title">محتوى التقرير</string>
+    <string name="export_preview_title">معاينة قبل التصدير</string>
+    <string name="export_preview_range">المدى</string>
+    <string name="export_preview_pages">الصفحات</string>
+    <string name="export_preview_pages_value">%1$d صفحة</string>
+    <string name="export_preview_format">الصيغة: PDF</string>
+    <string name="export_generate">تصدير التقرير PDF</string>
+    
+    <string name="export_progress_hint">سيب الشاشة مفتوحة لحد ما التقرير يخلص</string>
+    <string name="export_ready">التقرير جاهز</string>
+    <string name="export_share">مشاركة</string>
+    <string name="export_open">فتح</string>
+    <string name="export_clear">تفريغ التصدير</string>
+    <string name="export_failed">التصدير فشل، جرّب تاني</string>
+    <string name="export_period_7">آخر ٧ أيام</string>
+    <string name="export_period_30">آخر ٣٠ يوم</string>
+    <string name="export_period_90">آخر ٩٠ يوم</string>
+    <string name="export_period_this_month">الشهر الحالي</string>
+    <string name="export_period_last_month">الشهر الماضي</string>
+    
+    
+    <string name="export_page_trends">الاستهلاك اليومي</string>
+    
+    
+    
+
+    <string name="sched_screen_title">قواعد الجدولة</string>
+    <string name="sched_screen_subtitle">حجب حسب الوقت</string>
+    <string name="sched_presets_title">إعدادات سريعة</string>
+    <string name="sched_preset_night">وضع الليل</string>
+    <string name="sched_preset_study">وقت المذاكرة</string>
+    <string name="sched_preset_work">وقت الشغل</string>
+    <string name="sched_preset_bedtime">وقت النوم</string>
+    <plurals name="sched_blocks_categories_plural">
+        <item quantity="zero">بيحجب ولا فئة</item>
+        <item quantity="one">بيحجب فئة واحدة</item>
+        <item quantity="two">بيحجب فئتين</item>
+        <item quantity="few">بيحجب %1$d فئات</item>
+        <item quantity="many">بيحجب %1$d فئة</item>
+        <item quantity="other">بيحجب %1$d فئة</item>
+    </plurals>
 </resources>

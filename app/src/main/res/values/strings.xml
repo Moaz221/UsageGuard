@@ -76,7 +76,7 @@
     <string name="feedback_message_label">Description</string>
     <string name="feedback_message_hint">Write the details here...</string>
     <string name="feedback_email_label">Contact email (optional)</string>
-    <string name="feedback_email_hint">name@example.com</string>
+    <string name="feedback_email_hint">Your email (optional)</string>
     <string name="feedback_send">Send feedback</string>
     <string name="feedback_copy">Copy feedback text</string>
     <string name="feedback_no_email_app">No email app on this device - copy the text and send it anywhere</string>
@@ -86,4 +86,44 @@
     <string name="setting_feedback_desc">Problem, suggestion or rating</string>
 
     <string name="dash_split_total">Total %1$s</string>
+
+    <string name="export_subtitle">Pick the range and content, preview, then export</string>
+    <string name="export_range_title">Time range</string>
+    <string name="export_content_title">Report content</string>
+    <string name="export_preview_title">Preview before export</string>
+    <string name="export_preview_range">Range</string>
+    <string name="export_preview_pages">Pages</string>
+    <string name="export_preview_pages_value">%1$d pages</string>
+    <string name="export_preview_format">Format: PDF</string>
+    <string name="export_generate">Export PDF report</string>
+    
+    <string name="export_progress_hint">Keep this screen open until the report finishes</string>
+    <string name="export_ready">Report is ready</string>
+    <string name="export_share">Share</string>
+    <string name="export_open">Open</string>
+    <string name="export_clear">Clear export</string>
+    <string name="export_failed">Export failed, try again</string>
+    <string name="export_period_7">Last 7 days</string>
+    <string name="export_period_30">Last 30 days</string>
+    <string name="export_period_90">Last 90 days</string>
+    <string name="export_period_this_month">This month</string>
+    <string name="export_period_last_month">Last month</string>
+    
+    
+    <string name="export_page_trends">Daily usage</string>
+    
+    
+    
+
+    <string name="sched_screen_title">Schedule rules</string>
+    <string name="sched_screen_subtitle">Time-based blocking</string>
+    <string name="sched_presets_title">Quick presets</string>
+    <string name="sched_preset_night">Night mode</string>
+    <string name="sched_preset_study">Study time</string>
+    <string name="sched_preset_work">Work hours</string>
+    <string name="sched_preset_bedtime">Bedtime</string>
+    <plurals name="sched_blocks_categories_plural">
+        <item quantity="one">Blocks %1$d category</item>
+        <item quantity="other">Blocks %1$d categories</item>
+    </plurals>
 </resources>

@@ -22,12 +22,12 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
 
-enum class ExportPeriod(val label: String, val days: Int) {
-    LAST_7_DAYS("Last 7 Days", 7),
-    LAST_30_DAYS("Last 30 Days", 30),
-    LAST_90_DAYS("Last 90 Days", 90),
-    THIS_MONTH("This Month", -1),
-    LAST_MONTH("Last Month", -2)
+enum class ExportPeriod(val label: String, val days: Int, val labelRes: Int) {
+    LAST_7_DAYS("آخر ٧ أيام", 7, com.example.usageguard.R.string.export_period_7),
+    LAST_30_DAYS("آخر ٣٠ يوم", 30, com.example.usageguard.R.string.export_period_30),
+    LAST_90_DAYS("آخر ٩٠ يوم", 90, com.example.usageguard.R.string.export_period_90),
+    THIS_MONTH("الشهر الحالي", -1, com.example.usageguard.R.string.export_period_this_month),
+    LAST_MONTH("الشهر الماضي", -2, com.example.usageguard.R.string.export_period_last_month)
 }
 
 enum class ReportPage {
@@ -123,6 +123,19 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
     fun openLastFile() {
         val file = _uiState.value.lastGeneratedFile ?: return
         ShareHelper.openFile(context, file, "application/pdf")
+    }
+
+    /** تفريغ التصدير: يمسح الملف المولّد من الجهاز ويرجّع الشاشة لحالتها الأولى */
+    fun clearExport() {
+        val file = _uiState.value.lastGeneratedFile
+        try {
+            if (file != null && file.exists()) file.delete()
+        } catch (_: Exception) { }
+        _uiState.value = _uiState.value.copy(
+            lastGeneratedFile = null,
+            successMessage = null,
+            errorMessage = null
+        )
     }
 
     fun clearMessages() {

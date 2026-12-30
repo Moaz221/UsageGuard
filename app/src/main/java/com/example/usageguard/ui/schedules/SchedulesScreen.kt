@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.data.model.ScheduleRule
 import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.R
+import androidx.compose.ui.res.pluralStringResource
 
 @Composable
 fun SchedulesScreen(
@@ -56,13 +57,13 @@ fun SchedulesScreen(
             }
             Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(
-                    "Schedule Rules",
+                    stringResource(R.string.sched_screen_title),
                     color = AppColors.TextWhite,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Time-based blocking",
+                    stringResource(R.string.sched_screen_subtitle),
                     color = AppColors.TextGray,
                     fontSize = 12.sp
                 )
@@ -86,7 +87,7 @@ fun SchedulesScreen(
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "QUICK PRESETS",
+                        stringResource(R.string.sched_presets_title),
                         color = AppColors.AccentGold,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -172,20 +173,24 @@ private fun PresetCard(preset: SchedulePreset, onClick: () -> Unit) {
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = preset.displayName,
+                    text = stringResource(preset.nameRes),
                     color = AppColors.TextWhite,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${"%02d".format(preset.startHour)}:00 - ${"%02d".format(preset.endHour)}:00",
+                    text = timeRangeText(preset.startHour, preset.endHour),
                     color = AppColors.AccentGold,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = stringResource(R.string.sched_blocks_categories, preset.categories.size),
+                    text = pluralStringResource(
+                        R.plurals.sched_blocks_categories_plural,
+                        preset.categories.size,
+                        preset.categories.size
+                    ),
                     color = AppColors.TextGray,
                     fontSize = 11.sp
                 )
@@ -288,7 +293,7 @@ private fun RuleCard(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "${rule.startTimeStr()} - ${rule.endTimeStr()}",
+                        text = timeRangeText(rule.startHour, rule.endHour),
                         color = AppColors.AccentGold,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
@@ -382,4 +387,14 @@ private fun RuleCard(
             }
         }
     }
+}
+
+/** «من 07:00 إلى 23:00» — الكلمات بتمنع أي قلب bidi، والأرقام معزولة LTR */
+internal fun timeRangeText(startHour: Int, endHour: Int): String {
+    // أرقام لاتينية + عزل LTR لكل وقت، والكلمات «من/إلى» بتمنع أي قلب
+    val start = String.format(java.util.Locale.US, "%02d:00", startHour)
+    val end = String.format(java.util.Locale.US, "%02d:00", endHour)
+    val crossesMidnight = endHour <= startHour
+    val suffix = if (crossesMidnight) " (بعد منتصف الليل)" else ""
+    return "من \u2066$start\u2069 إلى \u2066$end\u2069$suffix"
 }

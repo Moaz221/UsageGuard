@@ -120,6 +120,19 @@ class ScreenshotTest {
     }
 
     @Test
+    fun exportShot() = capture("08-export") {
+        com.example.usageguard.ui.export.ExportScreen(
+            onBack = {},
+            viewModel = com.example.usageguard.ui.export.ExportViewModel(app)
+        )
+    }
+
+    @Test
+    fun schedulesShot() = capture("20-schedules") {
+        com.example.usageguard.ui.schedules.SchedulesScreen(onBack = {})
+    }
+
+    @Test
     fun navBar() = capture("19-navbar") { ShotNavBar(0) }
 
     @Test
