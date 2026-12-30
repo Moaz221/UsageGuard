@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.usageguard.ui.theme.AppColors
+
+/**
+ * كاش بسيط للأيقونات: الرسم بيتعمل مرة واحدة لكل تطبيق بدل كل مرة الصف يترسم
+ * (قوايم التطبيقات بتعيد الرسم كتير وقت السكرول).
+ */
+private val iconCache = android.util.LruCache<String, Bitmap>(96)
+
+private fun cachedIcon(packageName: String): Bitmap? = iconCache.get(packageName)
 
 // ⭐ دالة مساعدة لتحويل Drawable لـ Bitmap
 private fun Drawable.toBitmap(): Bitmap {
@@ -39,36 +48,51 @@ private fun Drawable.toBitmap(): Bitmap {
 fun AppIcon(
     packageName: String,
     modifier: Modifier = Modifier,
-    cornerRadius: Int = 12
+    cornerRadius: Int = 12,
+    circle: Boolean = false
 ) {
     val context = LocalContext.current
-    
-    // ⭐ نحمل الأيقونة مرة واحدة فقط (remember عشان الـ Performance)
+    val shape = if (circle) CircleShape else RoundedCornerShape(cornerRadius.dp)
+
+    // ⭐ نحمل الأيقونة مرة واحدة فقط (كاش + remember) — الأيقونة الحقيقية من النظام
     val iconPainter = remember(packageName) {
         try {
-            val drawable = context.packageManager.getApplicationIcon(packageName)
-            BitmapPainter(drawable.toBitmap().asImageBitmap())
+            val bitmap = cachedIcon(packageName) ?: run {
+                val pm = context.packageManager
+                val drawable = try {
+                    pm.getApplicationIcon(packageName)
+                } catch (e: Exception) {
+                    // التطبيق اتشال أو مش موجود: أيقونة النظام الافتراضية بدل بلوك فاضي
+                    context.getDrawable(android.R.drawable.sym_def_app_icon)
+                } ?: context.getDrawable(android.R.drawable.sym_def_app_icon)
+                drawable!!.toBitmap().also { iconCache.put(packageName, it) }
+            }
+            BitmapPainter(bitmap.asImageBitmap())
         } catch (e: Exception) {
-            null // لو التطبيق مش موجود أو حصل خطأ
+            null
         }
     }
 
     if (iconPainter != null) {
         Image(
             painter = iconPainter,
-            contentDescription = "أيقونة التطبيق",
-            modifier = modifier
-                .clip(RoundedCornerShape(cornerRadius.dp))
+            contentDescription = null,
+            modifier = modifier.clip(shape)
         )
     } else {
         // ⭐ Fallback لو مفيش أيقونة
         Box(
             modifier = modifier
-                .clip(RoundedCornerShape(cornerRadius.dp))
+                .clip(shape)
                 .background(AppColors.TrackGray),
             contentAlignment = Alignment.Center
         ) {
-            Text("APP", fontSize = 9.sp)
+            androidx.compose.material3.Icon(
+                painter = androidx.compose.ui.res.painterResource(android.R.drawable.sym_def_app_icon),
+                contentDescription = null,
+                tint = AppColors.TextGray,
+                modifier = Modifier.fillMaxSize(0.7f)
+            )
         }
     }
 }

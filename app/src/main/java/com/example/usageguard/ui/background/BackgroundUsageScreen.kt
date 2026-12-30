@@ -177,7 +177,7 @@ private fun BackgroundRow(item: BackgroundUsageItem) {
                 AppIcon(
                     packageName = item.packageName,
                     modifier = Modifier.size(28.dp),
-                    cornerRadius = 6
+                    circle = true
                 )
             }
             Spacer(Modifier.width(10.dp))

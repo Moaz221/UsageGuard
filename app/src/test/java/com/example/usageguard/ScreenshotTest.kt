@@ -107,7 +107,7 @@ class ScreenshotTest {
             onBack = {},
             previewState = com.example.usageguard.ui.background.BackgroundUsageState(
                 items = listOf(
-                    com.example.usageguard.data.repository.BackgroundUsageItem(1, "com.whatsapp", "WhatsApp", 412_000_000L, 900_000_000L),
+                    com.example.usageguard.data.repository.BackgroundUsageItem(1, "com.example.usageguard", "ENDURE FLOW", 412_000_000L, 900_000_000L),
                     com.example.usageguard.data.repository.BackgroundUsageItem(2, "com.instagram.android", "Instagram", 268_000_000L, 1_400_000_000L),
                     com.example.usageguard.data.repository.BackgroundUsageItem(3, "com.google.android.youtube", "YouTube", 121_000_000L, 2_100_000_000L)
                 ),
