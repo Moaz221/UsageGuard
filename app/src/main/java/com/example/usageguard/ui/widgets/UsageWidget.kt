@@ -38,7 +38,7 @@ class UsageWidget : GlanceAppWidget() {
         val settings = SettingsDataStore(context)
 
         // ⭐ نفس حساب التطبيق: بيانات الموبايل من بداية دورة الفاتورة
-        val period = try { settings.limitPeriod.first() } catch (e: Exception) { "DAILY" }
+        val period = try { settings.limitPeriod.first() } catch (e: Exception) { "MONTHLY" }
         val startDay = try { settings.billingCycleStartDay.first() } catch (e: Exception) { 1 }
         val cycleStart = BillingCycle.startMillis(period, startDay)
 
@@ -262,7 +262,7 @@ class UsageWidget : GlanceAppWidget() {
                 // Right: Percentage
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = "${(progress * 100).toInt()}%",
+                        text = String.format(java.util.Locale.US, "%d%%", (progress * 100).toInt()),
                         style = TextStyle(
                             color = statusColor,
                             fontSize = 28.sp,
@@ -303,7 +303,7 @@ class UsageWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "🚫 " + ctx.getString(R.string.widget_block_top),
+                    text = ctx.getString(R.string.widget_block_top),
                     style = TextStyle(
                         color = gold,
                         fontSize = 11.sp,

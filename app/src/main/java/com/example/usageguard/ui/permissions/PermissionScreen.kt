@@ -53,6 +53,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgColors
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -64,16 +66,16 @@ import com.example.usageguard.utils.PermissionUtils
 private val BgGradient1 = Color(0xFF0F1729)
 private val BgGradient2 = Color(0xFF0A0E1A)
 private val CardDark    = Color(0xFF161B2E)
-private val CardLight   = Color(0xFF1F2541)
-private val Blue        = Color(0xFF3B82F6)
-private val BlueLight   = Color(0xFF60A5FA)
-private val Purple      = Color(0xFF8B5CF6)
+private val CardLight   = UgColors.Track
+private val Blue        = UgColors.Gold
+private val BlueLight   = UgColors.Gold
+private val Purple      = UgColors.Gold
 private val Green       = Color(0xFF10B981)
-private val GreenLight  = Color(0xFF34D399)
+private val GreenLight  = UgColors.Green
 private val Orange      = Color(0xFFF59E0B)
 private val Red         = Color(0xFFEF4444)
 private val White       = Color.White
-private val Gray        = Color(0xFF94A3B8)
+private val Gray        = UgColors.TextDim
 
 enum class PermissionKind { USAGE_ACCESS, VPN, NOTIFICATIONS, BATTERY_OPTIMIZATION }
 
@@ -242,7 +244,7 @@ fun PermissionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(50.dp))
 
@@ -338,7 +340,7 @@ private fun HeaderCard(
             .fillMaxWidth()
             .shadow(
                 elevation = 20.dp,
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(UgRadius.card),
                 spotColor = Blue.copy(alpha = 0.3f)
             )
             .clip(RoundedCornerShape(28.dp))
@@ -356,7 +358,7 @@ private fun HeaderCard(
                 brush = Brush.linearGradient(
                     colors = listOf(Blue.copy(alpha = 0.4f), Purple.copy(alpha = 0.2f))
                 ),
-                shape = RoundedCornerShape(28.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             )
             .padding(24.dp)
     ) {
@@ -372,7 +374,7 @@ private fun HeaderCard(
                         .background(Brush.linearGradient(colors = listOf(Blue, Purple))),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "🔐", fontSize = 28.sp)
+                    Text(text = "!", fontSize = 28.sp)
                 }
 
                 Spacer(modifier = Modifier.width(14.dp))
@@ -487,7 +489,7 @@ private fun EnhancedPermissionCard(
             .fillMaxWidth()
             .shadow(
                 elevation = 8.dp,
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(UgRadius.card),
                 spotColor = accent.copy(alpha = 0.2f)
             )
             .clip(RoundedCornerShape(22.dp))
@@ -495,7 +497,7 @@ private fun EnhancedPermissionCard(
             .border(
                 width = 1.dp,
                 color = accent.copy(alpha = if (permission.isGranted) 0.4f else 0.15f),
-                shape = RoundedCornerShape(22.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             )
     ) {
         Box(
@@ -527,7 +529,7 @@ private fun EnhancedPermissionCard(
                         .border(
                             width = 1.dp,
                             color = accent.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = RoundedCornerShape(UgRadius.card)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -626,7 +628,7 @@ private fun GrantedIndicator() {
                     colors = listOf(Green.copy(alpha = 0.2f), GreenLight.copy(alpha = 0.1f))
                 )
             )
-            .border(width = 1.dp, color = Green.copy(alpha = 0.3f), shape = RoundedCornerShape(14.dp))
+            .border(width = 1.dp, color = Green.copy(alpha = 0.3f), shape = RoundedCornerShape(UgRadius.card))
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -664,7 +666,7 @@ private fun GrantButton(accent: Color, onClick: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(UgRadius.card),
             contentPadding = PaddingValues(vertical = 12.dp)
         ) {
             Text(
@@ -687,7 +689,7 @@ private fun ContinueButton(enabled: Boolean, onClick: () -> Unit) {
             .height(58.dp)
             .shadow(
                 elevation = if (enabled) 12.dp else 0.dp,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(UgRadius.card),
                 spotColor = Blue.copy(alpha = 0.5f)
             )
             .clip(RoundedCornerShape(18.dp))
@@ -705,7 +707,7 @@ private fun ContinueButton(enabled: Boolean, onClick: () -> Unit) {
             ),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
             enabled = enabled,
-            shape = RoundedCornerShape(18.dp)
+            shape = RoundedCornerShape(UgRadius.card)
         ) {
             Text(
                 text = stringResource(R.string.perm_continue),

@@ -81,7 +81,7 @@ class SettingsDataStore(private val context: Context) {
     // ⭐ Billing Cycle
     val limitPeriod: Flow<String>
         get() = context.settingsDataStore.data.map { prefs ->
-            prefs[LIMIT_PERIOD_KEY] ?: "DAILY"
+            prefs[LIMIT_PERIOD_KEY] ?: "MONTHLY"
         }
 
     val billingCycleStartDay: Flow<Int>

@@ -55,7 +55,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.R
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import com.example.usageguard.data.repository.DailyUsageData
 import com.example.usageguard.data.repository.MonthlyUsageData
@@ -87,7 +90,7 @@ fun StatisticsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
         ) {
             // ─── Header ───
             StatisticsHeader(onBack = onBack)
@@ -153,6 +156,12 @@ fun StatisticsScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+
+        // ⭐ تلميحات شاشة الإحصائيات: أول مرة بس
+        com.example.usageguard.ui.tour.ScreenTour(
+            screen = com.example.usageguard.ui.tour.TourScreen.STATISTICS,
+            steps = com.example.usageguard.ui.tour.Tours.statistics
+        )
     }
 }
 
@@ -183,14 +192,14 @@ private fun StatisticsHeader(onBack: () -> Unit) {
         Spacer(modifier = Modifier.width(14.dp))
         Column {
             Text(
-                text = "Data Analytics",
+                text = stringResource(R.string.stats_title),
                 color = AppColors.TextWhite,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.5).sp
             )
             Text(
-                text = "Track your usage over time",
+                text = stringResource(R.string.stats_subtitle),
                 color = AppColors.TextGray,
                 fontSize = 12.sp
             )
@@ -210,7 +219,7 @@ private fun MonthSelector(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier
@@ -268,7 +277,7 @@ private fun TotalUsageCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(22.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier
@@ -350,7 +359,7 @@ private fun TotalUsageCard(
             // ─── التفاصيل ───
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Total This Month",
+                    text = stringResource(R.string.stats_total_month),
                     color = AppColors.TextWhite,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -457,7 +466,7 @@ private fun UsageTrendCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(22.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -466,14 +475,14 @@ private fun UsageTrendCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "📈 Usage Trend",
+                    text = stringResource(R.string.stats_usage_trend),
                     color = AppColors.TextWhite,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
                 if (dailyData.isNotEmpty()) {
                     Text(
-                        text = "Avg: ${formatBytes(dailyData.map { it.totalBytes }.average().toLong())}",
+                        text = stringResource(R.string.stats_avg, formatBytes(dailyData.map { it.totalBytes }.average().toLong())),
                         color = AppColors.AccentGold,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -491,7 +500,7 @@ private fun UsageTrendCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No data available",
+                        text = stringResource(R.string.stats_no_data),
                         color = AppColors.TextGray,
                         fontSize = 14.sp
                     )
@@ -649,7 +658,7 @@ private fun UsageTrendCard(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "Days",
+                        text = stringResource(R.string.stats_days),
                         color = AppColors.TextGray,
                         fontSize = 11.sp
                     )
@@ -674,7 +683,7 @@ private fun TopUsageDaysCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(22.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -686,7 +695,7 @@ private fun TopUsageDaysCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Top Usage Days",
+                    text = stringResource(R.string.stats_top_days),
                     color = AppColors.TextWhite,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -697,7 +706,7 @@ private fun TopUsageDaysCard(
 
             if (topDays.isEmpty()) {
                 Text(
-                    text = "No data yet",
+                    text = stringResource(R.string.stats_no_data_yet),
                     color = AppColors.TextGray,
                     fontSize = 13.sp
                 )
@@ -786,11 +795,11 @@ private fun MonthlyComparisonCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(22.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Text(
-                text = "Monthly Comparison",
+                text = stringResource(R.string.stats_monthly_comparison),
                 color = AppColors.TextWhite,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
@@ -800,7 +809,7 @@ private fun MonthlyComparisonCard(
 
             if (months.isEmpty()) {
                 Text(
-                    text = "Loading...",
+                    text = stringResource(R.string.loading_data),
                     color = AppColors.TextGray,
                     fontSize = 13.sp
                 )
@@ -887,7 +896,7 @@ private fun MonthlyComparisonCard(
                                 AppColors.Orange.copy(alpha = 0.08f)
                             else
                                 AppColors.Green.copy(alpha = 0.08f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(UgRadius.inner)
                         )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -905,9 +914,9 @@ private fun MonthlyComparisonCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isIncrease)
-                            "📈 +${"%.1f".format(changePercentage)}% from last month"
+                            stringResource(R.string.stats_change_up, String.format(java.util.Locale.US, "%.1f", changePercentage))
                         else
-                            "📉 -${"%.1f".format(changePercentage)}% from last month",
+                            stringResource(R.string.stats_change_down, String.format(java.util.Locale.US, "%.1f", changePercentage)),
                         color = if (isIncrease) AppColors.Orange else AppColors.Green,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium

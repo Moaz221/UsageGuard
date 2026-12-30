@@ -17,6 +17,7 @@ import com.example.usageguard.ui.apps.AppItem
 import com.example.usageguard.ui.settings.BlockMode
 import com.example.usageguard.ui.settings.LimitPeriod
 import com.example.usageguard.utils.BillingCycle
+import com.example.usageguard.utils.UsageAnalytics
 import com.example.usageguard.utils.LimitEvaluator
 import com.example.usageguard.utils.NetworkMonitor
 import com.example.usageguard.utils.NotificationHelper
@@ -42,11 +43,18 @@ class DashboardViewModel(
     private val settingsDataStore = SettingsDataStore(context)
     private val blockListDataStore = BlockListDataStore(context)
     private val networkPolicyStore = NetworkPolicyDataStore(context)
+    private val appLimitsDataStore = com.example.usageguard.data.AppLimitsDataStore(context)
     private val networkMonitor = NetworkMonitor(context)
 
     companion object {
         /** أقل استهلاك يستاهل تنبيه في "التنبيهات الأخيرة" */
         private const val MIN_ALERT_BYTES = 10L * 1024 * 1024
+
+        /** ميلي ثانية في اليوم — لقراءة آخر 7 أيام */
+        private const val DAY_MS = 24L * 60 * 60 * 1000
+
+        /** بايت في الجيجا */
+        private const val GB = 1024.0 * 1024.0 * 1024.0
     }
     private val notificationHelper = NotificationHelper(context)
 
@@ -62,11 +70,22 @@ class DashboardViewModel(
     private val _vpnNeedsPermission = MutableStateFlow(false)
     val vpnNeedsPermission: StateFlow<Boolean> = _vpnNeedsPermission.asStateFlow()
 
+    private val _shieldNotice = MutableStateFlow<Boolean?>(null)
+    /** تأكيد تشغيل/إيقاف الدرع: true = اتشغّل، false = اتوقف. بيتفضى بعد ما يتعرض */
+    val shieldNotice: StateFlow<Boolean?> = _shieldNotice.asStateFlow()
+
+    private val _blockMessage = MutableStateFlow<String?>(null)
+    /** رسالة الحجب (Toast) — بتتفضى بعد ما تتقرأ */
+    val blockMessage: StateFlow<String?> = _blockMessage.asStateFlow()
+
     private val _isOnMobileData = MutableStateFlow(false)
     val isOnMobileData: StateFlow<Boolean> = _isOnMobileData.asStateFlow()
 
     private var hasShownMobileDataWarning = false
     private var hasShownLimitWarning = false
+
+    /** آخر دورة شفناها — عشان نرجّع أعلام التنبيه عند بداية دورة جديدة */
+    private var lastCycleStart: Long = 0L
 
     init {
         // ⭐ قراءة كل الإعدادات بطريقة Type-Safe
@@ -236,13 +255,41 @@ class DashboardViewModel(
                 val cycleStart = BillingCycle.startMillis(period, startDay)
                 val now = System.currentTimeMillis()
 
+                // ⭐ دورة جديدة = تنبيهات جديدة
+                if (lastCycleStart != cycleStart) {
+                    lastCycleStart = cycleStart
+                    hasShownLimitWarning = false
+                    hasShownMobileDataWarning = false
+                }
+
+                val limits = appLimitsDataStore.allLimitsWithState.first()
+
                 // قراءة الإحصائيات على IO (مش على الـmain thread)
                 val snapshot = withContext(Dispatchers.IO) {
                     val cycleApps = repository.getAppsDataUsage(cycleStart, includeWifi = false).first()
                     val todayApps = repository.getAppsDataUsage().first()
                     val mobileBytes = repository.getMobileUsageBytes(cycleStart, now)
                     val wifiBytes = repository.getWifiUsageBytes(cycleStart, now)
-                    Quad(cycleApps, todayApps, mobileBytes, wifiBytes)
+
+                    // ⭐ آخر 7 أيام: مين بياكل الباقة + الرسم البياني (أرقام حقيقية)
+                    val weekStart = now - 7L * DAY_MS
+                    val weekApps = repository.getAppsDataUsage(weekStart, includeWifi = true).first()
+                    val weekMobile = repository.getPerAppUsage(weekStart, now, includeWifi = false)
+                    val daily = (6 downTo 0).map { back ->
+                        val dayStart = startOfDayMillis(now - back * DAY_MS)
+                        repository.getTotalUsageBytes(dayStart, dayStart + DAY_MS)
+                    }
+
+                    Snapshot(
+                        cycleApps = cycleApps,
+                        todayApps = todayApps,
+                        mobileBytes = mobileBytes,
+                        wifiBytes = wifiBytes,
+                        weekApps = weekApps,
+                        weekMobileBytes = weekMobile,
+                        dailyBytes = daily,
+                        limits = limits
+                    )
                 }
 
                 val cycleApps = snapshot.cycleApps
@@ -275,6 +322,49 @@ class DashboardViewModel(
                         )
                     }
 
+                // ⭐ التحليل: كله محسوب من البيانات الحقيقية
+                val limitBytes = (_state.value.limitGB * GB).toLong()
+                val elapsedDays = BillingCycle.elapsedDays(cycleStart, now)
+                val daysLeft = _state.value.daysRemaining
+                val cycleDays = (elapsedDays + daysLeft).coerceAtLeast(1)
+
+                val avgDaily = UsageAnalytics.averageOf(snapshot.dailyBytes)
+                val sustainable = UsageAnalytics.sustainableDailyBytes(limitBytes, cycleDays)
+                val delta = UsageAnalytics.deltaPercent(avgDaily, sustainable)
+                val remainingBytes = (limitBytes - totalBytes).coerceAtLeast(0L)
+                val toEmpty = UsageAnalytics.daysToEmpty(remainingBytes, avgDaily)
+                val early = UsageAnalytics.daysEarly(daysLeft, toEmpty)
+
+                val topApps = snapshot.weekApps
+                    .filter { it.usageBytes > 0L }
+                    .sortedByDescending { it.usageBytes }
+                    .take(3)
+                    .map {
+                        TopAppUsage(
+                            name = it.name,
+                            packageName = it.packageName,
+                            bytes = it.usageBytes,
+                            mobileBytes = snapshot.weekMobileBytes[it.packageName] ?: 0L
+                        )
+                    }
+
+                val limitRows = snapshot.limits.entries
+                    .filter { it.value.limitGB > 0.0 }
+                    .sortedByDescending { it.value.limitGB }
+                    .take(4)
+                    .map { (pkg, st) ->
+                        val todayApp = snapshot.todayApps.firstOrNull { it.packageName == pkg }
+                        val name = todayApp?.name
+                            ?: snapshot.weekApps.firstOrNull { it.packageName == pkg }?.name
+                            ?: pkg.substringAfterLast('.')
+                        AppLimitRow(
+                            name = name,
+                            packageName = pkg,
+                            limitGB = st.limitGB,
+                            usedTodayBytes = todayApp?.usageBytes ?: 0L
+                        )
+                    }
+
                 _state.update { currentState ->
                     currentState.copy(
                         totalUsedGB = bytesToGB(totalBytes),
@@ -283,7 +373,15 @@ class DashboardViewModel(
                         otherUseGB = bytesToGB(otherBytes),
                         mobileUseGB = bytesToGB(snapshot.mobileBytes),
                         wifiUseGB = bytesToGB(snapshot.wifiBytes),
-                        recentAlerts = alerts
+                        recentAlerts = alerts,
+                        topApps = topApps,
+                        dailyBytes = snapshot.dailyBytes,
+                        avgDailyBytes = avgDaily,
+                        deltaPercent = delta,
+                        daysToEmpty = toEmpty,
+                        daysEarly = early,
+                        elapsedDays = elapsedDays,
+                        limitRows = limitRows
                     )
                 }
 
@@ -296,12 +394,25 @@ class DashboardViewModel(
         }
     }
 
-    private data class Quad(
+    private data class Snapshot(
         val cycleApps: List<AppItem>,
         val todayApps: List<AppItem>,
         val mobileBytes: Long,
-        val wifiBytes: Long
+        val wifiBytes: Long,
+        val weekApps: List<AppItem>,
+        val weekMobileBytes: Map<String, Long>,
+        val dailyBytes: List<Long>,
+        val limits: Map<String, com.example.usageguard.data.AppLimitsDataStore.AppLimitState>
     )
+
+    private fun startOfDayMillis(millis: Long): Long =
+        (Calendar.getInstance().apply {
+            timeInMillis = millis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }).timeInMillis
 
     private fun checkAndSendLimitWarning(
         usedGB: Double,
@@ -350,6 +461,22 @@ class DashboardViewModel(
         )
     }
 
+    /** "احجب أعلى تطبيق" من الداشبورد */
+    fun blockTopAppNow() {
+        viewModelScope.launch {
+            val blocked = try {
+                com.example.usageguard.utils.QuickBlock.blockTopApp(context)
+            } catch (e: Exception) {
+                null
+            }
+            _blockMessage.value = blocked?.let { context.getString(R.string.blocked_toast, it.name) }
+                ?: context.getString(R.string.blocked_none)
+            refreshDashboard()
+        }
+    }
+
+    fun consumeBlockMessage() { _blockMessage.value = null }
+
     fun toggleVpn() {
         val currentState = _state.value.isVpnEnabled
         if (!currentState) startVpnService() else stopVpnService()
@@ -389,7 +516,10 @@ class DashboardViewModel(
     private fun syncVpnState() {
         val running = context.getSharedPreferences("vpn_state", Context.MODE_PRIVATE)
             .getBoolean("is_running", false)
+        val wasRunning = _state.value.isVpnEnabled
         _state.update { it.copy(isVpnEnabled = running, isRunning = running) }
+        // ⭐ تأكيد واضح للمستخدم إن الدرع اتشغّل فعلاً أو اتوقف
+        if (running != wasRunning) _shieldNotice.value = running
     }
 
     private fun bytesToGB(bytes: Long): Double = bytes / (1024.0 * 1024.0 * 1024.0)

@@ -46,6 +46,11 @@ import java.io.FileInputStream
 import java.nio.ByteBuffer
 
 class SmartVpnService : VpnService() {
+    /** ⭐ الإشعارات بلغة التطبيق حتى لو الموبايل بلغة تانية */
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(com.example.usageguard.utils.AppLocale.wrap(base))
+    }
+
 
     private var vpnInterface: ParcelFileDescriptor? = null
     private var isRunning = false
@@ -307,7 +312,8 @@ class SmartVpnService : VpnService() {
             .build()
         
         try {
-            cm.registerNetworkCallback(request, networkCallback!!)
+            val cb = networkCallback ?: return
+            cm.registerNetworkCallback(request, cb)
         } catch (e: Exception) {
             Log.e(TAG, "❌ Failed to register network callback: ${e.message}")
         }

@@ -21,11 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.ui.components.AppIcon
 import com.example.usageguard.ui.theme.AppColors
+import com.example.usageguard.R
 
 @Composable
 fun ProtectedAppsScreen(
@@ -125,13 +128,13 @@ private fun ProtectedTopBar(
         
         Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
             Text(
-                text = "Protected Apps",
+                text = stringResource(R.string.protected_title),
                 color = AppColors.TextWhite,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Always have internet access",
+                text = stringResource(R.string.protected_subtitle),
                 color = AppColors.TextGray,
                 fontSize = 12.sp
             )
@@ -140,7 +143,7 @@ private fun ProtectedTopBar(
         if (protectedCount > 0) {
             TextButton(onClick = onClearAll) {
                 Text(
-                    text = "Clear",
+                    text = stringResource(R.string.btn_clear),
                     color = AppColors.Red,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
@@ -160,7 +163,7 @@ private fun InfoBanner() {
         colors = CardDefaults.cardColors(
             containerColor = AppColors.Green.copy(alpha = 0.10f)
         ),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -185,14 +188,14 @@ private fun InfoBanner() {
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "How it works",
+                    text = stringResource(R.string.protected_how),
                     color = AppColors.Green,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Protected apps will ALWAYS have internet, even when limit is reached or Smart Mode is on.",
+                    text = stringResource(R.string.protected_how_desc),
                     color = AppColors.TextWhite.copy(alpha = 0.8f),
                     fontSize = 12.sp,
                     lineHeight = 17.sp
@@ -212,7 +215,7 @@ private fun ProtectedStatsCard(count: Int) {
         colors = CardDefaults.cardColors(
             containerColor = AppColors.AccentGold.copy(alpha = 0.10f)
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -248,7 +251,7 @@ private fun ProtectedSearchBar(
             .fillMaxWidth()
             .height(50.dp),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier
@@ -271,7 +274,7 @@ private fun ProtectedSearchBar(
                 singleLine = true,
                 decorationBox = { innerTextField ->
                     if (query.isEmpty()) {
-                        Text("Search apps...", color = AppColors.TextGray, fontSize = 15.sp)
+                        Text(stringResource(R.string.search_placeholder), color = AppColors.TextGray, fontSize = 15.sp)
                     }
                     innerTextField()
                 }
@@ -280,7 +283,7 @@ private fun ProtectedSearchBar(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Default.Clear,
-                        contentDescription = "Clear",
+                        contentDescription = stringResource(R.string.btn_clear),
                         tint = AppColors.TextGray,
                         modifier = Modifier.size(18.dp)
                     )
@@ -306,7 +309,7 @@ private fun ProtectedAppRow(
             else 
                 AppColors.CardBackground
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier
@@ -355,14 +358,14 @@ private fun ProtectedAppRow(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Protected",
+                            text = stringResource(R.string.protected_state_on),
                             color = AppColors.Green,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
                         )
                     } else {
                         Text(
-                            text = "Tap to protect",
+                            text = stringResource(R.string.protected_state_off),
                             color = AppColors.TextGray,
                             fontSize = 11.sp
                         )

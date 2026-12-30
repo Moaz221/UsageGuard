@@ -26,10 +26,15 @@ class InsightsEngine(
         
         try {
             val limitGB = settingsStore.dataLimitGB.first()
-            val apps = repository.getAppsDataUsage().first()
-            
+            // ⭐ نفس أساس الباقة: بيانات الموبايل بس ونفس نافذة الدورة (مش موبايل + واي فاي)
+            val period = settingsStore.limitPeriod.first()
+            val startDay = settingsStore.billingCycleStartDay.first()
+            val cycleStart = BillingCycle.startMillis(period, startDay)
+            val now = System.currentTimeMillis()
+
+            val apps = repository.getAppsDataUsage(cycleStart, includeWifi = false).first()
             val totalBytes = apps.sumOf { it.usageBytes }
-            val usedGB = bytesToGB(totalBytes)
+            val usedGB = bytesToGB(repository.getMobileUsageBytes(cycleStart, now))
             val percentage = if (limitGB > 0) usedGB / limitGB else 0.0
             
             // ─── 1. Critical Usage (>= 95%) ───
@@ -41,9 +46,11 @@ class InsightsEngine(
                         title = context.getString(R.string.ins_critical_title),
                         message = context.getString(
                             R.string.ins_critical_msg,
-                            (percentage * 100).toInt(),
+                            // ⭐ مفيش نسبة مستحيلة: 100% كحد أقصى
+                            (percentage * 100).toInt().coerceIn(0, 100),
                             DataSizeFormatter.format(limitGB),
-                            DataSizeFormatter.format(limitGB - usedGB)
+                            // ⭐ المتبقي مينفعش يبقى سالب
+                            DataSizeFormatter.format((limitGB - usedGB).coerceAtLeast(0.0))
                         ),
                         actionLabel = context.getString(R.string.ins_critical_action),
                         actionRoute = "block_all"
@@ -52,7 +59,7 @@ class InsightsEngine(
             }
             
             // ─── 2. Limit Prediction (Smart Forecasting) ───
-            val prediction = predictLimitReach(usedGB, limitGB)
+            val prediction = predictLimitReach(usedGB, limitGB, cycleStart, now)
             if (prediction != null) {
                 insights.add(prediction)
             }
@@ -97,18 +104,22 @@ class InsightsEngine(
     /**
      * ⭐ التوقع الذكي - متى هتخلص الباقة
      */
-    private fun predictLimitReach(usedGB: Double, limitGB: Double): SmartInsight? {
+    private fun predictLimitReach(
+        usedGB: Double,
+        limitGB: Double,
+        cycleStart: Long,
+        nowMillis: Long
+    ): SmartInsight? {
         if (limitGB <= 0 || usedGB <= 0) return null
         
         val percentage = usedGB / limitGB
         if (percentage >= 1.0) return null
         if (percentage < 0.3) return null  // مفيش داعي للقلق
         
-        val now = Calendar.getInstance()
-        val hourOfDay = now.get(Calendar.HOUR_OF_DAY)
-        
-        // معدل الاستهلاك بالساعة
-        val ratePerHour = if (hourOfDay > 0) usedGB / hourOfDay else 0.0
+        // ⭐ المعدل على الوقت اللي عدّى من الدورة (مش من نص الليل بالضرورة)
+        val elapsedHours = ((nowMillis - cycleStart).coerceAtLeast(0L) / 3_600_000.0)
+        if (elapsedHours <= 0.0) return null
+        val ratePerHour = usedGB / elapsedHours
         if (ratePerHour <= 0) return null
         
         val remainingGB = limitGB - usedGB

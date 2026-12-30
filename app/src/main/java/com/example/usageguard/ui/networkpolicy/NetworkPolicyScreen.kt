@@ -22,12 +22,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.data.model.NetworkPolicy
 import com.example.usageguard.ui.components.AppIcon
 import com.example.usageguard.ui.theme.AppColors
+import com.example.usageguard.R
 
 @Composable
 fun NetworkPolicyScreen(
@@ -148,7 +151,7 @@ private fun SmartModeActiveBanner(onDisable: () -> Unit) {
         colors = CardDefaults.cardColors(
             containerColor = androidx.compose.ui.graphics.Color(0xFFFF9800).copy(alpha = 0.12f)
         ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(UgRadius.card),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
             androidx.compose.ui.graphics.Color(0xFFFF9800).copy(alpha = 0.4f)
@@ -175,13 +178,13 @@ private fun SmartModeActiveBanner(onDisable: () -> Unit) {
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Smart Mode is Active",
+                        text = stringResource(R.string.np_smart_active),
                         color = androidx.compose.ui.graphics.Color(0xFFFF9800),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Network policies are paused",
+                        text = stringResource(R.string.np_smart_paused),
                         color = AppColors.TextGray,
                         fontSize = 11.sp
                     )
@@ -191,7 +194,7 @@ private fun SmartModeActiveBanner(onDisable: () -> Unit) {
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Smart Mode blocks all apps except the one you're currently using. Your network rules below will resume once Smart Mode is disabled.",
+                text = stringResource(R.string.np_smart_desc),
                 color = AppColors.TextWhite.copy(alpha = 0.8f),
                 fontSize = 12.sp,
                 lineHeight = 17.sp
@@ -244,7 +247,7 @@ private fun StatsRow(stats: Map<NetworkPolicy, Int>) {
                 colors = CardDefaults.cardColors(
                     containerColor = policy.color.copy(alpha = 0.10f)
                 ),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -334,7 +337,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().height(48.dp),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(UgRadius.inner)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -355,7 +358,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
                 modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
                     if (query.isEmpty()) {
-                        Text("Search apps...", color = AppColors.TextGray, fontSize = 14.sp)
+                        Text(stringResource(R.string.search_placeholder), color = AppColors.TextGray, fontSize = 14.sp)
                     }
                     inner()
                 }
@@ -380,7 +383,7 @@ private fun AppPolicyRow(
                 app.policy.color.copy(alpha = 0.08f)
             else AppColors.CardBackground
         ),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier
@@ -551,7 +554,7 @@ private fun PolicyDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = AppColors.AccentGold)
+                Text(stringResource(R.string.btn_close), color = AppColors.AccentGold)
             }
         }
     )

@@ -1,5 +1,7 @@
 package com.example.usageguard.utils
 
+import com.example.usageguard.R
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -11,11 +13,13 @@ import com.example.usageguard.MainActivity
 import com.example.usageguard.data.model.InsightType
 import com.example.usageguard.data.model.SmartInsight
 
-class SmartNotificationHelper(private val context: Context) {
+class SmartNotificationHelper(rawContext: Context) {
+
+    /** ⭐ لغة التطبيق مش لغة الموبايل */
+    private val context: Context = AppLocale.wrap(rawContext)
 
     companion object {
         const val CHANNEL_ID_SMART = "smart_insights"
-        const val CHANNEL_NAME = "Smart Insights"
         const val BASE_NOTIFICATION_ID = 5000
     }
 
@@ -27,10 +31,10 @@ class SmartNotificationHelper(private val context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID_SMART,
-                CHANNEL_NAME,
+                context.getString(R.string.channel_smart_name),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "AI-powered usage insights and tips"
+                description = context.getString(R.string.channel_smart_desc)
             }
             
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -51,9 +55,9 @@ class SmartNotificationHelper(private val context: Context) {
 
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(context, CHANNEL_ID_SMART)
-                .setContentTitle(insight.title)
-                .setContentText(insight.message)
-                .setStyle(Notification.BigTextStyle().bigText(insight.message))
+                .setContentTitle(DigitFormat.latin(insight.title))
+                .setContentText(DigitFormat.latin(insight.message))
+                .setStyle(Notification.BigTextStyle().bigText(DigitFormat.latin(insight.message)))
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
@@ -73,9 +77,9 @@ class SmartNotificationHelper(private val context: Context) {
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(context)
-                .setContentTitle(insight.title)
-                .setContentText(insight.message)
-                .setStyle(Notification.BigTextStyle().bigText(insight.message))
+                .setContentTitle(DigitFormat.latin(insight.title))
+                .setContentText(DigitFormat.latin(insight.message))
+                .setStyle(Notification.BigTextStyle().bigText(DigitFormat.latin(insight.message)))
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)

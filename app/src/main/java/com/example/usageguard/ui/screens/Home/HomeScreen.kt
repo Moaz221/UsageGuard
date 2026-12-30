@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -139,7 +140,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00B4FF)),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(UgRadius.card)
                     ) {
                         Text(
                             text = if (pagerState.currentPage == pages.size - 1) stringResource(R.string.btn_get_started) else stringResource(R.string.btn_next),

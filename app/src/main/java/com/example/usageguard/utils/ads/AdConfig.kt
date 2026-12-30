@@ -45,6 +45,7 @@ object AdConfig {
      * هل الإعلانات مفعّلة؟ (ممكن تربطها بإعدادات Premium لاحقاً)
      */
     fun isAdsEnabled(): Boolean {
-        return true  // غيّرها لو هتعمل Premium version
+        // ⭐ مفيش إعلانات في نسخ الـdebug (كانت بتظهر إعلانات Google التجريبية فوق المحتوى)
+        return !BuildConfig.DEBUG
     }
 }

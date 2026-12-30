@@ -13,7 +13,10 @@ import com.example.usageguard.MainActivity
 import com.example.usageguard.R
 import com.example.usageguard.ui.apps.AppItem
 
-class NotificationHelper(private val context: Context) {
+class NotificationHelper(rawContext: Context) {
+
+    /** ⭐ بنبني الإشعارات بلغة التطبيق مش لغة الموبايل */
+    private val context: Context = AppLocale.wrap(rawContext)
 
     companion object {
         const val CHANNEL_GENERAL = "general_alerts"
@@ -43,7 +46,9 @@ class NotificationHelper(private val context: Context) {
         createNotificationChannels()
     }
 
-    private fun str(resId: Int, vararg args: Any): String = context.getString(resId, *args)
+    // ⭐ أرقام لاتينية جوه النص العربي
+    private fun str(resId: Int, vararg args: Any): String =
+        DigitFormat.latin(context.getString(resId, *args))
 
     // ═══════════════════════════════════════════
     // Channels
@@ -51,6 +56,20 @@ class NotificationHelper(private val context: Context) {
     private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = context.getSystemService(NotificationManager::class.java)
+
+            // ⭐ أندرويد مابيغيّرش اسم قناة اتعملت — لو لغة التطبيق اتغيرت نعيد إنشاء القنوات
+            val prefs = context.getSharedPreferences("notif_channels", Context.MODE_PRIVATE)
+            val usedLanguage = prefs.getString("language", null)
+            val currentLanguage = AppLocale.current(context)
+            if (usedLanguage != null && usedLanguage != currentLanguage) {
+                runCatching {
+                    nm.notificationChannels.forEach { channel ->
+                        nm.deleteNotificationChannel(channel.id)
+                    }
+                    nm.cancelAll()
+                }
+            }
+            prefs.edit().putString("language", currentLanguage).apply()
 
             val channels = listOf(
                 NotificationChannel(
@@ -186,9 +205,9 @@ class NotificationHelper(private val context: Context) {
     // ═══════════════════════════════════════════
     private fun formatUsageShort(gb: Double): String {
         return if (gb >= 0.1) {
-            "${"%.1f".format(gb)} ${str(R.string.unit_gb)}"
+            "${String.format(java.util.Locale.US, "%.1f", gb)} ${str(R.string.unit_gb)}"
         } else {
-            "${"%.0f".format(gb * 1024)} ${str(R.string.unit_mb)}"
+            "${String.format(java.util.Locale.US, "%.0f", gb * 1024)} ${str(R.string.unit_mb)}"
         }
     }
 
@@ -196,10 +215,11 @@ class NotificationHelper(private val context: Context) {
     // ★★★ 1. Background Monitor ★★★
     // ═══════════════════════════════════════════
     fun getBgMonitorNotification(contentText: String): Notification {
+        val safeText = DigitFormat.latin(contentText)
         return NotificationCompat.Builder(context, CHANNEL_BACKGROUND)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(str(R.string.notif_bg_title))
-            .setContentText(contentText)
+            .setContentText(safeText)
             .setColor(COLOR_GOLD)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)

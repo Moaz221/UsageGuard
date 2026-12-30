@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -158,7 +159,7 @@ private fun BlockEventRow(event: BlockEvent, appLabel: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier

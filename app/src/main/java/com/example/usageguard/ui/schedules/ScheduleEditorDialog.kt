@@ -46,13 +46,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.usageguard.data.model.AppCategory
 import com.example.usageguard.data.model.ScheduleRule
 import com.example.usageguard.ui.theme.AppColors
+import com.example.usageguard.R
 
 @Composable
 fun ScheduleEditorDialog(
@@ -86,7 +89,7 @@ fun ScheduleEditorDialog(
                 .padding(20.dp)
                 .heightIn(max = 700.dp),
             colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(UgRadius.card)
         ) {
             Column(
                 modifier = Modifier
@@ -123,7 +126,7 @@ fun ScheduleEditorDialog(
                         colors = CardDefaults.cardColors(
                             containerColor = AppColors.Background
                         ),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(UgRadius.card)
                     ) {
                         BasicTextField(
                             value = name,
@@ -155,7 +158,7 @@ fun ScheduleEditorDialog(
 
                 // ─── Time ───
                 Text(
-                    text = "TIME RANGE",
+                    text = stringResource(R.string.sched_time_range),
                     color = AppColors.AccentGold,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -183,7 +186,7 @@ fun ScheduleEditorDialog(
 
                 // ─── Days ───
                 Text(
-                    text = "ACTIVE DAYS",
+                    text = stringResource(R.string.sched_active_days),
                     color = AppColors.AccentGold,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -227,7 +230,7 @@ fun ScheduleEditorDialog(
 
                 // ─── Categories ───
                 Text(
-                    text = "BLOCK CATEGORIES",
+                    text = stringResource(R.string.sched_block_categories),
                     color = AppColors.AccentGold,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -307,12 +310,12 @@ fun ScheduleEditorDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(UgRadius.inner),
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = AppColors.TextGray
                         )
                     ) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.btn_cancel))
                     }
                     Button(
                         onClick = {
@@ -332,14 +335,14 @@ fun ScheduleEditorDialog(
                             onSave(rule)
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(UgRadius.inner),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AppColors.AccentGold,
                             contentColor = AppColors.Background
                         )
                     ) {
                         Text(
-                            text = "Save",
+                            text = stringResource(R.string.btn_save),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -395,7 +398,7 @@ private fun TimeSelector(
     Card(
         modifier = modifier.clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = AppColors.Background),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -468,12 +471,12 @@ private fun TimePickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(state.hour, state.minute) }) {
-                Text("OK", color = AppColors.AccentGold, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.btn_ok), color = AppColors.AccentGold, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = AppColors.TextGray)
+                Text(stringResource(R.string.btn_cancel), color = AppColors.TextGray)
             }
         }
     )
@@ -530,7 +533,7 @@ private fun EmojiPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = AppColors.AccentGold)
+                Text(stringResource(R.string.btn_close), color = AppColors.AccentGold)
             }
         }
     )

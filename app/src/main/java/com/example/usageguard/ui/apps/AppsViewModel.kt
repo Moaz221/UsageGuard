@@ -119,10 +119,11 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 if (_hasPermission.value && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     loadRealDataInternal()
                 } else {
-                    loadDummyAppsInternal()
+                    // ⭐ مفيش داتا وهمية: من غير صلاحية بنعرض حالة فاضية
+                    showEmptyState()
                 }
             } catch (e: Exception) {
-                loadDummyAppsInternal()
+                showEmptyState()
             } finally {
                 _isLoading.value = false
             }
@@ -132,7 +133,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun loadRealDataInternal() {
         val blockedPackages = blockListDataStore.blockedPackages.first()
         val allLimits = appLimitsDataStore.allAppLimits.first()
-        val realApps = repository.getAppsDataUsage().first()
+        // ⭐ نفس أساس الباقة: بيانات الموبايل بس (هي اللي بتتحسب على الحد)
+        val realApps = repository
+            .getAppsDataUsage(startOfTodayMillis(), includeWifi = false)
+            .first()
 
         val mergedApps = realApps.map { app ->
             val limit = allLimits[app.packageName] ?: 0.0
@@ -150,68 +154,21 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         applyFilters()
     }
 
-    private suspend fun loadDummyAppsInternal() {
-        val blockedPackages = blockListDataStore.blockedPackages.first()
-        val allLimits = appLimitsDataStore.allAppLimits.first()
+    private fun startOfTodayMillis(): Long =
+        java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
 
-        val dummyApps = listOf(
-            AppItem(
-                name = "YouTube",
-                packageName = "com.google.android.youtube",
-                usageBytes = (0.9 * 1024 * 1024 * 1024).toLong(),
-                lastUsed = "10 mins ago",
-                isVideoApp = true,
-                isBlocked = blockedPackages.contains("com.google.android.youtube"),
-                hasCustomLimit = (allLimits["com.google.android.youtube"] ?: 0.0) > 0,
-                customLimitGB = allLimits["com.google.android.youtube"] ?: 0.0
-            ),
-            AppItem(
-                name = "TikTok",
-                packageName = "com.zhiliaoapp.musically",
-                usageBytes = (720 * 1024 * 1024).toLong(),
-                lastUsed = "2 hours ago",
-                isVideoApp = true,
-                isBlocked = blockedPackages.contains("com.zhiliaoapp.musically"),
-                hasCustomLimit = (allLimits["com.zhiliaoapp.musically"] ?: 0.0) > 0,
-                customLimitGB = allLimits["com.zhiliaoapp.musically"] ?: 0.0
-            ),
-            AppItem(
-                name = "Instagram",
-                packageName = "com.instagram.android",
-                usageBytes = (430 * 1024 * 1024).toLong(),
-                lastUsed = "30 mins ago",
-                isVideoApp = true,
-                isBlocked = blockedPackages.contains("com.instagram.android"),
-                hasCustomLimit = (allLimits["com.instagram.android"] ?: 0.0) > 0,
-                customLimitGB = allLimits["com.instagram.android"] ?: 0.0
-            ),
-            AppItem(
-                name = "Facebook",
-                packageName = "com.facebook.katana",
-                usageBytes = (260 * 1024 * 1024).toLong(),
-                lastUsed = "1 hour ago",
-                isVideoApp = false,
-                isBlocked = blockedPackages.contains("com.facebook.katana"),
-                hasCustomLimit = (allLimits["com.facebook.katana"] ?: 0.0) > 0,
-                customLimitGB = allLimits["com.facebook.katana"] ?: 0.0
-            ),
-            AppItem(
-                name = "Chrome",
-                packageName = "com.android.chrome",
-                usageBytes = (180 * 1024 * 1024).toLong(),
-                lastUsed = "Just now",
-                isVideoApp = false,
-                isBlocked = blockedPackages.contains("com.android.chrome"),
-                hasCustomLimit = (allLimits["com.android.chrome"] ?: 0.0) > 0,
-                customLimitGB = allLimits["com.android.chrome"] ?: 0.0
-            )
-        ).sortedByDescending { it.usageBytes }
-
-        _allApps.value = dummyApps
-
+    private fun showEmptyState() {
+        _allApps.value = emptyList()
         updateCounters()
         applyFilters()
     }
+
+
 
     fun onSearch(query: String) {
         _searchQuery.value = query

@@ -23,11 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.data.model.SmartInsight
 import com.example.usageguard.ui.theme.AppColors
+import com.example.usageguard.R
 
 @Composable
 fun InsightsScreen(
@@ -153,7 +156,7 @@ private fun InsightCard(
             else
                 AppColors.CardBackground
         ),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -254,7 +257,7 @@ private fun InsightCard(
                 Button(
                     onClick = onAction,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(UgRadius.inner),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = insight.type.color,
                         contentColor = Color.Black
@@ -290,18 +293,18 @@ private fun EmptyInsights() {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "🤖", fontSize = 36.sp)
+            Text(text = "!", fontSize = 36.sp)
         }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "All caught up!",
+            text = stringResource(R.string.insights_all_done),
             color = AppColors.TextWhite,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "No new insights right now. We'll notify you when something needs your attention.",
+            text = stringResource(R.string.insights_all_done_desc),
             color = AppColors.TextGray,
             fontSize = 13.sp,
             lineHeight = 18.sp,

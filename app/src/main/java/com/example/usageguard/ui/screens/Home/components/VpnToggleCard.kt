@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgColors
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 
 enum class VpnMode {
@@ -69,7 +71,7 @@ fun VpnToggleCard(
             "Network Control Active",
             "$networkControlActiveCount apps with rules",
             Icons.Default.Wifi,
-            Color(0xFF3B82F6)
+            UgColors.Gold
         )
         VpnMode.MANUAL_BLOCK -> Quad(
             "Shield Active",
@@ -100,10 +102,10 @@ fun VpnToggleCard(
             .border(
                 width = 1.dp,
                 color = color.copy(alpha = if (isVpnActive) 0.4f else 0.15f),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             ),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -147,7 +149,7 @@ fun VpnToggleCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = subtitle,
-                        color = Color(0xFF94A3B8),
+                        color = UgColors.TextDim,
                         fontSize = 12.sp
                     )
                 }

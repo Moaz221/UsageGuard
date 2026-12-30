@@ -1,5 +1,7 @@
 package com.example.usageguard.ui.achievements
 
+import com.example.usageguard.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.data.model.AchievementId
@@ -121,8 +124,9 @@ fun AchievementsScreen(
 
                 // ─── Weekly Challenge ───
                 item {
-                    if (state.currentChallenge != null) {
-                        ChallengeCard(challenge = state.currentChallenge!!)
+                    val challenge = state.currentChallenge
+                    if (challenge != null) {
+                        ChallengeCard(challenge = challenge)
                     } else {
                         StartChallengeCard(onClick = { showChallengeDialog = true })
                     }
@@ -191,7 +195,7 @@ private fun StatsHeaderCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        shape = RoundedCornerShape(22.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Box(
             modifier = Modifier
@@ -204,7 +208,7 @@ private fun StatsHeaderCard(
                             AppColors.AccentLight
                         )
                     ),
-                    shape = RoundedCornerShape(22.dp)
+                    shape = RoundedCornerShape(UgRadius.card)
                 )
                 .padding(20.dp)
         ) {
@@ -288,7 +292,7 @@ private fun ChallengeCard(challenge: WeeklyChallenge) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -297,7 +301,7 @@ private fun ChallengeCard(challenge: WeeklyChallenge) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "🏆", fontSize = 22.sp)
+                    Text(text = "1", fontSize = 22.sp)
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
@@ -403,7 +407,7 @@ private fun StartChallengeCard(onClick: () -> Unit) {
         colors = CardDefaults.cardColors(
             containerColor = AppColors.AccentGold.copy(alpha = 0.10f)
         ),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier.padding(18.dp),
@@ -418,7 +422,7 @@ private fun StartChallengeCard(onClick: () -> Unit) {
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "🎯", fontSize = 24.sp)
+                Text(text = "2", fontSize = 24.sp)
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -503,7 +507,7 @@ private fun AchievementCard(
             else
                 AppColors.CardBackground
         ),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(
             modifier = Modifier
@@ -670,7 +674,7 @@ private fun NewlyUnlockedDialog(
             Button(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(UgRadius.inner),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AppColors.AccentGold,
                     contentColor = AppColors.Background
@@ -754,7 +758,7 @@ private fun StartChallengeDialog(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Less than ${"%.0f".format(target)} GB this week",
+                            text = stringResource(R.string.ach_week_target, String.format(java.util.Locale.US, "%.0f", target)),
                             color = AppColors.TextWhite,
                             fontSize = 14.sp
                         )
@@ -771,12 +775,12 @@ private fun StartChallengeDialog(
                     contentColor = AppColors.Background
                 )
             ) {
-                Text("Start Challenge", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.ach_start_challenge), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = AppColors.TextGray)
+                Text(stringResource(R.string.btn_cancel), color = AppColors.TextGray)
             }
         }
     )

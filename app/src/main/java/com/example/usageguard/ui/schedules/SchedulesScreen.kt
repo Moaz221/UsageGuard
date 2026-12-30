@@ -17,11 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.data.model.ScheduleRule
 import com.example.usageguard.ui.theme.AppColors
+import com.example.usageguard.R
 
 @Composable
 fun SchedulesScreen(
@@ -144,7 +147,7 @@ private fun PresetCard(preset: SchedulePreset, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -177,7 +180,7 @@ private fun PresetCard(preset: SchedulePreset, onClick: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Blocks ${preset.categories.size} categories",
+                    text = stringResource(R.string.sched_blocks_categories, preset.categories.size),
                     color = AppColors.TextGray,
                     fontSize = 11.sp
                 )
@@ -219,7 +222,7 @@ private fun RuleCard(
             else
                 AppColors.CardBackground
         ),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(
             modifier = Modifier
@@ -265,7 +268,7 @@ private fun RuleCard(
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "ACTIVE",
+                                    text = stringResource(R.string.sched_active),
                                     color = AppColors.Background,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -341,7 +344,7 @@ private fun RuleCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "🚫",
+                        text = "✕",
                         fontSize = 11.sp
                     )
                     Spacer(modifier = Modifier.width(4.dp))

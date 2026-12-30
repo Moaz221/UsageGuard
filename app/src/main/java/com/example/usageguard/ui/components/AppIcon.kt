@@ -68,7 +68,7 @@ fun AppIcon(
                 .background(AppColors.TrackGray),
             contentAlignment = Alignment.Center
         ) {
-            Text("📱", fontSize = 20.sp)
+            Text("APP", fontSize = 9.sp)
         }
     }
 }

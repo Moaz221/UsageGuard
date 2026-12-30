@@ -31,7 +31,9 @@ import com.example.usageguard.ui.screens.Home.HomeScreen
 import com.example.usageguard.ui.screens.splash.SplashScreen
 import com.example.usageguard.ui.theme.UsageGuardTheme
 import com.google.android.gms.ads.MobileAds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -74,13 +76,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // ⭐ AdMob
-        try {
-            MobileAds.initialize(this) { initStatus ->
-                Log.d("AdMob", "✅ AdMob initialized")
+        // ⭐ AdMob — على ثريد منفصل عشان ميعطلش فتح التطبيق
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                MobileAds.initialize(applicationContext) {
+                    Log.d("AdMob", "✅ AdMob initialized")
+                }
+            } catch (e: Exception) {
+                Log.e("AdMob", "❌ Failed: ${e.message}")
             }
-        } catch (e: Exception) {
-            Log.e("AdMob", "❌ Failed: ${e.message}")
         }
 
         // ⭐ Notifications permission (Android 13+)
@@ -108,40 +112,33 @@ class MainActivity : ComponentActivity() {
                 var loadedOnboarding by remember { mutableStateOf<Boolean?>(null) }
                 var loadedPermission by remember { mutableStateOf<Boolean?>(null) }
 
-                // ⏱️ Splash timer (1.5 ثانية كحد أقصى)
+                // ⏱️ Splash قصير — أول ما الإعدادات توصل بنفتح على طول
                 LaunchedEffect(Unit) {
-                    delay(1500)
+                    delay(250)
                     splashFinished = true
                 }
 
-                // 📥 تحميل القيم من الـ DataStore بأمان
+                // 📥 قراءة واحدة للإعدادات (first بدل collect) — أسرع بكتير
                 LaunchedEffect(Unit) {
                     try {
-                        prefManager.isOnboardingCompleted.collect {
-                            loadedOnboarding = it
-                            Log.d("MainActivity", "Onboarding loaded: $it")
-                        }
+                        loadedOnboarding = prefManager.isOnboardingCompleted.first()
+                        Log.d("MainActivity", "Onboarding loaded: $loadedOnboarding")
                     } catch (e: Exception) {
                         Log.e("MainActivity", "Error loading onboarding: ${e.message}")
                         loadedOnboarding = false
                     }
-                }
-
-                LaunchedEffect(Unit) {
                     try {
-                        prefManager.isPermissionCompleted.collect {
-                            loadedPermission = it
-                            Log.d("MainActivity", "Permission loaded: $it")
-                        }
+                        loadedPermission = prefManager.isPermissionCompleted.first()
+                        Log.d("MainActivity", "Permission loaded: $loadedPermission")
                     } catch (e: Exception) {
                         Log.e("MainActivity", "Error loading permission: ${e.message}")
                         loadedPermission = false
                     }
                 }
 
-                // 🚨 Safety net: لو DataStore اتعطل لأي سبب، بعد 3 ثواني روح للـ Onboarding
+                // 🚨 Safety net: لو DataStore اتعطل لأي سبب
                 LaunchedEffect(Unit) {
-                    delay(3000)
+                    delay(1500)
                     if (loadedOnboarding == null) {
                         Log.w("MainActivity", "⚠️ DataStore timeout - defaulting to false")
                         loadedOnboarding = false

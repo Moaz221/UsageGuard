@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -151,7 +152,7 @@ fun AppsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(AppColors.Background)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
 
@@ -301,7 +302,7 @@ fun AppsScreen(
                                 colors = CardDefaults.cardColors(
                                     containerColor = AppColors.CardBackground
                                 ),
-                                shape = RoundedCornerShape(18.dp)
+                                shape = RoundedCornerShape(UgRadius.card)
                             ) {
                                 Column {
                                     categoryApps.forEachIndexed { index, app ->
@@ -371,7 +372,7 @@ private fun StatsRow(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier
@@ -380,11 +381,11 @@ private fun StatsRow(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            StatItem(value = "$totalApps", label = "Total", color = AppColors.AccentGold)
+            StatItem(value = ltr("$totalApps"), label = stringResource(R.string.apps_stat_total), color = AppColors.AccentGold)
             StatDivider()
-            StatItem(value = "$blockedApps", label = "Blocked", color = AppColors.Red)
+            StatItem(value = ltr("$blockedApps"), label = stringResource(R.string.apps_stat_blocked), color = AppColors.Red)
             StatDivider()
-            StatItem(value = "$overLimitApps", label = "Over Limit", color = AppColors.Orange)
+            StatItem(value = ltr("$overLimitApps"), label = stringResource(R.string.apps_stat_over), color = AppColors.Orange)
         }
     }
 }
@@ -510,7 +511,7 @@ private fun GroupedAppRow(
                 .background(
                     color = if (app.isBlocked) AppColors.Red.copy(alpha = 0.12f)
                     else categoryColor.copy(alpha = 0.10f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(UgRadius.inner)
                 )
                 .padding(3.dp),
             contentAlignment = Alignment.Center
@@ -604,7 +605,7 @@ private fun GroupedAppRow(
             modifier = Modifier.padding(start = 4.dp)
         ) {
             Text(
-                text = if (app.isBlocked) "Blocked" else "Active",
+                text = stringResource(if (app.isBlocked) R.string.apps_state_blocked else R.string.apps_state_active),
                 color = if (app.isBlocked) AppColors.Red else AppColors.Green,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold
@@ -684,7 +685,7 @@ private fun SetLimitDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = AppColors.CardBackground,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(UgRadius.card),
         title = {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -737,7 +738,7 @@ private fun SetLimitDialog(
                     label = { Text(stringResource(R.string.dialog_input_label)) },
                     placeholder = { Text(stringResource(R.string.dialog_input_hint)) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(UgRadius.card),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = AppColors.AccentGold,
                         unfocusedBorderColor = AppColors.TrackGray,
@@ -821,7 +822,7 @@ private fun SetLimitDialog(
                     if (limit != null && limit > 0) onConfirm(limit) else showError = true
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = AppColors.AccentGold),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(UgRadius.inner)
             ) {
                 Text(
                     stringResource(R.string.btn_save_limit),
@@ -882,7 +883,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
             .fillMaxWidth()
             .height(50.dp),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier
@@ -925,7 +926,7 @@ private fun UsagePermissionCard(onOpenSettings: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
@@ -936,7 +937,7 @@ private fun UsagePermissionCard(onOpenSettings: () -> Unit) {
                     .size(64.dp)
                     .background(
                         color = AppColors.AccentGold.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(UgRadius.card)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -966,7 +967,7 @@ private fun UsagePermissionCard(onOpenSettings: () -> Unit) {
                 onClick = onOpenSettings,
                 colors = ButtonDefaults.buttonColors(containerColor = AppColors.AccentGold),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             ) {
                 Text(
                     text = stringResource(R.string.btn_open_settings),
@@ -995,7 +996,7 @@ private fun EmptyAppsMessage() {
                     .size(64.dp)
                     .background(
                         color = AppColors.AccentGold.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(UgRadius.card)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -1040,3 +1041,7 @@ private fun RefreshOnResume(onResume: () -> Unit) {
 }
 
 fun Double.format(decimals: Int): String = "%.${decimals}f".format(this)
+
+
+/** أرقام لاتينية باتجاه LTR جوه نص عربي */
+private fun ltr(value: String): String = "\u202A$value\u202C"

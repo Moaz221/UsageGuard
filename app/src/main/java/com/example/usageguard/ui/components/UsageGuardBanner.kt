@@ -4,10 +4,12 @@ import android.util.Log
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -31,13 +33,20 @@ fun UsageGuardBanner(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
 
     // لو الإعلانات معطلة، مفيش حاجة تظهر
     if (!AdConfig.isAdsEnabled()) return
 
-    val adView = remember {
+    // ⭐ حجم متجاوب: البانر بياخد عرض الشاشة الفعلي بدل 320×50 ثابت
+    val adSize = remember(screenWidthDp) {
+        AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, screenWidthDp)
+            ?: AdSize.BANNER
+    }
+
+    val adView = remember(adSize) {
         AdView(context).apply {
-            setAdSize(AdSize.BANNER)
+            setAdSize(adSize)
             adUnitId = AdConfig.getBannerUnitId(context)
             
             adListener = object : AdListener() {
@@ -71,7 +80,8 @@ fun UsageGuardBanner(
     AndroidView(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp),
+            .height(adSize.height.dp)
+            .padding(horizontal = 8.dp),
         factory = {
             adView.apply {
                 loadAd(AdRequest.Builder().build())

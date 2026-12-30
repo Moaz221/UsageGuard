@@ -38,6 +38,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class BackgroundMonitorService : Service() {
+    /** ⭐ الإشعارات بلغة التطبيق حتى لو الموبايل بلغة تانية */
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(com.example.usageguard.utils.AppLocale.wrap(base))
+    }
+
 
     companion object {
         const val TAG = "BgMonitorService"
@@ -70,6 +75,9 @@ class BackgroundMonitorService : Service() {
     private var isOnMobileData = false
     private var hasShownMobileDataWarning = false
     private var hasShownLimitWarning = false
+
+    /** آخر دورة شفناها — عشان التنبيهات ترجع تشتغل في الدورة الجديدة */
+    private var lastCycleStart: Long = 0L
     private var lastCheckPercent = 0.0
     private var lastShieldSuggestionAt = 0L
 
@@ -260,7 +268,8 @@ class BackgroundMonitorService : Service() {
             .build()
 
         try {
-            connectivityManager?.registerNetworkCallback(request, networkCallback!!)
+            val cb = networkCallback ?: return
+            connectivityManager?.registerNetworkCallback(request, cb)
             Log.d(TAG, "📡 Network callback registered")
         } catch (e: Exception) {
             Log.e(TAG, "❌ Failed to register network callback: ${e.message}")
@@ -300,7 +309,7 @@ class BackgroundMonitorService : Service() {
                 // ⭐ Update foreground بس لو الـ flag مفتوح
                 if (mobileDataWarningCurrentlyEnabled) {
                     notificationHelper.updateBgMonitorNotification(
-                        getString(R.string.notif_usage_gb_used, "%.2f".format(usedGB))
+                        getString(R.string.notif_usage_gb_used, String.format(java.util.Locale.US, "%.2f", usedGB))
                     )
                 }
             } catch (e: Exception) {
@@ -337,6 +346,14 @@ class BackgroundMonitorService : Service() {
 
             // ⭐ الموبايل بس، ومن بداية دورة الفاتورة (مش استهلاك اليوم مع الواي فاي)
             val cycleStart = BillingCycle.startMillis(period, cycleStartDay)
+
+            // ⭐ دورة جديدة = تنبيه جديد
+            if (lastCycleStart != cycleStart) {
+                lastCycleStart = cycleStart
+                hasShownLimitWarning = false
+                hasShownMobileDataWarning = false
+            }
+
             val appsUsage = usageRepository
                 .getAppsDataUsage(cycleStart, includeWifi = false)
                 .first()
@@ -345,11 +362,10 @@ class BackgroundMonitorService : Service() {
             val percent = usedGB / limitGB
             lastCheckPercent = percent
 
-            val statusText = if (isOnMobileData) "📶 " else "🏠 "
-
             notificationHelper.updateBgMonitorNotification(
-                "$statusText${"%.2f".format(usedGB)} / ${"%.1f".format(limitGB)} " +
-                    "${getString(R.string.unit_gb)} (${(percent * 100).toInt()}%)"
+                "${String.format(java.util.Locale.US, "%.2f", usedGB)} / " +
+                    "${String.format(java.util.Locale.US, "%.1f", limitGB)} " +
+                    "${getString(R.string.unit_gb)} (${(percent * 100).toInt().coerceIn(0, 100)}%)"
             )
 
             if (percent >= threshold && !hasShownLimitWarning) {
@@ -461,13 +477,13 @@ class BackgroundMonitorService : Service() {
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             android.app.Notification.Builder(this, "smart_insights")
                 .setContentTitle(getString(R.string.ach_notif_title))
-                .setContentText("${achievement.emoji} ${achievement.displayName}")
+                .setContentText(achievement.displayName)
                 .setStyle(
                     android.app.Notification.BigTextStyle()
                         .bigText(
                             getString(
                                 R.string.ach_notif_big,
-                                "${achievement.emoji} ${achievement.displayName}",
+                                achievement.displayName,
                                 achievement.description
                             )
                         )
@@ -479,7 +495,7 @@ class BackgroundMonitorService : Service() {
             @Suppress("DEPRECATION")
             android.app.Notification.Builder(this)
                 .setContentTitle(getString(R.string.ach_notif_title))
-                .setContentText("${achievement.emoji} ${achievement.displayName}")
+                .setContentText(achievement.displayName)
                 .setSmallIcon(android.R.drawable.btn_star_big_on)
                 .setAutoCancel(true)
                 .build()

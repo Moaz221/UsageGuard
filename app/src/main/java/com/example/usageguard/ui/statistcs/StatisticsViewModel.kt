@@ -23,9 +23,8 @@ class StatisticsViewModel(
     val state: StateFlow<StatisticsState> = _state.asStateFlow()
 
     private val monthNames = arrayOf(
-        "January", "February", "March", "April",
-        "May", "June", "July", "August",
-        "September", "October", "November", "December"
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
     )
 
     init {
@@ -173,11 +172,13 @@ class StatisticsViewModel(
     fun formatBytes(bytes: Long): String {
         val gb = bytes / (1024.0 * 1024.0 * 1024.0)
         val mb = bytes / (1024.0 * 1024.0)
-        return if (gb >= 1.0) "%.1f GB".format(gb) else "%.0f MB".format(mb)
+        val text = if (gb >= 1.0) String.format(Locale.US, "%.1f GB", gb)
+        else String.format(Locale.US, "%.0f MB", mb)
+        return "\u202A$text\u202C"
     }
 
     fun formatDate(timestamp: Long): String {
-        val sdf = SimpleDateFormat("MMM dd", Locale.getDefault())
+        val sdf = SimpleDateFormat("d MMM", Locale.forLanguageTag("ar-EG-u-nu-latn"))
         return sdf.format(timestamp)
     }
 

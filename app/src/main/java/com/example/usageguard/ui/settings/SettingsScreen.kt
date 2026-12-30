@@ -97,6 +97,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgColors
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.R
@@ -133,6 +135,7 @@ sealed class SettingsScreen(val titleRes: Int) {
     object History : SettingsScreen(R.string.history_title)
     object Permissions : SettingsScreen(R.string.settings_review_permissions)
     object RerunIntro : SettingsScreen(R.string.settings_rerun_onboarding)
+    object ResetTour : SettingsScreen(R.string.settings_tour_reset)
     object Language : SettingsScreen(R.string.lang_title)
 }
 
@@ -187,6 +190,7 @@ fun SettingsScreen(
             SettingsScreen.History -> BlockHistoryScreen(onBack = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Permissions -> PermissionScreen(onAllGranted = { currentScreen = SettingsScreen.Main })
             SettingsScreen.RerunIntro -> RerunIntroEffect(onDone = { currentScreen = SettingsScreen.Main })
+            SettingsScreen.ResetTour -> ResetTourEffect(onDone = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Language -> LanguageScreen(onBack = { currentScreen = SettingsScreen.Main })
             else -> {}
         }
@@ -213,10 +217,18 @@ private fun SettingsMainScreen(
         BlockMode.ALL_LIMITED -> stringResource(R.string.mode_all_limited)
     }
 
-    val allItems = remember(state, periodName, blockName) {
+    val cycleSummary = stringResource(R.string.settings_cycle_summary, periodName, state.billingCycleStartDay)
+    val graceSummary = if (state.gracePeriodEnabled) {
+        stringResource(R.string.settings_seconds, state.gracePeriodSeconds)
+    } else {
+        stringResource(R.string.settings_off)
+    }
+    val perfSummary = stringResource(R.string.settings_perf_summary, state.activeMonitorIntervalSeconds)
+
+    val allItems = remember(state, periodName, blockName, cycleSummary, graceSummary, perfSummary) {
         listOf(
-            SettingsListItem(titleRes = R.string.setting_data_limit, subtitleString = "${state.dataLimitGB} GB · $periodName", icon = Icons.Default.DataUsage, screen = SettingsScreen.DataLimit),
-            SettingsListItem(titleRes = R.string.setting_billing_cycle, subtitleString = "$periodName · Day ${state.billingCycleStartDay}", icon = Icons.Default.CalendarToday, screen = SettingsScreen.BillingCycle),
+            SettingsListItem(titleRes = R.string.setting_data_limit, subtitleString = String.format(java.util.Locale.US, "%.1f GB", state.dataLimitGB), icon = Icons.Default.DataUsage, screen = SettingsScreen.DataLimit),
+            SettingsListItem(titleRes = R.string.setting_billing_cycle, subtitleString = cycleSummary, icon = Icons.Default.CalendarToday, screen = SettingsScreen.BillingCycle),
             SettingsListItem(titleRes = R.string.setting_alert_threshold, subtitleString = "${(state.alertThresholdPercent * 100).toInt()}%", icon = Icons.Default.NotificationsActive, screen = SettingsScreen.AlertThreshold),
             SettingsListItem(titleRes = R.string.setting_block_mode, subtitleString = blockName, icon = Icons.Default.Block, screen = SettingsScreen.BlockMode),
             SettingsListItem(titleRes = R.string.setting_protected_apps, subtitleRes = R.string.setting_protected_apps_desc, icon = Icons.Default.VerifiedUser, screen = SettingsScreen.ProtectedApps),
@@ -226,13 +238,14 @@ private fun SettingsMainScreen(
             SettingsListItem(titleRes = R.string.setting_insights, subtitleRes = R.string.setting_insights_desc, icon = Icons.Default.AutoAwesome, screen = SettingsScreen.Insights),
             SettingsListItem(titleRes = R.string.setting_achievements, subtitleRes = R.string.setting_achievements_desc, icon = Icons.Default.EmojiEvents, screen = SettingsScreen.Achievements),
             SettingsListItem(titleRes = R.string.setting_export, subtitleRes = R.string.setting_export_desc, icon = Icons.Default.IosShare, screen = SettingsScreen.Export),
-            SettingsListItem(titleRes = R.string.setting_grace_period, subtitleString = if (state.gracePeriodEnabled) "${state.gracePeriodSeconds} sec" else "Off", icon = Icons.Default.Timer, screen = SettingsScreen.GracePeriod),
-            SettingsListItem(titleRes = R.string.setting_performance, subtitleString = "Active: ${state.activeMonitorIntervalSeconds}s", icon = Icons.Default.Speed, screen = SettingsScreen.Performance),
+            SettingsListItem(titleRes = R.string.setting_grace_period, subtitleString = graceSummary, icon = Icons.Default.Timer, screen = SettingsScreen.GracePeriod),
+            SettingsListItem(titleRes = R.string.setting_performance, subtitleString = perfSummary, icon = Icons.Default.Speed, screen = SettingsScreen.Performance),
             SettingsListItem(titleRes = R.string.settings_review_permissions, subtitleRes = R.string.settings_review_permissions_desc, icon = Icons.Default.VerifiedUser, screen = SettingsScreen.Permissions),
             SettingsListItem(titleRes = R.string.settings_history, subtitleRes = R.string.settings_history_desc, icon = Icons.Default.History, screen = SettingsScreen.History),
             SettingsListItem(titleRes = R.string.setting_guide_privacy, subtitleRes = R.string.setting_guide_privacy_desc, icon = Icons.AutoMirrored.Filled.MenuBook, screen = SettingsScreen.UserGuide),
             SettingsListItem(titleRes = R.string.lang_title, subtitleRes = R.string.lang_subtitle, icon = Icons.Default.Language, screen = SettingsScreen.Language),
-            SettingsListItem(titleRes = R.string.settings_rerun_onboarding, subtitleRes = R.string.settings_rerun_onboarding_desc, icon = Icons.Default.Replay, screen = SettingsScreen.RerunIntro)
+            SettingsListItem(titleRes = R.string.settings_rerun_onboarding, subtitleRes = R.string.settings_rerun_onboarding_desc, icon = Icons.Default.Replay, screen = SettingsScreen.RerunIntro),
+            SettingsListItem(titleRes = R.string.settings_tour_reset, subtitleRes = R.string.settings_tour_reset_desc, icon = Icons.Default.Info, screen = SettingsScreen.ResetTour)
         )
     }
 
@@ -259,7 +272,7 @@ private fun SettingsMainScreen(
                 }
             },
             containerColor = AppColors.CardBackground,
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(UgRadius.card)
         )
     }
 
@@ -310,7 +323,7 @@ private fun SearchBar(query: String, onQueryChange: (String) -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().height(50.dp),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -354,7 +367,7 @@ private fun QuickTogglesCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column {
             ToggleRow(
@@ -444,7 +457,7 @@ private fun SettingsListCard(items: List<SettingsListItem>, onItemClick: (Settin
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column {
             items.forEachIndexed { index, item ->
@@ -488,10 +501,10 @@ private fun DataLimitDetailScreen(state: SettingsState, onBack: () -> Unit, view
     var showCustomInput by remember { mutableStateOf(state.selectedLimitOption == LimitOption.CUSTOM) }
     Column(modifier = Modifier.fillMaxSize().background(AppColors.Background).verticalScroll(rememberScrollState())) {
         DetailTopBar(stringResource(R.string.setting_data_limit), onBack)
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.limit_package_desc), color = AppColors.TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(24.dp))
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.AccentGold.copy(alpha = 0.12f)), shape = RoundedCornerShape(20.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.AccentGold.copy(alpha = 0.12f)), shape = RoundedCornerShape(UgRadius.card)) {
                 Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(imageVector = Icons.Default.DataUsage, contentDescription = null, tint = AppColors.AccentGold, modifier = Modifier.size(32.dp))
                     Text(text = stringResource(R.string.limit_current_val, state.dataLimitGB), color = AppColors.AccentGold, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
@@ -525,10 +538,10 @@ private fun DataLimitDetailScreen(state: SettingsState, onBack: () -> Unit, view
 private fun BillingCycleDetailScreen(state: SettingsState, onBack: () -> Unit, viewModel: SettingsViewModel) {
     Column(modifier = Modifier.fillMaxSize().background(AppColors.Background).verticalScroll(rememberScrollState())) {
         DetailTopBar(stringResource(R.string.setting_billing_cycle), onBack)
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.billing_cycle_desc), color = AppColors.TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(24.dp))
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(UgRadius.card)) {
                 Column {
                     LimitPeriod.entries.forEach { period ->
                         val title = when(period) {
@@ -549,7 +562,7 @@ private fun BillingCycleDetailScreen(state: SettingsState, onBack: () -> Unit, v
             if (state.limitPeriod == LimitPeriod.MONTHLY) {
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(stringResource(R.string.start_day), color = AppColors.AccentGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(16.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(UgRadius.card)) {
                     Row(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         IconButton(onClick = { if (state.billingCycleStartDay > 1) viewModel.setBillingCycleStartDay(state.billingCycleStartDay - 1) }) { Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = null, tint = AppColors.AccentGold, modifier = Modifier.size(28.dp)) }
                         Text(text = stringResource(R.string.day_val, state.billingCycleStartDay), color = AppColors.TextWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold)
@@ -566,8 +579,8 @@ private fun BillingCycleDetailScreen(state: SettingsState, onBack: () -> Unit, v
 private fun AlertThresholdDetailScreen(state: SettingsState, onBack: () -> Unit, viewModel: SettingsViewModel) {
     Column(modifier = Modifier.fillMaxSize().background(AppColors.Background).verticalScroll(rememberScrollState())) {
         DetailTopBar(stringResource(R.string.setting_alert_threshold), onBack)
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(UgRadius.card)) {
                 Column(modifier = Modifier.padding(24.dp)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                         Icon(imageVector = Icons.Default.NotificationsActive, contentDescription = null, tint = AppColors.AccentGold, modifier = Modifier.size(32.dp))
@@ -587,10 +600,10 @@ private fun AlertThresholdDetailScreen(state: SettingsState, onBack: () -> Unit,
 private fun BlockModeDetailScreen(state: SettingsState, onBack: () -> Unit, viewModel: SettingsViewModel) {
     Column(modifier = Modifier.fillMaxSize().background(AppColors.Background).verticalScroll(rememberScrollState())) {
         DetailTopBar(stringResource(R.string.setting_block_mode), onBack)
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.block_mode_selection), color = AppColors.TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(24.dp))
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(UgRadius.card)) {
                 Column {
                     BlockMode.entries.forEachIndexed { index, mode ->
                         val title = when(mode) {
@@ -613,10 +626,10 @@ private fun BlockModeDetailScreen(state: SettingsState, onBack: () -> Unit, view
 private fun GracePeriodDetailScreen(state: SettingsState, onBack: () -> Unit, viewModel: SettingsViewModel) {
     Column(modifier = Modifier.fillMaxSize().background(AppColors.Background).verticalScroll(rememberScrollState())) {
         DetailTopBar(stringResource(R.string.grace_period_title), onBack)
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.grace_period_desc), color = AppColors.TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(24.dp))
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(16.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(UgRadius.card)) {
                 ToggleRow(Icons.Default.Timer, stringResource(R.string.grace_period_enable), state.gracePeriodEnabled, { viewModel.toggleGracePeriod(it) })
             }
             if (state.gracePeriodEnabled) {
@@ -635,7 +648,7 @@ private fun GracePeriodDetailScreen(state: SettingsState, onBack: () -> Unit, vi
 private fun PerformanceDetailScreen(state: SettingsState, onBack: () -> Unit, viewModel: SettingsViewModel) {
     Column(modifier = Modifier.fillMaxSize().background(AppColors.Background).verticalScroll(rememberScrollState())) {
         DetailTopBar(stringResource(R.string.setting_performance), onBack)
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.performance_desc), color = AppColors.TextGray, fontSize = 14.sp)
             Spacer(modifier = Modifier.height(24.dp))
             IntervalCard(stringResource(R.string.active_monitor), stringResource(R.string.active_monitor_desc), Icons.Default.Visibility, state.activeMonitorIntervalSeconds, listOf(15, 30, 60, 120)) { viewModel.setActiveMonitorInterval(it) }
@@ -648,7 +661,7 @@ private fun PerformanceDetailScreen(state: SettingsState, onBack: () -> Unit, vi
 
 @Composable
 private fun IntervalCard(title: String, description: String, icon: ImageVector, value: Int, options: List<Int>, onChange: (Int) -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(16.dp)) {
+    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(UgRadius.card)) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(imageVector = icon, contentDescription = null, tint = AppColors.AccentGold, modifier = Modifier.size(20.dp))
@@ -672,7 +685,7 @@ private fun UserGuideScreen(onBack: () -> Unit) {
     ) {
         DetailTopBar(stringResource(R.string.privacy_security_title), onBack)
         
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             
             PrivacyHeroCard()
             
@@ -683,7 +696,7 @@ private fun UserGuideScreen(onBack: () -> Unit) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     PrivacyItem(
@@ -695,14 +708,14 @@ private fun UserGuideScreen(onBack: () -> Unit) {
                     PrivacyDivider()
                     PrivacyItem(
                         icon = Icons.Default.Apps,
-                        iconColor = Color(0xFF3B82F6),
+                        iconColor = UgColors.Gold,
                         title = stringResource(R.string.installed_apps_title),
                         description = stringResource(R.string.installed_apps_desc)
                     )
                     PrivacyDivider()
                     PrivacyItem(
                         icon = Icons.Default.NetworkCheck,
-                        iconColor = Color(0xFF8B5CF6),
+                        iconColor = UgColors.Gold,
                         title = stringResource(R.string.network_type_title),
                         description = stringResource(R.string.network_type_desc)
                     )
@@ -718,7 +731,7 @@ private fun UserGuideScreen(onBack: () -> Unit) {
                 colors = CardDefaults.cardColors(
                     containerColor = Color(0xFF34C759).copy(alpha = 0.08f)
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(UgRadius.card),
                 border = BorderStroke(1.dp, Color(0xFF34C759).copy(alpha = 0.3f))
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -740,7 +753,7 @@ private fun UserGuideScreen(onBack: () -> Unit) {
                 colors = CardDefaults.cardColors(
                     containerColor = AppColors.AccentGold.copy(alpha = 0.08f)
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(UgRadius.card),
                 border = BorderStroke(1.dp, AppColors.AccentGold.copy(alpha = 0.3f))
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -811,7 +824,7 @@ private fun UserGuideScreen(onBack: () -> Unit) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     PermissionDetail(
@@ -851,7 +864,7 @@ private fun UserGuideScreen(onBack: () -> Unit) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     DataLocationItem(
@@ -881,7 +894,7 @@ private fun UserGuideScreen(onBack: () -> Unit) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     GuideStep("1", stringResource(R.string.guide_step_1), stringResource(R.string.guide_step_1_short))
@@ -898,7 +911,7 @@ private fun UserGuideScreen(onBack: () -> Unit) {
                 colors = CardDefaults.cardColors(
                     containerColor = AppColors.AccentGold.copy(alpha = 0.05f)
                 ),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(UgRadius.card),
                 border = BorderStroke(1.dp, AppColors.AccentGold.copy(alpha = 0.2f))
             ) {
                 Column(
@@ -942,7 +955,7 @@ private fun PrivacyHeroCard() {
         colors = CardDefaults.cardColors(
             containerColor = AppColors.AccentGold.copy(alpha = 0.12f)
         ),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1254,12 +1267,12 @@ private fun LimitChipBig(label: String, modifier: Modifier = Modifier, isSelecte
 @Composable
 private fun CustomLimitInput(currentValue: Double, onValueChange: (Double) -> Unit) {
     var textValue by remember { mutableStateOf(currentValue.toString()) }
-    OutlinedTextField(value = textValue, onValueChange = { if (it.all { c -> c.isDigit() || c == '.' }) { textValue = it; it.toDoubleOrNull()?.let(onValueChange) } }, label = { Text(stringResource(R.string.limit_input_label), color = AppColors.TextGray) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AppColors.AccentGold, unfocusedBorderColor = AppColors.TrackGray, focusedTextColor = AppColors.TextWhite, unfocusedTextColor = AppColors.TextWhite))
+    OutlinedTextField(value = textValue, onValueChange = { if (it.all { c -> c.isDigit() || c == '.' }) { textValue = it; it.toDoubleOrNull()?.let(onValueChange) } }, label = { Text(stringResource(R.string.limit_input_label), color = AppColors.TextGray) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(UgRadius.card), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AppColors.AccentGold, unfocusedBorderColor = AppColors.TrackGray, focusedTextColor = AppColors.TextWhite, unfocusedTextColor = AppColors.TextWhite))
 }
 
 @Composable
 private fun SmartModePermissionWarning(onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable { onClick() }, colors = CardDefaults.cardColors(containerColor = AppColors.Orange.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp)) {
+    Card(modifier = Modifier.fillMaxWidth().clickable { onClick() }, colors = CardDefaults.cardColors(containerColor = AppColors.Orange.copy(alpha = 0.10f)), shape = RoundedCornerShape(UgRadius.card)) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = AppColors.Orange)
             Spacer(modifier = Modifier.width(12.dp))
@@ -1268,6 +1281,21 @@ private fun SmartModePermissionWarning(onClick: () -> Unit) {
                 Text(stringResource(R.string.smart_mode_grant), color = AppColors.TextWhite.copy(alpha = 0.8f), fontSize = 12.sp)
             }
         }
+    }
+}
+
+/** «اعرض التلميحات تاني»: نشيل علامة المشاهدة من كل الشاشات */
+@Composable
+private fun ResetTourEffect(onDone: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        com.example.usageguard.ui.tour.TourPrefs(context).resetAll()
+        android.widget.Toast.makeText(
+            context,
+            context.getString(R.string.settings_tour_reset_done),
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+        onDone()
     }
 }
 
@@ -1307,10 +1335,13 @@ private fun LanguageScreen(onBack: () -> Unit) {
                     .clickable {
                         AppLocale.set(context, value)
                         selected = value
+                        // ⭐ إشعارات قديمة بلغة تانية تتشال، والقنوات تتجدد باللغة الجديدة
+                        runCatching { com.example.usageguard.utils.NotificationHelper(context).cancelAllNotifications() }
+                        runCatching { com.example.usageguard.utils.SmartNotificationHelper(context) }
                         (context as? android.app.Activity)?.recreate()
                     },
                 colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(UgRadius.card)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),

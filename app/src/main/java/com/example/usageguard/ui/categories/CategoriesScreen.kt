@@ -1,5 +1,7 @@
 package com.example.usageguard.ui.categories
 
+import com.example.usageguard.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -25,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.usageguard.ui.design.UgRadius
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.data.model.AppCategory
@@ -133,7 +136,7 @@ private fun TotalSummaryCard(totalGB: Double, categoriesCount: Int) {
         colors = CardDefaults.cardColors(
             containerColor = AppColors.AccentGold.copy(alpha = 0.10f)
         ),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Row(
             modifier = Modifier.padding(20.dp),
@@ -200,7 +203,7 @@ private fun CategoryGroupCard(
             .fillMaxWidth()
             .animateContentSize(animationSpec = tween(300)),
         colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column {
             // Header
@@ -217,7 +220,7 @@ private fun CategoryGroupCard(
                         .size(48.dp)
                         .background(
                             color = group.category.color.copy(alpha = 0.15f),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(UgRadius.card)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -488,7 +491,7 @@ private fun ChangeCategoryDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = AppColors.AccentGold)
+                Text(stringResource(R.string.btn_cancel), color = AppColors.AccentGold)
             }
         }
     )

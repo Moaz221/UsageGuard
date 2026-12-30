@@ -43,8 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.usageguard.R
 
 private val GoldColor = Color(0xFFD4A017)
 
@@ -71,7 +73,7 @@ fun ExportScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("📤 Export Report") },
+                title = { Text(stringResource(R.string.export_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, "Back")
@@ -176,22 +178,22 @@ private fun PageOptionsCard(
 
             Spacer(Modifier.height(8.dp))
 
-            PageToggle("📄 Cover Page", state.includeCover) {
+            PageToggle(stringResource(R.string.export_page_cover), state.includeCover) {
                 onToggle(ReportPage.COVER)
             }
-            PageToggle("📊 Executive Summary", state.includeSummary) {
+            PageToggle(stringResource(R.string.export_page_summary), state.includeSummary) {
                 onToggle(ReportPage.SUMMARY)
             }
-            PageToggle("📈 Daily Trends", state.includeDailyTrends) {
+            PageToggle(stringResource(R.string.export_page_daily), state.includeDailyTrends) {
                 onToggle(ReportPage.DAILY_TRENDS)
             }
-            PageToggle("🏆 Top Apps", state.includeTopApps) {
+            PageToggle(stringResource(R.string.export_page_top_apps), state.includeTopApps) {
                 onToggle(ReportPage.TOP_APPS)
             }
-            PageToggle("🍩 Categories", state.includeCategories) {
+            PageToggle(stringResource(R.string.export_page_categories), state.includeCategories) {
                 onToggle(ReportPage.CATEGORIES)
             }
-            PageToggle("💡 Smart Insights", state.includeInsights) {
+            PageToggle(stringResource(R.string.export_page_insights), state.includeInsights) {
                 onToggle(ReportPage.INSIGHTS)
             }
         }
@@ -269,7 +271,7 @@ private fun PdfGenerateCard(
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Generating...")
+                    Text(stringResource(R.string.export_generating))
                 } else {
                     Text(
                         if (hasFile) "Regenerate" else "Generate",
@@ -288,7 +290,7 @@ private fun PdfGenerateCard(
                     ) {
                         Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Open")
+                        Text(stringResource(R.string.btn_open))
                     }
                     OutlinedButton(
                         onClick = onShare,
@@ -296,7 +298,7 @@ private fun PdfGenerateCard(
                     ) {
                         Icon(Icons.Default.Share, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Share")
+                        Text(stringResource(R.string.btn_share))
                     }
                 }
             }

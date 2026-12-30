@@ -27,8 +27,12 @@ class DataUsageRepository(
         private const val USAGE_CACHE_MS = 20_000L // كاش أرقام الاستهلاك
     }
 
-    private val networkStatsManager =
-        context.getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
+    /**
+     * ممكن يرجع null على أجهزة/OEMs معينة (وكمان في الاختبارات)،
+     * فبنتعامل معاه كـ nullable بدل ما التطبيق يقع.
+     */
+    private val networkStatsManager: NetworkStatsManager? =
+        context.getSystemService(Context.NETWORK_STATS_SERVICE) as? NetworkStatsManager
 
     private val packageManager = context.packageManager
 
@@ -200,8 +204,8 @@ class DataUsageRepository(
         endTime: Long,
         uidUsageMap: MutableMap<Int, Long>
     ) {
-        val stats: NetworkStats = try {
-            networkStatsManager.querySummary(
+        val stats: NetworkStats? = try {
+            networkStatsManager?.querySummary(
                 networkType,
                 null,
                 startTime,
@@ -212,10 +216,11 @@ class DataUsageRepository(
             return
         }
 
+        val networkStats = stats ?: return
         try {
             val bucket = NetworkStats.Bucket()
-            while (stats.hasNextBucket()) {
-                stats.getNextBucket(bucket)
+            while (networkStats.hasNextBucket()) {
+                networkStats.getNextBucket(bucket)
                 val uid = bucket.uid
                 val totalBytes = bucket.rxBytes + bucket.txBytes
                 if (uid > 0 && totalBytes > 0) {
@@ -225,7 +230,7 @@ class DataUsageRepository(
         } catch (e: Exception) {
             Log.e(TAG, "Error reading buckets: ${e.message}")
         } finally {
-            try { stats.close() } catch (_: Exception) {}
+            try { networkStats.close() } catch (_: Exception) {}
         }
     }
 
@@ -247,18 +252,18 @@ class DataUsageRepository(
     @RequiresApi(Build.VERSION_CODES.M)
     private fun getNetworkBytes(networkType: Int, startTime: Long, endTime: Long): Long {
         return try {
-            val stats = networkStatsManager.querySummary(networkType, null, startTime, endTime)
+            val networkStats = networkStatsManager?.querySummary(networkType, null, startTime, endTime) ?: return 0L
             val bucket = NetworkStats.Bucket()
             var total = 0L
             try {
-                while (stats.hasNextBucket()) {
-                    stats.getNextBucket(bucket)
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket)
                     if (bucket.uid > 0) {
                         total += bucket.rxBytes + bucket.txBytes
                     }
                 }
             } finally {
-                try { stats.close() } catch (_: Exception) {}
+                try { networkStats.close() } catch (_: Exception) {}
             }
             total
         } catch (e: Exception) {
@@ -274,6 +279,103 @@ class DataUsageRepository(
                 pkg.contains("reels") || pkg.contains("shorts")
     }
 
+    // ═══════════════════════════════════════════════
+    // ⚡ قراءة مجمّعة: استعلام واحد لكل نوع شبكة بدل استعلام لكل يوم
+    // ═══════════════════════════════════════════════
+
+    /** استهلاك يوم واحد مقسوم موبايل/واي فاي */
+    data class DayUsage(val mobileBytes: Long, val wifiBytes: Long) {
+        val totalBytes: Long get() = mobileBytes + wifiBytes
+    }
+
+    /** استهلاك كل يوم في مدى واحد — استعلامين بس (موبايل + واي فاي) بدل ٢ × عدد الأيام */
+    @RequiresApi(Build.VERSION_CODES.M)
+    fun getPerDayUsageSplit(startMillis: Long, endMillis: Long, days: Int): List<DayUsage> {
+        if (days <= 0) return emptyList()
+        val dayMs = 24L * 60L * 60L * 1000L
+        val mobile = LongArray(days)
+        val wifi = LongArray(days)
+
+        fun addType(networkType: Int, out: LongArray) {
+            val stats = try {
+                networkStatsManager?.queryDetails(networkType, null, startMillis, endMillis)
+            } catch (e: Exception) {
+                Log.w(TAG, "queryDetails failed for type=$networkType: ${e.message}")
+                null
+            } ?: return
+            val bucket = NetworkStats.Bucket()
+            try {
+                while (networkStats.hasNextBucket()) {
+                    networkStats.getNextBucket(bucket)
+                    if (bucket.uid <= 0) continue
+                    val idx = ((bucket.startTimeStamp - startMillis) / dayMs).toInt()
+                    if (idx in 0 until days) out[idx] += bucket.rxBytes + bucket.txBytes
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "perDay buckets failed: ${e.message}")
+            } finally {
+                try { networkStats.close() } catch (_: Exception) {}
+            }
+        }
+
+        addType(ConnectivityManager.TYPE_MOBILE, mobile)
+        addType(ConnectivityManager.TYPE_WIFI, wifi)
+        return (0 until days).map { DayUsage(mobile[it], wifi[it]) }
+    }
+
+    /** إجمالي كل يوم (موبايل + واي فاي) */
+    @RequiresApi(Build.VERSION_CODES.M)
+    fun getPerDayUsage(startMillis: Long, endMillis: Long, days: Int): List<Long> =
+        getPerDayUsageSplit(startMillis, endMillis, days).map { it.totalBytes }
+
+    /** استهلاك تطبيق واحد مقسوم: موبايل / واي فاي — مرور واحد على التطبيقات */
+    data class AppUsageSplit(
+        val packageName: String,
+        val name: String,
+        val mobileBytes: Long,
+        val wifiBytes: Long
+    ) {
+        val totalBytes: Long get() = mobileBytes + wifiBytes
+    }
+
+    @RequiresApi(Build.VERSION_CODES.M)
+    fun getAppsUsageSplit(startTime: Long, endTime: Long): List<AppUsageSplit> {
+        return try {
+            val mobileByUid = mutableMapOf<Int, Long>()
+            val wifiByUid = mutableMapOf<Int, Long>()
+            readNetworkStats(ConnectivityManager.TYPE_MOBILE, startTime, endTime, mobileByUid)
+            readNetworkStats(ConnectivityManager.TYPE_WIFI, startTime, endTime, wifiByUid)
+
+            val result = mutableListOf<AppUsageSplit>()
+            val seenUids = mutableSetOf<Int>()
+            getInstalledAppsSafe().forEach { appInfo ->
+                if (!seenUids.add(appInfo.uid)) return@forEach
+                val mobile = mobileByUid[appInfo.uid] ?: 0L
+                val wifi = wifiByUid[appInfo.uid] ?: 0L
+                if (mobile + wifi <= 0L) return@forEach
+                result += AppUsageSplit(appInfo.packageName, appLabel(appInfo), mobile, wifi)
+            }
+            result.sortedByDescending { it.totalBytes }
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ getAppsUsageSplit failed: ${e.message}")
+            emptyList()
+        }
+    }
+
+    /** اسم التطبيق مع كاش — كل نداء لـPackageManager هو binder call */
+    private val labelCache = HashMap<String, String>()
+
+    private fun appLabel(appInfo: ApplicationInfo): String {
+        labelCache[appInfo.packageName]?.let { return it }
+        val label = try {
+            packageManager.getApplicationLabel(appInfo).toString()
+        } catch (e: Exception) {
+            appInfo.packageName.substringAfterLast('.')
+        }
+        labelCache[appInfo.packageName] = label
+        return label
+    }
+
     /**
      * ⭐ مسح الـ cache (مفيد لو التطبيقات اتغيرت)
      */
@@ -283,6 +385,7 @@ class DataUsageRepository(
         usageCache = null
         usageCacheKey = null
         usageCacheAt = 0L
+        labelCache.clear()
     }
 
     // ═══════════════════════════════════════════════
@@ -315,7 +418,6 @@ class DataUsageRepository(
 
     @RequiresApi(Build.VERSION_CODES.M)
     fun getMonthlyDailyUsage(year: Int, month: Int): Flow<List<DailyUsageData>> = flow {
-        val days = mutableListOf<DailyUsageData>()
         val calendar = Calendar.getInstance().apply {
             set(Calendar.YEAR, year)
             set(Calendar.MONTH, month)
@@ -328,20 +430,25 @@ class DataUsageRepository(
 
         val maxDay = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
         val today = Calendar.getInstance()
+        val monthStart = calendar.timeInMillis
 
+        // ⚡ استعلامين بس للشهر كله بدل استعلامين لكل يوم
+        val perDay = getPerDayUsageSplit(monthStart, monthStart + maxDay * 24L * 60L * 60L * 1000L, maxDay)
+
+        val days = mutableListOf<DailyUsageData>()
         for (day in 1..maxDay) {
             calendar.set(Calendar.DAY_OF_MONTH, day)
             if (calendar.after(today)) break
-
             val startTime = calendar.timeInMillis
-            val endCal = calendar.clone() as Calendar
-            endCal.add(Calendar.DAY_OF_YEAR, 1)
-            val endTime = endCal.timeInMillis
-
-            val mobileBytes = getMobileUsageBytes(startTime, endTime)
-            val wifiBytes = getWifiUsageBytes(startTime, endTime)
-
-            days.add(DailyUsageData(startTime, mobileBytes, wifiBytes, mobileBytes + wifiBytes))
+            val dayUsage = perDay.getOrNull(day - 1)
+            days.add(
+                DailyUsageData(
+                    startTime,
+                    dayUsage?.mobileBytes ?: 0L,
+                    dayUsage?.wifiBytes ?: 0L,
+                    dayUsage?.totalBytes ?: 0L
+                )
+            )
         }
         emit(days)
     }.flowOn(Dispatchers.IO)
