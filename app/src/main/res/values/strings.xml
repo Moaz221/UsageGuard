@@ -140,4 +140,9 @@
     <string name="feedback_no_browser">No browser on this device to open the form</string>
 
     <string name="perm_open_settings">Open settings</string>
+
+    <string name="perm_state_granted">Granted</string>
+    <string name="perm_state_required">Required</string>
+    <string name="perm_state_optional">Not required</string>
+    <string name="perm_next_cta">Next: %1$s</string>
 </resources>

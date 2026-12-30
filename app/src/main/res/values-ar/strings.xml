@@ -144,4 +144,9 @@
     <string name="feedback_no_browser">مفيش متصفح على الجهاز يفتح الفورم</string>
 
     <string name="perm_open_settings">فتح الإعدادات</string>
+
+    <string name="perm_state_granted">ممنوحة</string>
+    <string name="perm_state_required">مطلوبة</string>
+    <string name="perm_state_optional">غير مطلوبة</string>
+    <string name="perm_next_cta">التالي: %1$s</string>
 </resources>
