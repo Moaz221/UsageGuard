@@ -122,13 +122,13 @@ private fun CategoriesTopBar(onBack: () -> Unit) {
         }
         Column(modifier = Modifier.padding(start = 4.dp)) {
             Text(
-                text = "App Categories",
+                text = stringResource(R.string.cat_title),
                 color = AppColors.TextWhite,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Apps grouped by type",
+                text = stringResource(R.string.cat_subtitle),
                 color = AppColors.TextGray,
                 fontSize = 12.sp
             )
@@ -154,7 +154,7 @@ private fun TotalSummaryCard(totalGB: Double, categoriesCount: Int) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Total Usage",
+                    text = stringResource(R.string.cat_total),
                     color = AppColors.TextGray,
                     fontSize = 13.sp
                 )
@@ -184,7 +184,7 @@ private fun TotalSummaryCard(totalGB: Double, categoriesCount: Int) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Categories",
+                    text = stringResource(R.string.cat_categories),
                     color = AppColors.TextGray,
                     fontSize = 11.sp
                 )
@@ -325,7 +325,7 @@ private fun CategoryGroupCard(
 
                     if (group.apps.isEmpty()) {
                         Text(
-                            text = "No apps in this category",
+                            text = stringResource(R.string.cat_empty),
                             color = AppColors.TextGray,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(16.dp)
@@ -399,7 +399,7 @@ private fun AppInCategoryRow(
         }
 
         Text(
-            text = "Change",
+            text = stringResource(R.string.btn_change),
             color = categoryColor,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold
@@ -434,7 +434,7 @@ private fun ChangeCategoryDialog(
         containerColor = AppColors.CardBackground,
         title = {
             Text(
-                text = "Change Category",
+                text = stringResource(R.string.cat_change_title),
                 color = AppColors.TextWhite,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold

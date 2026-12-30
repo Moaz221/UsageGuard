@@ -169,13 +169,13 @@ fun ScheduleEditorDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     TimeSelector(
-                        label = "Start",
+                        label = stringResource(R.string.sched_start),
                         time = "%02d:%02d".format(startHour, startMinute),
                         onClick = { showStartPicker = true },
                         modifier = Modifier.weight(1f)
                     )
                     TimeSelector(
-                        label = "End",
+                        label = stringResource(R.string.sched_end),
                         time = "%02d:%02d".format(endHour, endMinute),
                         onClick = { showEndPicker = true },
                         modifier = Modifier.weight(1f)

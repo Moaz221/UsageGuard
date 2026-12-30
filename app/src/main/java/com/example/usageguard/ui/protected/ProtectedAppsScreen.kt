@@ -229,7 +229,7 @@ private fun ProtectedStatsCard(count: Int) {
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "$count app${if (count > 1) "s" else ""} protected",
+                text = stringResource(R.string.protected_count, count),
                 color = AppColors.AccentGold,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold

@@ -221,7 +221,7 @@ private fun SmartModeActiveBanner(onDisable: () -> Unit) {
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Disable Smart Mode",
+                        text = stringResource(R.string.np_disable_smart),
                         color = AppColors.Background,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
@@ -291,7 +291,7 @@ private fun FilterChips(
     ) {
         item {
             FilterChip(
-                label = "All Apps",
+                label = stringResource(R.string.np_all_apps),
                 isSelected = selected == null,
                 color = AppColors.AccentGold,
                 onClick = { onSelect(null) }
@@ -443,7 +443,7 @@ private fun AppPolicyRow(
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "Change",
+                    text = stringResource(R.string.btn_change),
                     color = app.policy.color,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -479,7 +479,7 @@ private fun PolicyDialog(
         title = {
             Column {
                 Text(
-                    text = "Network Policy",
+                    text = stringResource(R.string.np_title),
                     color = AppColors.TextWhite,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold

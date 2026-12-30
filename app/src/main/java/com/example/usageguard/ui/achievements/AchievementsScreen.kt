@@ -401,7 +401,7 @@ private fun ChallengeCard(challenge: WeeklyChallenge) {
                 Text(text = challenge.rewardEmoji, fontSize = 16.sp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Reward: ${challenge.rewardTitle}",
+                    text = stringResource(R.string.ach_reward, challenge.rewardTitle),
                     color = AppColors.AccentGold,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -607,7 +607,7 @@ private fun AchievementCard(
             if (achievement.isUnlocked && achievement.unlockedAt != null) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Unlocked ${formatDate(achievement.unlockedAt)}",
+                    text = stringResource(R.string.ach_unlocked_at, formatDate(achievement.unlockedAt)),
                     color = tier.color,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Medium
@@ -691,7 +691,7 @@ private fun NewlyUnlockedDialog(
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "+100 points",
+                        text = stringResource(R.string.ach_points_plus),
                         color = AppColors.AccentGold,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
@@ -710,7 +710,7 @@ private fun NewlyUnlockedDialog(
                 )
             ) {
                 Text(
-                    text = "Awesome!",
+                    text = stringResource(R.string.ach_awesome),
                     fontWeight = FontWeight.Bold
                 )
             }

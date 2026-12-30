@@ -816,11 +816,11 @@ private fun UserGuideScreen(onBack: () -> Unit) {
                     
                     Spacer(modifier = Modifier.height(16.dp))
                     
-                    VpnComparisonRow(label = "Routes traffic to remote server", traditional = false, ours = false)
-                    VpnComparisonRow(label = "Encrypts traffic", traditional = true, ours = false)
-                    VpnComparisonRow(label = "Hides your IP address", traditional = true, ours = false)
-                    VpnComparisonRow(label = "Blocks specific apps", traditional = false, ours = true)
-                    VpnComparisonRow(label = "Works 100% offline", traditional = false, ours = true)
+                    VpnComparisonRow(label = stringResource(R.string.vpn_cmp_routes), traditional = false, ours = false)
+                    VpnComparisonRow(label = stringResource(R.string.vpn_cmp_encrypts), traditional = true, ours = false)
+                    VpnComparisonRow(label = stringResource(R.string.vpn_cmp_hides_ip), traditional = true, ours = false)
+                    VpnComparisonRow(label = stringResource(R.string.vpn_cmp_blocks_apps), traditional = false, ours = true)
+                    VpnComparisonRow(label = stringResource(R.string.vpn_cmp_offline), traditional = false, ours = true)
                 }
             }
             

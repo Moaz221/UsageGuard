@@ -199,7 +199,7 @@ private fun PresetCard(preset: SchedulePreset, onClick: () -> Unit) {
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "+ Add",
+                    text = stringResource(R.string.sched_add),
                     color = AppColors.AccentGold,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
@@ -359,7 +359,7 @@ private fun RuleCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "${rule.blockedCategories.size + rule.blockedPackages.size} items",
+                        text = stringResource(R.string.sched_items, rule.blockedCategories.size + rule.blockedPackages.size),
                         color = AppColors.TextGray,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium

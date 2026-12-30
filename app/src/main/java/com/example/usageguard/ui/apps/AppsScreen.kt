@@ -344,7 +344,7 @@ fun AppsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Tap any app to set limit & block",
+                            text = stringResource(R.string.apps_hint),
                             color = AppColors.TextGray.copy(alpha = 0.6f),
                             fontSize = 12.sp
                         )
@@ -740,7 +740,7 @@ private fun SetLimitDialog(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Current: ${app.formattedUsage()}",
+                            text = stringResource(R.string.apps_current, app.formattedUsage()),
                             color = AppColors.AccentGold,
                             fontSize = 13.sp
                         )

@@ -15,6 +15,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
@@ -65,7 +68,7 @@ fun HomeScreen(
             OnboardingPage(
                 stringResource(R.string.onboarding_title_0),
                 stringResource(R.string.onboarding_desc_0),
-                R.raw.loading
+                0
             ),
             OnboardingPage(
                 stringResource(R.string.onboarding_title_1),
@@ -115,7 +118,7 @@ fun HomeScreen(
                     ) {
                         repeat(pages.size) { iteration ->
                             val color =
-                                if (pagerState.currentPage == iteration) Color(0xFF00B4FF) else Color.Gray
+                                if (pagerState.currentPage == iteration) Color(0xFFD4A017) else Color(0xFF3A3A44)
                             Box(
                                 modifier = Modifier
                                     .padding(4.dp)
@@ -139,14 +142,14 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00B4FF)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4A017)),
                         shape = RoundedCornerShape(UgRadius.card)
                     ) {
                         Text(
                             text = if (pagerState.currentPage == pages.size - 1) stringResource(R.string.btn_get_started) else stringResource(R.string.btn_next),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = Color(0xFF12121A)
                         )
                     }
                 }
@@ -180,14 +183,26 @@ fun OnboardingPageContent(page: OnboardingPage) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(page.lottieRawRes))
-        LottieAnimation(
-            composition = composition,
-            iterations = LottieConstants.IterateForever,
-            modifier = Modifier
-                .size(300.dp)
-                .padding(bottom = 32.dp)
-        )
+        if (page.lottieRawRes != 0) {
+            val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(page.lottieRawRes))
+            LottieAnimation(
+                composition = composition,
+                iterations = LottieConstants.IterateForever,
+                modifier = Modifier
+                    .size(300.dp)
+                    .padding(bottom = 32.dp)
+            )
+        } else {
+            // أيقونة Material بدل الأنيميشن (الأنيميشن القديم كان فيه كلمة إنجليزي)
+            Icon(
+                imageVector = Icons.Outlined.Insights,
+                contentDescription = null,
+                tint = Color(0xFFD4A017),
+                modifier = Modifier
+                    .size(180.dp)
+                    .padding(bottom = 32.dp)
+            )
+        }
 
         Text(
             text = page.title,
