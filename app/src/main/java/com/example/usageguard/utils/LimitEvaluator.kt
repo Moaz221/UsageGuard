@@ -37,13 +37,42 @@ object LimitEvaluator {
      * اختيار التطبيقات اللي تتحجب لما نوصل للحد.
      * mode: TOP_3 (افتراضي) / VIDEO_ONLY / ALL_LIMITED
      */
+    /**
+     * تطبيقات ممنوع حجبها مهما كان استهلاكها: النظام، الـlauncher، خدمات جوجل الأساسية.
+     * لو اتقفلت، الموبايل ممكن يبقى من غير نت أو من غير شاشة رئيسية.
+     */
+    private val CRITICAL_EXACT = setOf(
+        "android",
+        "com.android.systemui",
+        "com.android.settings",
+        "com.android.phone",
+        "com.android.shell",
+        "com.google.android.gms",
+        "com.google.android.gsf",
+        "com.google.android.apps.nexuslauncher",
+        "com.android.launcher",
+        "com.android.launcher3"
+    )
+
+    private val CRITICAL_PREFIXES = listOf(
+        "com.android.",
+        "android.",
+        "com.google.android.gms",
+        "com.google.android.gsf",
+        "com.google.android.packageinstaller"
+    )
+
+    fun isCritical(packageName: String): Boolean =
+        CRITICAL_EXACT.contains(packageName) || CRITICAL_PREFIXES.any { packageName.startsWith(it) }
+
     fun selectAutoBlock(
         apps: List<AppItem>,
         mode: String,
         protectedPackages: Set<String>,
         alreadyBlocked: Set<String>,
         selfPackage: String?,
-        maxCount: Int? = null
+        maxCount: Int? = null,
+        launcherPackages: Set<String> = emptySet()
     ): List<AppItem> {
         val limit = maxCount ?: if (mode.uppercase() == "ALL_LIMITED") 10 else 3
 
@@ -52,6 +81,8 @@ object LimitEvaluator {
             .filter { it.usageBytes > 0L }
             .filter { selfPackage == null || it.packageName != selfPackage }
             .filter { !protectedPackages.contains(it.packageName) }
+            .filter { !isCritical(it.packageName) }                 // 🛡️ نظام/لانشر/خدمات جوجل
+            .filter { !launcherPackages.contains(it.packageName) }  // 🛡️ أي لانشر تاني
             .filter { !alreadyBlocked.contains(it.packageName) }
             .filter { mode.uppercase() != "VIDEO_ONLY" || it.isVideoApp }
             .sortedByDescending { it.usageBytes }

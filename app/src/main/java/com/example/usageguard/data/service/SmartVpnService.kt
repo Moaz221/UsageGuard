@@ -188,7 +188,10 @@ class SmartVpnService : VpnService() {
 
                 Log.d(TAG, "🛡️ Requested start. Manual: ${blockedPackages.size}, Network: ${networkPolicyBlocks.size}, Schedule: ${scheduleBlocks.size}")
 
-                val validBlockedPackages = combinedBlockList.filter { isPackageInstalled(it) }
+                // 🛡️ عمرنا ما نحجب تطبيق نظام/لانشر/خدمات جوجل حتى لو المستخدم حبسه
+                val validBlockedPackages = combinedBlockList
+                    .filter { isPackageInstalled(it) }
+                    .filterNot { LimitEvaluator.isCritical(it) }
                 blockedAppsCount = validBlockedPackages.size
 
                 if (validBlockedPackages.isEmpty()) {
@@ -596,6 +599,15 @@ class SmartVpnService : VpnService() {
         return (seconds * 1000L).coerceAtLeast(MIN_MONITOR_INTERVAL_MS)
     }
 
+    /** كل التطبيقات اللي بتشتغل كـLauncher — ممنوع حجبها */
+    private fun launcherPackages(): Set<String> = try {
+        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN)
+            .addCategory(android.content.Intent.CATEGORY_HOME)
+        packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }.toSet()
+    } catch (_: Exception) {
+        emptySet()
+    }
+
     private suspend fun checkLimitAndAutoBlock() {
         val autoBlockEnabled = settingsStore.autoBlockEnabled.first()
         val limitGB = settingsStore.dataLimitGB.first()
@@ -630,7 +642,8 @@ class SmartVpnService : VpnService() {
             mode = blockMode,
             protectedPackages = protectedApps,
             alreadyBlocked = currentBlockedPackages,
-            selfPackage = packageName
+            selfPackage = packageName,
+            launcherPackages = launcherPackages()
         )
 
         if (appsToBlock.isEmpty()) {
@@ -657,8 +670,11 @@ class SmartVpnService : VpnService() {
         val graceSeconds = settingsStore.gracePeriodSeconds.first()
         val now = System.currentTimeMillis()
 
+        val launchers = launcherPackages()
         for (app in appsUsage) {
             if (protectedApps.contains(app.packageName)) continue
+            // 🛡️ نظام/لانشر/خدمات جوجل: ممنوع الحجب حتى لو عدّى حدّه
+            if (LimitEvaluator.isCritical(app.packageName) || launchers.contains(app.packageName)) continue
 
             val limitState = allLimits[app.packageName] ?: continue
             if (!limitState.enabled || limitState.limitGB <= 0.0) continue
