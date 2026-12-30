@@ -23,6 +23,11 @@ fun achievementTitle(id: AchievementId): String = stringResource(
         AchievementId.BLOCK_MASTER -> R.string.ach_block_master_title
         AchievementId.SCHEDULE_PRO -> R.string.ach_schedule_pro_title
         AchievementId.PERFECT_WEEK -> R.string.ach_perfect_week_title
+        AchievementId.UNDER_LIMIT_14 -> R.string.ach_under_limit_14_title
+        AchievementId.SCHEDULE_FIRST -> R.string.ach_schedule_first_title
+        AchievementId.BLOCK_FIVE -> R.string.ach_block_five_title
+        AchievementId.TWO_MONTHS -> R.string.ach_two_months_title
+        AchievementId.POINTS_1000 -> R.string.ach_points_1000_title
         AchievementId.LEGEND -> R.string.ach_legend_title
     }
 )
@@ -43,6 +48,11 @@ fun achievementDescription(id: AchievementId): String = stringResource(
         AchievementId.BLOCK_MASTER -> R.string.ach_block_master_desc
         AchievementId.SCHEDULE_PRO -> R.string.ach_schedule_pro_desc
         AchievementId.PERFECT_WEEK -> R.string.ach_perfect_week_desc
+        AchievementId.UNDER_LIMIT_14 -> R.string.ach_under_limit_14_desc
+        AchievementId.SCHEDULE_FIRST -> R.string.ach_schedule_first_desc
+        AchievementId.BLOCK_FIVE -> R.string.ach_block_five_desc
+        AchievementId.TWO_MONTHS -> R.string.ach_two_months_desc
+        AchievementId.POINTS_1000 -> R.string.ach_points_1000_desc
         AchievementId.LEGEND -> R.string.ach_legend_desc
     }
 )

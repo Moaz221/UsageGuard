@@ -128,6 +128,33 @@ class AchievementTracker(private val context: Context) {
                 unlockedSet, newlyUnlocked
             )
 
+            // ─── إنجازات إضافية ───
+            checkAndUnlock(
+                AchievementId.UNDER_LIMIT_14,
+                daysUnderLimit >= 14,
+                unlockedSet, newlyUnlocked
+            )
+            checkAndUnlock(
+                AchievementId.SCHEDULE_FIRST,
+                schedulesCount >= 1,
+                unlockedSet, newlyUnlocked
+            )
+            checkAndUnlock(
+                AchievementId.BLOCK_FIVE,
+                maxBlocked >= 5,
+                unlockedSet, newlyUnlocked
+            )
+            checkAndUnlock(
+                AchievementId.TWO_MONTHS,
+                daysTracked >= 60,
+                unlockedSet, newlyUnlocked
+            )
+            checkAndUnlock(
+                AchievementId.POINTS_1000,
+                achievementsStore.totalPoints.first() >= 1000,
+                unlockedSet, newlyUnlocked
+            )
+
             // ─── Legend (Last) ───
             val totalUnlocked = achievementsStore.unlockedAchievements.first().size
             checkAndUnlock(

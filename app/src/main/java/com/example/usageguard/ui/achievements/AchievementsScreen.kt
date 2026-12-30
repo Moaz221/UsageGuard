@@ -520,7 +520,8 @@ private fun AchievementCard(
     val tier = achievement.id.tier
     
     Card(
-        modifier = modifier.fillMaxWidth(),
+        // ⭐ ارتفاع ثابت: كل الكروت في الصف على نفس الخط، مفيش كارت أطول من التاني
+        modifier = modifier.fillMaxWidth().height(212.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (achievement.isUnlocked)
                 tier.color.copy(alpha = 0.12f)
@@ -531,13 +532,13 @@ private fun AchievementCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(52.dp)
                     .background(
                         if (achievement.isUnlocked) tier.color.copy(alpha = 0.20f)
                         else AppColors.TrackGray,
@@ -550,20 +551,21 @@ private fun AchievementCard(
                         imageVector = achievementIcon(achievement.id),
                         contentDescription = null,
                         tint = AppColors.AccentGold,
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
                         tint = AppColors.TextGray,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
+            // شارة المستوى
             Box(
                 modifier = Modifier
                     .background(
@@ -574,46 +576,51 @@ private fun AchievementCard(
             ) {
                 Text(
                     text = tierName(tier).uppercase(),
-                    color = if (achievement.isUnlocked) tier.color
-                    else AppColors.TextGray,
+                    color = if (achievement.isUnlocked) tier.color else AppColors.TextGray,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp
+                    letterSpacing = 0.5.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            // اللقب: سطرين بالكتير، محاذاة في النص
             Text(
                 text = achievementTitle(achievement.id),
-                color = if (achievement.isUnlocked) AppColors.TextWhite
-                else AppColors.TextGray,
+                color = if (achievement.isUnlocked) AppColors.TextWhite else AppColors.TextGray,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = achievementDescription(achievement.id),
-                color = AppColors.TextGray,
-                fontSize = 10.sp,
-                lineHeight = 14.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 maxLines = 2, overflow = TextOverflow.Ellipsis
             )
 
-            if (achievement.isUnlocked && achievement.unlockedAt != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.ach_unlocked_at, formatDate(achievement.unlockedAt)),
-                    color = tier.color,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // الوصف: سطرين بالكتير
+            Text(
+                text = achievementDescription(achievement.id),
+                color = AppColors.TextGray,
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
+
+            // ⭐ السطر السفلي موجود في كل كارت (تاريخ الفتح أو «مقفول»)
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                text = if (achievement.isUnlocked && achievement.unlockedAt != null)
+                    stringResource(R.string.ach_unlocked_at, formatDate(achievement.unlockedAt))
+                else
+                    stringResource(R.string.ach_locked_label),
+                color = if (achievement.isUnlocked) tier.color else AppColors.TextGray.copy(alpha = 0.7f),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

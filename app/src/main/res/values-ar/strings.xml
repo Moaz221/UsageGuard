@@ -35,4 +35,16 @@
     <string name="apps_hint">دوس على أي تطبيق تحدد له حد أو تحجبه</string>
     <string name="apps_current">الحالي: %1$s</string>
 <plurals name="dash_days_chip"><item quantity="one">فاضل يوم واحد</item><item quantity="two">فاضل يومين</item><item quantity="few">فاضل %1$d أيام</item><item quantity="many">فاضل %1$d يوم</item><item quantity="other">فاضل %1$d يوم</item></plurals><plurals name="dash_days_ends"><item quantity="one">يوم واحد على آخر الدورة</item><item quantity="two">يومين على آخر الدورة</item><item quantity="few">%1$d أيام على آخر الدورة</item><item quantity="many">%1$d يوم على آخر الدورة</item><item quantity="other">%1$d يوم على آخر الدورة</item></plurals>
+
+    <string name="ach_under_limit_14_title">أسبوعين تحت الحد</string>
+    <string name="ach_under_limit_14_desc">فضلت تحت الحد ١٤ يوم</string>
+    <string name="ach_schedule_first_title">أول جدولة</string>
+    <string name="ach_schedule_first_desc">عملت أول قاعدة وقت</string>
+    <string name="ach_block_five_title">حاجب محترف</string>
+    <string name="ach_block_five_desc">حجبت ٥ تطبيقات مرة واحدة</string>
+    <string name="ach_two_months_title">متابعة شهرين</string>
+    <string name="ach_two_months_desc">تابعت استهلاكك ٦٠ يوم</string>
+    <string name="ach_points_1000_title">جامع النقاط</string>
+    <string name="ach_points_1000_desc">جمعت ١٠٠٠ نقطة</string>
+    <string name="ach_locked_label">مقفول</string>
 </resources>

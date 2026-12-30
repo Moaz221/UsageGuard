@@ -35,4 +35,16 @@
     <string name="apps_hint">Tap any app to set limit &amp; block</string>
     <string name="apps_current">Current: %1$s</string>
 <plurals name="dash_days_chip"><item quantity="one">%1$d day left</item><item quantity="other">%1$d days left</item></plurals><plurals name="dash_days_ends"><item quantity="one">%1$d day until the cycle ends</item><item quantity="other">%1$d days until the cycle ends</item></plurals>
+
+    <string name="ach_under_limit_14_title">Two Weeks Under Limit</string>
+    <string name="ach_under_limit_14_desc">Stay under your limit for 14 days</string>
+    <string name="ach_schedule_first_title">First Schedule</string>
+    <string name="ach_schedule_first_desc">Create your first time-based rule</string>
+    <string name="ach_block_five_title">Blocker</string>
+    <string name="ach_block_five_desc">Block 5 apps at once</string>
+    <string name="ach_two_months_title">Two Months Tracking</string>
+    <string name="ach_two_months_desc">Track your usage for 60 days</string>
+    <string name="ach_points_1000_title">Point Collector</string>
+    <string name="ach_points_1000_desc">Collect 1000 points</string>
+    <string name="ach_locked_label">Locked</string>
 </resources>

@@ -35,5 +35,10 @@ fun achievementIcon(id: AchievementId): ImageVector = when (id) {
     AchievementId.BLOCK_MASTER -> Icons.Default.Block
     AchievementId.SCHEDULE_PRO -> Icons.Default.Schedule
     AchievementId.PERFECT_WEEK -> Icons.Default.CalendarToday
+    AchievementId.UNDER_LIMIT_14 -> Icons.Default.Insights
+    AchievementId.SCHEDULE_FIRST -> Icons.Default.Schedule
+    AchievementId.BLOCK_FIVE -> Icons.Default.Block
+    AchievementId.TWO_MONTHS -> Icons.Default.CalendarToday
+    AchievementId.POINTS_1000 -> Icons.Default.EmojiEvents
     AchievementId.LEGEND -> Icons.Default.Star
 }

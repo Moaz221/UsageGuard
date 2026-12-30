@@ -120,6 +120,43 @@ enum class AchievementId(
         AchievementTier.PLATINUM,
         7
     ),
+    // ─── إنجازات إضافية (مراجعة ٣٠ ديسمبر) ───
+    UNDER_LIMIT_14(
+        "Two Weeks Under Limit",
+        "Stay under your limit for 14 days",
+        "📉",
+        AchievementTier.BRONZE,
+        14
+    ),
+    SCHEDULE_FIRST(
+        "First Schedule",
+        "Create your first time-based rule",
+        "⏰",
+        AchievementTier.BRONZE,
+        1
+    ),
+    BLOCK_FIVE(
+        "Blocker",
+        "Block 5 apps at once",
+        "🚫",
+        AchievementTier.BRONZE,
+        5
+    ),
+    TWO_MONTHS(
+        "Two Months Tracking",
+        "Track your usage for 60 days",
+        "📅",
+        AchievementTier.GOLD,
+        60
+    ),
+    POINTS_1000(
+        "Point Collector",
+        "Collect 1000 points",
+        "🏅",
+        AchievementTier.GOLD,
+        1000
+    ),
+
     LEGEND(
         "Data Legend",
         "Unlock all other achievements",
