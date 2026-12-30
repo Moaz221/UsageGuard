@@ -17,6 +17,28 @@ val Context.settingsDataStore: DataStore<Preferences>
 
 class SettingsDataStore(private val context: Context) {
 
+    /**
+     * ترحيل مرة واحدة: النسخ القديمة كانت بتكتب DAILY كـdefault من غير ما المستخدم
+     * يختار حاجة، فالداشبورد كان بيحسب دورة يومية والإعدادات بتعرض شهري.
+     * لو مفيش flag إنه اختار بنفسه والقيمة DAILY ويوم 1 → نحولها MONTHLY/1.
+     * @return true لو اتعمل ترحيل
+     */
+    suspend fun migrateLegacyCycleIfNeeded(): Boolean {
+        var migrated = false
+        context.settingsDataStore.edit { prefs ->
+            val chosen = prefs[CYCLE_CHOSEN_KEY] ?: false
+            val period = prefs[LIMIT_PERIOD_KEY] ?: "MONTHLY"
+            val startDay = prefs[BILLING_CYCLE_START_DAY_KEY] ?: 1
+            if (!chosen && period == "DAILY" && startDay == 1) {
+                prefs[LIMIT_PERIOD_KEY] = "MONTHLY"
+                prefs[BILLING_CYCLE_START_DAY_KEY] = 1
+                prefs[CYCLE_CHOSEN_KEY] = true
+                migrated = true
+            }
+        }
+        return migrated
+    }
+
     companion object {
         // Data Limit
         val DATA_LIMIT_GB_KEY = doublePreferencesKey("data_limit_gb")
@@ -30,6 +52,8 @@ class SettingsDataStore(private val context: Context) {
         // ⭐ Billing Cycle
         val LIMIT_PERIOD_KEY = stringPreferencesKey("limit_period") // "DAILY", "WEEKLY", "MONTHLY"
         val BILLING_CYCLE_START_DAY_KEY = intPreferencesKey("billing_cycle_start_day") // 1-31
+        /** المستخدم غيّر الدورة بنفسه؟ (بنستخدمه عشان مانلمسش اختياره في الترحيل) */
+        val CYCLE_CHOSEN_KEY = booleanPreferencesKey("billing_cycle_chosen")
 
         // ⭐ Block Mode
         val BLOCK_MODE_KEY = stringPreferencesKey("block_mode") // "TOP_3", "VIDEO_ONLY", "ALL_LIMITED"
@@ -166,12 +190,14 @@ class SettingsDataStore(private val context: Context) {
     suspend fun saveLimitPeriod(period: String) {
         context.settingsDataStore.edit { prefs ->
             prefs[LIMIT_PERIOD_KEY] = period
+            prefs[CYCLE_CHOSEN_KEY] = true
         }
     }
 
     suspend fun saveBillingCycleStartDay(day: Int) {
         context.settingsDataStore.edit { prefs ->
             prefs[BILLING_CYCLE_START_DAY_KEY] = day.coerceIn(1, 31)
+            prefs[CYCLE_CHOSEN_KEY] = true
         }
     }
 

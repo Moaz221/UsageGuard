@@ -52,6 +52,8 @@ data class SettingsState(
     // ⭐ General
     val mobileDataWarningEnabled: Boolean = true,
     val dataShieldEnabled: Boolean = false,
+    /** القيم اللي فوق اتقرأت فعلاً من الستور (مش defaults) */
+    val isLoaded: Boolean = false,
 
     // ⭐ Smart Mode - Block all except active app
     val smartModeEnabled: Boolean = false

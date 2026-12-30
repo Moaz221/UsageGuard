@@ -34,7 +34,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     alertThresholdPercent = threshold,
                     autoBlockEnabled = autoBlock,
                     limitPeriod = getPeriodFromString(period),
-                    billingCycleStartDay = startDay
+                    billingCycleStartDay = startDay,
+                    isLoaded = true
                 ) }
             }.collect {}
         }

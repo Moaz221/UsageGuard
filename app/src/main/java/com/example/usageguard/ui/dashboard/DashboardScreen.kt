@@ -468,7 +468,7 @@ private fun ConsumptionCard(state: DashboardState, onTourAnchor: (Int, Rect) -> 
                 size = 92.dp,
                 stroke = 9.dp,
                 label = if (percent < 1) {
-                    String.format(Locale.US, "%.2f%%", state.usagePercentage())
+                    String.format(Locale.US, "%.2f%%", state.usagePercentageExact())
                 } else "$percent%"
             )
         }

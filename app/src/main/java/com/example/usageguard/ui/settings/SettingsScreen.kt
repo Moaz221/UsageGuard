@@ -218,7 +218,9 @@ private fun SettingsMainScreen(
         BlockMode.ALL_LIMITED -> stringResource(R.string.mode_all_limited)
     }
 
-    val cycleSummary = stringResource(R.string.settings_cycle_summary, periodName, java.lang.String.format(java.util.Locale.US, "%d", state.billingCycleStartDay))
+    // قبل ما القيمة توصل من الستور مانعرضش default مضلّل
+    val cycleSummary = if (!state.isLoaded) "…" else
+        stringResource(R.string.settings_cycle_summary, periodName, java.lang.String.format(java.util.Locale.US, "%d", state.billingCycleStartDay))
     val graceSummary = if (state.gracePeriodEnabled) {
         stringResource(R.string.settings_seconds, state.gracePeriodSeconds)
     } else {

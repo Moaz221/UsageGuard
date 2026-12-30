@@ -56,6 +56,12 @@ data class DashboardState(
         if (limitGB <= 0.0) return 0
         return ((totalUsedGB / limitGB) * 100).toInt().coerceIn(0, 100)
     }
+
+    /** نفس النسبة بس بالكسور: عشان تحت 1% تظهر 0.42% مش 0% */
+    fun usagePercentageExact(): Double {
+        if (limitGB <= 0.0) return 0.0
+        return ((totalUsedGB / limitGB) * 100).coerceIn(0.0, 100.0)
+    }
 }
 
 /** تطبيق في قايمة "مين بياكل الباقة" */

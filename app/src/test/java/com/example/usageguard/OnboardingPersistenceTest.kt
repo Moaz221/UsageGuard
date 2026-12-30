@@ -34,11 +34,15 @@ class OnboardingPersistenceTest {
         val after = runBlocking { PreferenceManager(app).isOnboardingCompleted.first() }
         println("AFTER=$after")
 
-        // ٤) والملف نفسه على الديسك
-        val files = File(app.filesDir, "datastore").listFiles()?.joinToString { it.name + ":" + it.length() }
-        println("DATASTORE_FILES=$files")
+        // ٤) والكتابة المتزامنة نفسها (SharedPreferences) وصلت الديسك
+        val spDir = File(app.dataDir, "shared_prefs").takeIf { it.exists() }
+            ?: File(app.filesDir.parentFile, "shared_prefs")
+        val spFiles = spDir.listFiles()?.joinToString { it.name }
+        println("SP_DIR=$spDir SP_FILES=$spFiles")
+        println("SYNC_READ=" + PreferenceManager(app).isOnboardingCompletedNow())
 
         assertTrue("الفلاج ماتحفظش", after)
-        assertTrue("ملف الداتا ستور مش موجود", files?.contains("settings") == true)
+        assertTrue("قارئ متزامن جديد ماقرأش الفلاج", PreferenceManager(app).isOnboardingCompletedNow())
+        assertTrue("ملف الفلاج المتزامن مش موجود", spFiles?.contains("intro_flags.xml") == true)
     }
 }
