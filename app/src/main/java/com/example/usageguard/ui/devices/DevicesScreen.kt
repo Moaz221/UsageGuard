@@ -355,14 +355,27 @@ private fun DeviceCard(
                         modifier = Modifier.weight(1f),
                         height = 5.dp
                     )
-                    Text(
-                        text = formatBytes(app.bytes),
-                        style = UgType.label,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.width(62.dp)
-                    )
+                    ValueColumn(bytes = app.bytes, estimated = app.estimated)
                 }
             }
+        }
+    }
+}
+
+/** عمود الرقم: عرضه ثابت في كل الصفوف، و«تقديري» تحت الرقم مش جنبه */
+@Composable
+private fun ValueColumn(bytes: Long, estimated: Boolean) {
+    Column(modifier = Modifier.width(84.dp)) {
+        Text(text = formatBytes(bytes), style = UgType.label, maxLines = 1)
+        if (estimated) {
+            Text(
+                text = stringResource(R.string.devices_estimated),
+                style = UgType.caption.copy(
+                    color = UgColors.Amber,
+                    fontWeight = FontWeight.Bold
+                ),
+                maxLines = 1
+            )
         }
     }
 }
@@ -447,11 +460,7 @@ private fun TopNetCard(apps: List<DeviceAppUsage>) {
                         modifier = Modifier.weight(1f),
                         height = 5.dp
                     )
-                    Text(
-                        text = formatBytes(app.bytes),
-                        style = UgType.label,
-                        modifier = Modifier.width(62.dp)
-                    )
+                    ValueColumn(bytes = app.bytes, estimated = app.estimated)
                 }
             }
         }

@@ -27,16 +27,24 @@ data class DevicesState(
     val topNetApps: List<DeviceAppUsage>
         get() {
             val totals = LinkedHashMap<String, Long>()
+            val estimated = HashSet<String>()
             devices.forEach { device ->
                 device.apps.forEach { app ->
                     if (app.bytes > 0L) {
                         totals[app.name] = (totals[app.name] ?: 0L) + app.bytes
+                        if (app.estimated || device.estimated) estimated.add(app.name)
                     }
                 }
             }
             return totals.entries
                 .sortedByDescending { it.value }
                 .take(5)
-                .map { DeviceAppUsage(name = it.key, bytes = it.value) }
+                .map {
+                    DeviceAppUsage(
+                        name = it.key,
+                        bytes = it.value,
+                        estimated = it.key in estimated
+                    )
+                }
         }
 }

@@ -7,7 +7,8 @@ import org.json.JSONObject
 data class DeviceAppUsage(
     val name: String,
     val seconds: Long = 0L,
-    val bytes: Long = 0L
+    val bytes: Long = 0L,
+    val estimated: Boolean = false
 )
 
 /**
@@ -39,6 +40,7 @@ data class DeviceSummary(
                     .put("name", app.name)
                     .put("seconds", app.seconds)
                     .put("bytes", app.bytes)
+                    .put("estimated", app.estimated)
             )
         }
         return JSONObject()
@@ -54,7 +56,7 @@ data class DeviceSummary(
 
     /** بصمة المحتوى: بنستخدمها عشان مانبعتش نفس الملخص مرتين */
     fun contentSignature(): String = "${id}|$day|$totalSeconds|$netBytes|" +
-        apps.joinToString(",") { "${it.name}:${it.seconds}:${it.bytes}" }
+        apps.joinToString(",") { "${it.name}:${it.seconds}:${it.bytes}:${it.estimated}" }
 
     companion object {
 
@@ -75,7 +77,8 @@ data class DeviceSummary(
                         DeviceAppUsage(
                             name = name,
                             seconds = app.optLong("seconds"),
-                            bytes = app.optLong("bytes")
+                            bytes = app.optLong("bytes"),
+                            estimated = app.optBoolean("estimated", false)
                         )
                     )
                 }

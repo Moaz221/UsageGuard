@@ -201,7 +201,7 @@ class DevicesProtocolTest {
         assertTrue(body.contains("\"day\":\"2026-12-31\""))
         assertTrue(body.contains("\"totalSeconds\":7320"))
         assertTrue(body.contains("\"netBytes\":845000000"))
-        assertTrue(body.contains("\"apps\":[{\"name\":\"Instagram\",\"seconds\":3120,\"bytes\":410000000}]"))
+        assertTrue(body.contains("\"apps\":[{\"name\":\"Instagram\",\"seconds\":3120,\"bytes\":410000000,\"estimated\":false}]"))
     }
 
     @Test

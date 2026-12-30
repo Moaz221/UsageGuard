@@ -60,7 +60,7 @@ class DevicesFullShotTest {
             totalSeconds = 14_580, netBytes = 2_460L * MB,
             apps = listOf(
                 DeviceAppUsage("Chrome", 7_200, 1_420L * MB),
-                DeviceAppUsage("Slack", 1_800, 320L * MB),
+                DeviceAppUsage("Slack", 1_800, 320L * MB, estimated = true),
                 DeviceAppUsage("Spotify", 1_200, 180L * MB)
             ),
             estimated = true
