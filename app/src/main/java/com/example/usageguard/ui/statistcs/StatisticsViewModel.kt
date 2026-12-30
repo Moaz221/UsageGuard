@@ -22,10 +22,26 @@ class StatisticsViewModel(
     private val _state = MutableStateFlow(StatisticsState())
     val state: StateFlow<StatisticsState> = _state.asStateFlow()
 
-    // ⭐ أسماء الشهور بلغة التطبيق (مش عربي ثابت)
-    private val monthNames: Array<String>
-        get() = java.text.DateFormatSymbols(java.util.Locale.getDefault()).months
-            .drop(1).toTypedArray()
+    /**
+     * أسماء الشهور بلغة التطبيق — ١٢ اسم بالظبط.
+     *
+     * قبل كده كانت `DateFormatSymbols(...).months.drop(1)`: على أندرويد، مصفوفة الشهور
+     * للغة التطبيق (ar) مش مضمون إن فيها العنصر الفاضي في الأول، فلو رجّعت ١٢ عنصر
+     * الـdrop(1) بيسيب ١١، و`monthNames[11]` (ديسمبر) بيرمي ArrayIndexOutOfBoundsException
+     * — وده كان بيحصل كل مرة الشاشة تتفتح في ديسمبر. دلوقتي بنبني ١٢ اسم بالـSimpleDateFormat
+     * مباشرة، ومفيش أي اعتماد على شكل المصفوفة.
+     */
+    private val monthNames: Array<String> by lazy {
+        val locale = java.util.Locale.getDefault()
+        val fmt = SimpleDateFormat("LLLL", locale)
+        Array(12) { m ->
+            val cal = Calendar.getInstance().apply {
+                set(Calendar.MONTH, m)
+                set(Calendar.DAY_OF_MONTH, 1)
+            }
+            fmt.format(cal.time)
+        }
+    }
 
     init {
         val today = Calendar.getInstance()
@@ -36,7 +52,7 @@ class StatisticsViewModel(
             it.copy(
                 selectedYear = year,
                 selectedMonth = month,
-                selectedMonthName = "${monthNames[month]} ${String.format(java.util.Locale.US, "%d", year)}"
+                selectedMonthName = "${monthNames.getOrElse(month) { "" }} ${String.format(java.util.Locale.US, "%d", year)}"
             )
         }
 
@@ -69,7 +85,7 @@ class StatisticsViewModel(
             it.copy(
                 selectedYear = year,
                 selectedMonth = month,
-                selectedMonthName = "${monthNames[month]} ${String.format(java.util.Locale.US, "%d", year)}"
+                selectedMonthName = "${monthNames.getOrElse(month) { "" }} ${String.format(java.util.Locale.US, "%d", year)}"
             )
         }
         loadMonthData(year, month)
@@ -97,7 +113,7 @@ class StatisticsViewModel(
             it.copy(
                 selectedYear = year,
                 selectedMonth = month,
-                selectedMonthName = "${monthNames[month]} ${String.format(java.util.Locale.US, "%d", year)}"
+                selectedMonthName = "${monthNames.getOrElse(month) { "" }} ${String.format(java.util.Locale.US, "%d", year)}"
             )
         }
         loadMonthData(year, month)
