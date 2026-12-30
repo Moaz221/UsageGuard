@@ -135,4 +135,11 @@
     <string name="bg_unblock">فك الحجب</string>
 
     <string name="bg_usage_empty_hint">مفيش استهلاك مسجّل في الفترة دي. لو الأرقام صفر في كل التطبيقات، اتأكد من صلاحية «الوصول للاستخدام» من الإعدادات.</string>
+
+    <string name="feedback_form_title">الفيدباك بقى على فورم جوجل</string>
+    <string name="feedback_form_desc">افتح الفورم، اكتب المشكلة أو الاقتراح أو التقييم، وابعته. بيوصلنا على طول.</string>
+    <string name="feedback_form_opens_browser">هيتفتح في المتصفح</string>
+    <string name="feedback_open_form">افتح فورم الفيدباك</string>
+    <string name="feedback_form_opened">اتفتح الفورم في المتصفح</string>
+    <string name="feedback_no_browser">مفيش متصفح على الجهاز يفتح الفورم</string>
 </resources>

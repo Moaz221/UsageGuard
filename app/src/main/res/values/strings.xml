@@ -131,4 +131,11 @@
     <string name="bg_unblock">Unblock</string>
 
     <string name="bg_usage_empty_hint">No usage recorded in this period. If every app shows zero, check the Usage Access permission in settings.</string>
+
+    <string name="feedback_form_title">Feedback is on a Google Form</string>
+    <string name="feedback_form_desc">Open the form, write the problem, suggestion or rating, and send it.</string>
+    <string name="feedback_form_opens_browser">Opens in the browser</string>
+    <string name="feedback_open_form">Open the feedback form</string>
+    <string name="feedback_form_opened">The form opened in the browser</string>
+    <string name="feedback_no_browser">No browser on this device to open the form</string>
 </resources>
