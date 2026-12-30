@@ -120,6 +120,9 @@ class ScreenshotTest {
     }
 
     @Test
+    fun navBar() = capture("19-navbar") { ShotNavBar(0) }
+
+    @Test
     fun feedbackShot() = capture("17-feedback") {
         com.example.usageguard.ui.feedback.FeedbackScreen(onBack = {})
     }

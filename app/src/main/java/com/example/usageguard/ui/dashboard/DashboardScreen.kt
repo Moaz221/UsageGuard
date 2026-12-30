@@ -109,6 +109,18 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.usageguard.ui.design.UgLoadingCentered
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.ui.graphics.graphicsLayer
 
 /**
  * ═══════════════════════════════════════════════
@@ -179,9 +191,10 @@ fun DashboardScreen(
     Scaffold(
         containerColor = UgColors.Bg,
         bottomBar = {
-            Column(modifier = Modifier.background(UgColors.Surface)) {
+            // الشريط عائم فوق المحتوى: مفيش خلفية مصمتة وراه
+            Column {
                 UsageGuardBanner()
-                UgBottomNavBar(
+                UgFloatingNavBar(
                     selectedIndex = selectedNavItem,
                     onItemClick = { selectedNavItem = it }
                 )
@@ -775,32 +788,66 @@ private enum class NavItem(val icon: ImageVector, val labelRes: Int) {
 }
 
 @Composable
-private fun UgBottomNavBar(selectedIndex: Int, onItemClick: (Int) -> Unit) {
-    NavigationBar(
-        containerColor = UgColors.Surface,
-        tonalElevation = 0.dp,
-        modifier = Modifier.clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+fun UgFloatingNavBar(selectedIndex: Int, onItemClick: (Int) -> Unit) {
+    val items = NavItem.entries
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .shadow(14.dp, RoundedCornerShape(34.dp))
+            .clip(RoundedCornerShape(34.dp))
+            .background(UgColors.Surface.copy(alpha = 0.94f))
+            .border(1.dp, UgColors.Line, RoundedCornerShape(34.dp))
+            .height(66.dp)
     ) {
-        NavItem.entries.forEachIndexed { index, item ->
-            NavigationBarItem(
-                icon = {
+        val itemWidth = maxWidth / items.size
+        // offset بيتعامل مع اتجاه الصفحة: في RTL x=0 هو أول تاب على اليمين
+        val targetX = itemWidth * selectedIndex
+        // Animatable بتبدأ من المكان الصح من أول فريم، وبعدها تتحرك بسلاسة لما التاب يتغير
+        val capsuleX = remember { Animatable(targetX.value) }
+        LaunchedEffect(targetX) {
+            capsuleX.animateTo(targetX.value, tween(durationMillis = 280, easing = FastOutSlowInEasing))
+        }
+
+        // الكبسولة الذهبية المليانة بتتحرك بسلاسة بين التابات
+        Box(
+            modifier = Modifier
+                .offset(x = capsuleX.value.dp)
+                .padding(horizontal = 6.dp, vertical = 7.dp)
+                .width(itemWidth - 12.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(28.dp))
+                .background(Brush.verticalGradient(listOf(UgColors.GoldLight, UgColors.Gold)))
+        )
+
+        Row(modifier = Modifier.fillMaxSize()) {
+            items.forEachIndexed { index, item ->
+                val active = index == selectedIndex
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable { onItemClick(index) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Icon(
                         imageVector = item.icon,
                         contentDescription = stringResource(item.labelRes),
-                        modifier = Modifier.size(21.dp)
+                        tint = if (active) UgColors.OnStatus else UgColors.TextMuted,
+                        modifier = Modifier.size(20.dp)
                     )
-                },
-                label = { Text(stringResource(item.labelRes), style = UgType.caption.copy(fontSize = 10.sp)) },
-                selected = selectedIndex == index,
-                onClick = { onItemClick(index) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = UgColors.Gold,
-                    selectedTextColor = UgColors.Gold,
-                    unselectedIconColor = UgColors.TextMuted,
-                    unselectedTextColor = UgColors.TextMuted,
-                    indicatorColor = UgColors.GoldSoft
-                )
-            )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = stringResource(item.labelRes),
+                        color = if (active) UgColors.OnStatus else UgColors.TextMuted,
+                        fontSize = 10.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }

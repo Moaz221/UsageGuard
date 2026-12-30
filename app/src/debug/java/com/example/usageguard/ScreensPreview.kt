@@ -121,3 +121,17 @@ fun ShotNotifCard(title: String, text: String, bigText: String) {
         }
     }
 }
+
+/** معاينة شريط التنقل العائم (التصميم ٥) على خلفية الشاشة */
+@Composable
+fun ShotNavBar(selectedIndex: Int = 0) {
+    Box(
+        Modifier.fillMaxSize().background(com.example.usageguard.ui.design.UgColors.Bg),
+        contentAlignment = androidx.compose.ui.Alignment.BottomCenter
+    ) {
+        com.example.usageguard.ui.dashboard.UgFloatingNavBar(
+            selectedIndex = selectedIndex,
+            onItemClick = {}
+        )
+    }
+}
