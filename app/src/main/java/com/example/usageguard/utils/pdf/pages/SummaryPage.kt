@@ -239,10 +239,10 @@ object SummaryPage {
 
         val detailsText = if (isOverLimit) {
             val overBy = data.totalUsageGB - data.limitGB
-            String.format(java.util.Locale.US, "زيادة %.2f GB — \u202A%d%%\u202C من الباقة", overBy, rawPercent)
+            String.format(java.util.Locale.US, "زيادة %.2f GB — %d٪ من الباقة", overBy, rawPercent)
         } else {
             val remaining = (data.limitGB - data.totalUsageGB).coerceAtLeast(0.0)
-            String.format(java.util.Locale.US, "فاضل %.2f GB — مستخدم \u202A%d%%\u202C", remaining, rawPercent)
+            String.format(java.util.Locale.US, "فاضل %.2f GB — مستخدم: %d٪", remaining, rawPercent)
         }
         canvas.drawText(detailsText, textX, cardRect.top + 80f, descPaint)
 

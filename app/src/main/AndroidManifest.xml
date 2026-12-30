@@ -53,7 +53,15 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity> <!-- ⭐ Widget Receiver -->
+        </activity>
+
+        <!-- شاشة الكراش: بتعرض الخطأ بالعربي بدل ما التطبيق يقفل -->
+        <activity
+            android:name=".CrashActivity"
+            android:exported="false"
+            android:theme="@style/Theme.UsageGuard" />
+
+        <!-- ⭐ Widget Receiver -->
         
         <receiver
             android:name=".ui.widgets.UsageWidgetReceiver"
