@@ -141,7 +141,6 @@ sealed class SettingsScreen(val titleRes: Int) {
     object History : SettingsScreen(R.string.history_title)
     object Permissions : SettingsScreen(R.string.settings_review_permissions)
     object RerunIntro : SettingsScreen(R.string.settings_rerun_onboarding)
-    object ResetTour : SettingsScreen(R.string.settings_tour_reset)
     object Language : SettingsScreen(R.string.lang_title)
     object BackgroundUsage : SettingsScreen(R.string.setting_background_usage)
     object Feedback : SettingsScreen(R.string.setting_feedback)
@@ -198,7 +197,6 @@ fun SettingsScreen(
             SettingsScreen.History -> BlockHistoryScreen(onBack = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Permissions -> PermissionScreen(onAllGranted = { currentScreen = SettingsScreen.Main })
             SettingsScreen.RerunIntro -> RerunIntroEffect(onDone = { currentScreen = SettingsScreen.Main })
-            SettingsScreen.ResetTour -> ResetTourEffect(onDone = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Language -> LanguageScreen(onBack = { currentScreen = SettingsScreen.Main })
             SettingsScreen.BackgroundUsage -> BackgroundUsageScreen(onBack = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Feedback -> com.example.usageguard.ui.feedback.FeedbackScreen(onBack = { currentScreen = SettingsScreen.Main })
@@ -259,7 +257,6 @@ private fun SettingsMainScreen(
             SettingsListItem(titleRes = R.string.setting_guide_privacy, subtitleRes = R.string.setting_guide_privacy_desc, icon = Icons.AutoMirrored.Filled.MenuBook, screen = SettingsScreen.UserGuide),
             SettingsListItem(titleRes = R.string.lang_title, subtitleRes = R.string.lang_subtitle, icon = Icons.Default.Language, screen = SettingsScreen.Language),
             SettingsListItem(titleRes = R.string.settings_rerun_onboarding, subtitleRes = R.string.settings_rerun_onboarding_desc, icon = Icons.Default.Replay, screen = SettingsScreen.RerunIntro),
-            SettingsListItem(titleRes = R.string.settings_tour_reset, subtitleRes = R.string.settings_tour_reset_desc, icon = Icons.Default.Info, screen = SettingsScreen.ResetTour)
         )
     }
 
@@ -1317,22 +1314,6 @@ private fun SmartModePermissionWarning(onClick: () -> Unit) {
 }
 
 /** «اعرض التلميحات تاني»: نشيل علامة المشاهدة من كل الشاشات */
-@Composable
-private fun ResetTourEffect(onDone: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) {
-        com.example.usageguard.ui.tour.TourPrefs(context).resetAll()
-        val toast = android.widget.Toast.makeText(
-            context,
-            context.getString(R.string.settings_tour_reset_done),
-            android.widget.Toast.LENGTH_SHORT
-        )
-        toast.setGravity(android.view.Gravity.BOTTOM, 0, 220)   // فوق الـbottom nav
-        toast.show()
-        onDone()
-        (context as? android.app.Activity)?.recreate()
-    }
-}
 
 @Composable
 private fun RerunIntroEffect(onDone: () -> Unit) {

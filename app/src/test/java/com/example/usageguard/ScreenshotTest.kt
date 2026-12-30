@@ -120,9 +120,6 @@ class ScreenshotTest {
     }
 
     @Test
-    fun tourShot() = capture("22-tour") { ShotTour() }
-
-    @Test
     fun exportShot() = capture("08-export") {
         com.example.usageguard.ui.export.ExportScreen(
             onBack = {},
@@ -134,24 +131,6 @@ class ScreenshotTest {
     fun schedulesShot() = capture("20-schedules") {
         com.example.usageguard.ui.schedules.SchedulesScreen(onBack = {})
     }
-
-    @Test
-    fun navStyle1() = capture("26-nav-1") { ShotNavStyle("1", com.example.usageguard.ui.dashboard.NavStyle.FIT_CAPSULE) }
-
-    @Test
-    fun navStyle2() = capture("26-nav-2") { ShotNavStyle("2", com.example.usageguard.ui.dashboard.NavStyle.UNDERLINE) }
-
-    @Test
-    fun navStyle3() = capture("26-nav-3") { ShotNavStyle("3", com.example.usageguard.ui.dashboard.NavStyle.ICON_CIRCLE) }
-
-    @Test
-    fun navStyle4() = capture("26-nav-4") { ShotNavStyle("4", com.example.usageguard.ui.dashboard.NavStyle.GLOW) }
-
-    @Test
-    fun navStyle5() = capture("26-nav-5") { ShotNavStyle("5", com.example.usageguard.ui.dashboard.NavStyle.OUTLINE) }
-
-    @Test
-    fun navStyle6() = capture("26-nav-6") { ShotNavStyle("6", com.example.usageguard.ui.dashboard.NavStyle.LIFT_DOT) }
 
     @Test
     fun navBar() = capture("19-navbar") { ShotNavBar(0) }

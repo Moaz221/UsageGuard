@@ -68,6 +68,10 @@ import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.utils.DataSizeFormatter
 import java.util.Calendar
 import com.example.usageguard.ui.design.UgLoadingCentered
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.usageguard.ui.design.UgColors
 
 // ═══════════════════════════════════════════════
 // ★★★ Statistics Screen - التصميم التاني ★★★
@@ -173,12 +177,6 @@ fun StatisticsScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
-
-        // ⭐ تلميحات شاشة الإحصائيات: أول مرة بس
-        com.example.usageguard.ui.tour.ScreenTour(
-            screen = com.example.usageguard.ui.tour.TourScreen.STATISTICS,
-            steps = com.example.usageguard.ui.tour.Tours.statistics
-        )
     }
 }
 
@@ -241,41 +239,25 @@ private fun MonthSelector(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            IconButton(onClick = onPrevious) {
-                Icon(
-                    imageVector = Icons.Default.ChevronLeft,
-                    contentDescription = "الشهر السابق",
-                    tint = AppColors.AccentGold,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+            // سهم واضح في دايرة ذهبية: الشهر السابق
+            MonthArrow(onClick = onPrevious, previous = true)
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "",
-                    fontSize = 18.sp
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = monthName,
-                    color = AppColors.TextWhite,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Text(
+                text = monthName,
+                color = AppColors.TextWhite,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
 
-            IconButton(onClick = onNext) {
-                Icon(
-                    imageVector = Icons.Default.ChevronRight,
-                    contentDescription = "الشهر التالي",
-                    tint = AppColors.AccentGold,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+            MonthArrow(onClick = onNext, previous = false)
         }
     }
 }
@@ -948,3 +930,23 @@ private fun MonthlyComparisonCard(
 
 /** رقم + وحدة باتجاه LTR جوه نص عربي */
 private fun ltr(value: String): String = "\u202A$value\u202C"
+
+/** سهم تنقّل الشهر: دايرة ذهبية خفيفة وسهم واضح */
+@Composable
+private fun MonthArrow(onClick: () -> Unit, previous: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(UgColors.Gold.copy(alpha = 0.14f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = if (previous) Icons.Default.ChevronLeft else Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = UgColors.Gold,
+            modifier = Modifier.size(24.dp)
+        )
+    }
+}
