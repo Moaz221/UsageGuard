@@ -66,6 +66,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.usageguard.R
 import com.example.usageguard.utils.PermissionUtils
+import androidx.compose.ui.text.style.TextOverflow
 
 // 🎨 ألوان
 private val BgGradient1 = Color(0xFF0F1729)
@@ -559,7 +560,7 @@ private fun EnhancedPermissionCard(
                             color = White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 2,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -622,7 +623,7 @@ private fun StatusBadge(isGranted: Boolean, status: PermissionStatus) {
             color = color,
             fontSize = 9.sp,
             fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
             softWrap = false
         )
     }

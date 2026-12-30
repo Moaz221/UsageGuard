@@ -62,6 +62,7 @@ import com.example.usageguard.ui.theme.AppColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun AchievementsScreen(
@@ -590,7 +591,7 @@ private fun AchievementCard(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                maxLines = 1
+                maxLines = 1, overflow = TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -601,7 +602,7 @@ private fun AchievementCard(
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                maxLines = 2
+                maxLines = 2, overflow = TextOverflow.Ellipsis
             )
 
             if (achievement.isUnlocked && achievement.unlockedAt != null) {

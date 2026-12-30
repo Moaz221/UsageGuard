@@ -46,6 +46,7 @@ import com.example.usageguard.R
 import com.example.usageguard.ui.components.AppIcon
 import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.utils.PermissionUtils
+import androidx.compose.ui.text.style.TextOverflow
 
 // ═══════════════════════════════════════════════
 // Usage Category Model
@@ -537,14 +538,18 @@ private fun GroupedAppRow(
                     color = AppColors.TextWhite,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f, fill = false)
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = app.formattedUsage(),
                     color = if (isOverLimit) AppColors.Red else AppColors.TextWhite,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -592,7 +597,9 @@ private fun GroupedAppRow(
                 Text(
                     text = app.lastUsed,
                     color = AppColors.TextGray,
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -737,12 +744,16 @@ private fun SetLimitDialog(
                             text = app.name,
                             color = AppColors.TextWhite,
                             fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = stringResource(R.string.apps_current, app.formattedUsage()),
                             color = AppColors.AccentGold,
-                            fontSize = 13.sp
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.data.model.AppCategory
 import com.example.usageguard.ui.components.AppIcon
 import com.example.usageguard.ui.theme.AppColors
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun CategoriesScreen(
@@ -387,7 +388,7 @@ private fun AppInCategoryRow(
                 color = AppColors.TextWhite,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1
+                maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             if (app.usageBytes > 0) {
                 Text(

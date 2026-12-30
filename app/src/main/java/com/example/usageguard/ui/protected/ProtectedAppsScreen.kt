@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.ui.components.AppIcon
 import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.R
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun ProtectedAppsScreen(
@@ -345,7 +346,7 @@ private fun ProtectedAppRow(
                     color = AppColors.TextWhite,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.text.style.TextOverflow
 
 class BlockHistoryViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -180,13 +181,15 @@ private fun BlockEventRow(event: BlockEvent, appLabel: String) {
                     text = appLabel,
                     color = AppColors.TextWhite,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${formatTime(event.timestamp)} · ${reasonLabel(event.reason)}",
                     color = AppColors.TextGray,
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
         }

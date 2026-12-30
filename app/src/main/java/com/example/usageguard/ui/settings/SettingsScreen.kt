@@ -116,6 +116,7 @@ import com.example.usageguard.ui.schedules.SchedulesScreen
 import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.utils.AppLocale
 import com.example.usageguard.utils.PermissionUtils
+import androidx.compose.ui.text.style.TextOverflow
 
 sealed class SettingsScreen(val titleRes: Int) {
     object Main : SettingsScreen(R.string.settings_title)
@@ -490,8 +491,14 @@ private fun SettingsListItemRow(item: SettingsListItem, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             val title = item.titleRes?.let { stringResource(it) } ?: item.titleString
             val subtitle = item.subtitleRes?.let { stringResource(it) } ?: item.subtitleString
-            Text(text = title, color = AppColors.TextWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(text = subtitle, color = AppColors.TextGray, fontSize = 12.sp)
+            Text(
+                text = title, color = AppColors.TextWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle, color = AppColors.TextGray, fontSize = 12.sp,
+                maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
         }
         Icon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = AppColors.AccentGold.copy(alpha = 0.5f), modifier = Modifier.size(20.dp))
     }

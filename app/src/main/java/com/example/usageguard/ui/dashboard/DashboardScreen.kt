@@ -104,6 +104,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * ═══════════════════════════════════════════════
@@ -586,7 +587,7 @@ private fun TopAppsCard(apps: List<TopAppUsage>, onClick: () -> Unit, modifier: 
                         app.name,
                         style = UgType.body.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.width(78.dp),
-                        maxLines = 1
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     UgBar(
                         progress = app.bytes.toFloat() / max,
@@ -682,7 +683,7 @@ private fun LimitsCard(rows: List<AppLimitRow>, onOpenApps: () -> Unit) {
                         row.name,
                         style = UgType.body.copy(fontWeight = FontWeight.SemiBold),
                         modifier = Modifier.weight(1f),
-                        maxLines = 1
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         ltr(stringResource(R.string.dash_per_day, formatBytes(row.limitGB * GB))),
