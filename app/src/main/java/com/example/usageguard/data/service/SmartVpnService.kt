@@ -33,6 +33,7 @@ import com.example.usageguard.data.settings.SettingsDataStore
 import com.example.usageguard.utils.BillingCycle
 import com.example.usageguard.utils.ForegroundAppDetector
 import com.example.usageguard.utils.LimitEvaluator
+import com.example.usageguard.utils.SmartModeWhitelist
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -351,8 +352,17 @@ class SmartVpnService : VpnService() {
 
     private suspend fun startSmartModeVpn() {
         val currentApp = foregroundDetector.getCurrentForegroundApp()
-        lastForegroundApp = currentApp
         Log.d(TAG, "🎯 Smart Mode: current foreground = $currentApp")
+
+        // 🛡️ أمان: لو ماعرفناش التطبيق اللي قدام المستخدم، الحجب الكامل هيقفل الموبايل
+        // (كيبورد، إشعارات، شبكة) — في الحالة دي نرجع لـmonitor-only
+        if (!SmartModeWhitelist.canBlockEverythingExcept(currentApp)) {
+            Log.w(TAG, "⚠️ Smart Mode: no known foreground app → monitor-only (safe fallback)")
+            startMonitorOnlyMode()
+            return
+        }
+
+        lastForegroundApp = currentApp
         establishSmartVpn(currentApp)
         startSmartModeMonitor()
     }
@@ -372,19 +382,20 @@ class SmartVpnService : VpnService() {
                 builder.addDisallowedApplication(packageName)
             } catch (_: Exception) {}
             
-            protectedApps.forEach { protectedPkg ->
-                if (isPackageInstalled(protectedPkg)) {
-                    try {
-                        builder.addDisallowedApplication(protectedPkg)
-                        Log.d(TAG, "🛡️ Protected (whitelisted): $protectedPkg")
-                    } catch (e: Exception) {
-                        Log.e(TAG, "❌ Failed to whitelist protected: $protectedPkg", e)
-                    }
+            // 🛡️ النظام + الكيبورد + اللانشر + خدمات الخلفية: دول مايتحجبوش أبدًا
+            val whitelist = smartModeWhitelist(protectedApps)
+
+            whitelist.forEach { allowedPkg ->
+                if (allowedPkg == packageName) return@forEach
+                try {
+                    builder.addDisallowedApplication(allowedPkg)
+                } catch (e: Exception) {
+                    Log.e(TAG, "❌ Failed to whitelist: $allowedPkg", e)
                 }
             }
-            
-            if (allowedApp != null && allowedApp != packageName && 
-                !protectedApps.contains(allowedApp) && isPackageInstalled(allowedApp)) {
+            Log.d(TAG, "🛡️ Smart Mode whitelist: ${whitelist.size} package(s)")
+
+            if (allowedApp != null && allowedApp != packageName && isPackageInstalled(allowedApp)) {
                 try {
                     builder.addDisallowedApplication(allowedApp)
                     Log.d(TAG, "✅ Active app allowed: $allowedApp")
@@ -433,7 +444,11 @@ class SmartVpnService : VpnService() {
             while (isActive && isRunning) {
                 try {
                     val currentApp = foregroundDetector.getCurrentForegroundApp()
-                    if (currentApp != null && currentApp != lastForegroundApp && currentApp != packageName) {
+                    if (currentApp == null) {
+                        // مش عارفين مين قدام المستخدم: مانعملش restart بحجب كامل
+                        pendingForegroundApp = null
+                        pendingForegroundCount = 0
+                    } else if (currentApp != lastForegroundApp && currentApp != packageName) {
                         // التطبيق لازم يفضل في المقدمة دورتين ورا بعض قبل ما نعيد بناء الـtunnel،
                         // عشان إشعار أو keyboard أو switch سريع مايعملش restart للـVPN
                         if (currentApp == pendingForegroundApp) {
@@ -597,6 +612,40 @@ class SmartVpnService : VpnService() {
             (MONITOR_INTERVAL_MS / 1000L).toInt()
         }
         return (seconds * 1000L).coerceAtLeast(MIN_MONITOR_INTERVAL_MS)
+    }
+
+    /** التطبيقات اللي الوضع الذكي بيسيبها من غير حجب (نظام/كيبورد/لانشر/خدمات خلفية) */
+    private fun smartModeWhitelist(protectedApps: Set<String>): Set<String> {
+        val apps = try {
+            packageManager.getInstalledApplications(0).map { info ->
+                SmartModeWhitelist.InstalledApp(
+                    packageName = info.packageName,
+                    isSystem = (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
+                    hasLauncherActivity = packageManager.getLaunchIntentForPackage(info.packageName) != null
+                )
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Failed to list installed apps: ${e.message}")
+            emptyList()
+        }
+
+        val imePackages = try {
+            val imm = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            (imm?.enabledInputMethodList.orEmpty() + imm?.inputMethodList.orEmpty())
+                .map { it.packageName }
+                .toSet()
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Failed to read IMEs: ${e.message}")
+            emptySet()
+        }
+
+        return SmartModeWhitelist.compute(
+            apps = apps,
+            imePackages = imePackages,
+            launcherPackages = launcherPackages(),
+            protectedPackages = protectedApps,
+            selfPackage = packageName
+        )
     }
 
     /** كل التطبيقات اللي بتشتغل كـLauncher — ممنوع حجبها */

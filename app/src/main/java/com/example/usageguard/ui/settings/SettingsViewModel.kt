@@ -230,10 +230,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(smartModeEnabled = enabled) }
         viewModelScope.launch {
             settingsDataStore.saveSmartModeEnabled(enabled)
-
-            // ⭐ تنبيه الـ VPN service لإعادة التشغيل بالـ mode الجديد
-            val intent = android.content.Intent("com.example.usageguard.UPDATE_BLOCK_LIST")
-            getApplication<Application>().sendBroadcast(intent)
+            // ⭐ التنفيذ فورًا: لو الدرع شغال نعيد بناءه بالوضع الجديد، ولو مقفول نشغّله
+            com.example.usageguard.utils.ShieldController.applySmartModeChange(getApplication(), enabled)
         }
     }
 

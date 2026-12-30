@@ -54,12 +54,41 @@ object LimitEvaluator {
         "com.android.launcher3"
     )
 
+    /**
+     * بادئات البنية التحتية اللي بتموت لو اتحجبت: اتصال، شبكة، إشعارات، أذونات، كيبورد.
+     * ⚠️ ممنوع نحط "com.android." كله هنا: كان بيخلي Chrome وباقي تطبيقات النظام
+     * مستحيل تتحجب حتى لو المستخدم طلب بنفسه.
+     */
     private val CRITICAL_PREFIXES = listOf(
-        "com.android.",
-        "android.",
+        "com.android.systemui",
+        "com.android.phone",
+        "com.android.settings",
+        "com.android.shell",
+        "com.android.bluetooth",
+        "com.android.networkstack",
+        "com.android.providers.",
+        "com.android.server.",
+        "com.android.internal.",
+        "com.android.permissioncontroller",
+        "com.android.nfc",
+        "com.android.ims",
+        "com.android.cellbroadcast",
+        "com.android.keychain",
+        "com.android.certinstaller",
+        "com.android.stk",
+        "com.android.emergency",
+        "com.android.dynsystem",
+        "com.android.vpndialogs",
+        "com.android.wallpaper",
+        "com.android.launcher",
+        "com.android.inputmethod",
         "com.google.android.gms",
         "com.google.android.gsf",
-        "com.google.android.packageinstaller"
+        "com.google.android.packageinstaller",
+        "com.google.android.setupwizard",
+        "com.google.android.networkstack",
+        "com.google.android.permissioncontroller",
+        "com.google.android.apps.nexuslauncher"
     )
 
     fun isCritical(packageName: String): Boolean =

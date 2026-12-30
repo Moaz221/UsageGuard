@@ -46,5 +46,10 @@ class AutoBlockSafetyTest {
         assertTrue(LimitEvaluator.isCritical("com.android.phone"))
         assertTrue(LimitEvaluator.isCritical("com.google.android.gsf"))
         assertFalse(LimitEvaluator.isCritical("com.instagram.android"))
+        // تطبيقات النظام اللي ليها واجهة ينفع تتحجب (زي Chrome) — البنية التحتية لأ
+        assertFalse(LimitEvaluator.isCritical("com.android.chrome"))
+        assertTrue(LimitEvaluator.isCritical("com.android.systemui"))
+        assertTrue(LimitEvaluator.isCritical("com.android.bluetooth"))
+        assertTrue(LimitEvaluator.isCritical("com.android.networkstack"))
     }
 }

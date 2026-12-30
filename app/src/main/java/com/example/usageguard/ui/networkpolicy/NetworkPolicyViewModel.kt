@@ -75,9 +75,8 @@ class NetworkPolicyViewModel(application: Application) : AndroidViewModel(applic
     fun disableSmartMode() {
         viewModelScope.launch {
             settingsStore.saveSmartModeEnabled(false)
-            // ابعت broadcast للـ VPN service
-            val intent = android.content.Intent("com.example.usageguard.UPDATE_BLOCK_LIST")
-            context.sendBroadcast(intent)
+            // ارجع للوضع العادي فورًا
+            com.example.usageguard.utils.ShieldController.applySmartModeChange(context)
         }
     }
 
