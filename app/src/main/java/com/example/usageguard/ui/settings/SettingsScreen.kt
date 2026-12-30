@@ -1300,12 +1300,15 @@ private fun ResetTourEffect(onDone: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
         com.example.usageguard.ui.tour.TourPrefs(context).resetAll()
-        android.widget.Toast.makeText(
+        val toast = android.widget.Toast.makeText(
             context,
             context.getString(R.string.settings_tour_reset_done),
             android.widget.Toast.LENGTH_SHORT
-        ).show()
+        )
+        toast.setGravity(android.view.Gravity.BOTTOM, 0, 220)   // فوق الـbottom nav
+        toast.show()
         onDone()
+        (context as? android.app.Activity)?.recreate()
     }
 }
 
@@ -1315,6 +1318,8 @@ private fun RerunIntroEffect(onDone: () -> Unit) {
     LaunchedEffect(Unit) {
         PreferenceManager(context).resetIntro()
         onDone()
+        // إعادة بناء الشاشة عشان التطبيق يقرأ الفلاج من جديد ويفتح الترحيب فعلاً
+        (context as? android.app.Activity)?.recreate()
     }
 }
 
