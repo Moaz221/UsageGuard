@@ -93,7 +93,7 @@ object LineChart {
                         isAntiAlias = true
                     }
                     canvas.drawText(
-                        "%.1f".format(gridValue),
+                        String.format(java.util.Locale.US, "%.1f", gridValue),
                         chartLeft - 5f,
                         gridY + 3f,
                         labelPaint

@@ -231,7 +231,7 @@ class UsageWidget : GlanceAppWidget() {
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = "%.1f".format(usedGB),
+                            text = String.format(java.util.Locale.US, "%.1f", usedGB),
                             style = TextStyle(
                                 color = textWhite,
                                 fontSize = 36.sp,
@@ -336,7 +336,7 @@ class UsageWidget : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "%.1f".format(remainingGB),
+                        text = String.format(java.util.Locale.US, "%.1f", remainingGB),
                         style = TextStyle(
                             color = green,
                             fontSize = 14.sp,
@@ -366,7 +366,7 @@ class UsageWidget : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "%.1f".format(usedGB),
+                        text = String.format(java.util.Locale.US, "%.1f", usedGB),
                         style = TextStyle(
                             color = gold,
                             fontSize = 14.sp,
@@ -396,7 +396,7 @@ class UsageWidget : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "%.0f".format(limitGB),
+                        text = String.format(java.util.Locale.US, "%.0f", limitGB),
                         style = TextStyle(
                             color = textWhite,
                             fontSize = 14.sp,

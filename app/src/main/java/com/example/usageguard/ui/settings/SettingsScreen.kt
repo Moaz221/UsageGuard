@@ -138,9 +138,11 @@ sealed class SettingsScreen(val titleRes: Int) {
 
 @Composable
 fun SettingsScreen(
-    viewModel: SettingsViewModel = viewModel()
+    viewModel: SettingsViewModel = viewModel(),
+    previewState: SettingsState? = null
 ) {
-    val state by viewModel.state.collectAsState()
+    val vmState by viewModel.state.collectAsState()
+    val state = previewState ?: vmState
     var currentScreen by remember { mutableStateOf<SettingsScreen>(SettingsScreen.Main) }
     var searchQuery by remember { mutableStateOf("") }
 

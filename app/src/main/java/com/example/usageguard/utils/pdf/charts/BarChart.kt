@@ -94,7 +94,7 @@ object BarChart {
                     isAntiAlias = true
                 }
                 canvas.drawText(
-                    "%.1f".format(gridValue),
+                    String.format(java.util.Locale.US, "%.1f", gridValue),
                     chartLeft - 4f,
                     y + 3f,
                     labelPaint
@@ -154,7 +154,7 @@ object BarChart {
                     }
                     val barTop = chartBottom - chartHeight * (bar.value / maxValue).toFloat()
                     canvas.drawText(
-                        "%.1f".format(bar.value),
+                        String.format(java.util.Locale.US, "%.1f", bar.value),
                         groupCenterX,
                         barTop - 4f,
                         valuePaint

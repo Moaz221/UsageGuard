@@ -72,9 +72,11 @@ class BlockHistoryViewModel(application: Application) : AndroidViewModel(applica
 @Composable
 fun BlockHistoryScreen(
     onBack: () -> Unit,
-    viewModel: BlockHistoryViewModel = viewModel()
+    viewModel: BlockHistoryViewModel = viewModel(),
+    previewEvents: List<BlockEvent>? = null
 ) {
-    val events by viewModel.events.collectAsState()
+    val vmEvents by viewModel.events.collectAsState()
+    val events = previewEvents ?: vmEvents
     val context = LocalContext.current
 
     Scaffold(
@@ -198,13 +200,14 @@ private fun reasonLabel(reason: BlockReason): String = when (reason) {
 }
 
 private fun formatTime(timestamp: Long): String =
-    SimpleDateFormat("d MMM · HH:mm", Locale.getDefault()).format(Date(timestamp))
+    SimpleDateFormat("d MMM · HH:mm", Locale.forLanguageTag("ar-EG-u-nu-latn")).format(Date(timestamp))
 
 private fun resolveLabel(context: android.content.Context, packageName: String): String {
     return try {
         val pm = context.packageManager
         pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
     } catch (e: Exception) {
-        packageName
+        // لو التطبيق اتشال من الجهاز: اسم مقروء بدل الباكدج
+        packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() }
     }
 }

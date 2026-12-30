@@ -31,22 +31,24 @@ object PdfStyleKit {
     // ═══════════════════════════════════════════════
     object Colors {
         // Brand Gold
-        val GOLD_LIGHT = Color.parseColor("#F4C430")
-        val GOLD = Color.parseColor("#D4A017")
-        val GOLD_DARK = Color.parseColor("#B8860B")
-        val GOLD_DEEP = Color.parseColor("#8B6914")
+        val GOLD_LIGHT = Color.parseColor("#FFD469")
+        val GOLD = Color.parseColor("#F5B31B")
+        val GOLD_DARK = Color.parseColor("#E8A311")
+        val GOLD_DEEP = Color.parseColor("#B8790C")
 
         // Backgrounds
-        val BG_WHITE = Color.parseColor("#FFFFFF")
-        val BG_CREAM = Color.parseColor("#FFFBF0")
-        val BG_LIGHT = Color.parseColor("#F8F8F8")
-        val BG_GRAY = Color.parseColor("#F0F0F0")
+        // دارك زي التطبيق: #0B0B10 خلفية، #13131B كارت، #23232B خط
+        val BG_WHITE = Color.parseColor("#0B0B10")
+        val BG_CREAM = Color.parseColor("#12121A")
+        val BG_LIGHT = Color.parseColor("#13131B")
+        val BG_GRAY = Color.parseColor("#1B1B24")
+        val LINE = Color.parseColor("#23232B")
 
         // Text
-        val TEXT_PRIMARY = Color.parseColor("#1A1A1A")
-        val TEXT_SECONDARY = Color.parseColor("#4A4A4A")
+        val TEXT_PRIMARY = Color.parseColor("#F5F5F5")
+        val TEXT_SECONDARY = Color.parseColor("#C9C9D1")
         val TEXT_MUTED = Color.parseColor("#8E8E93")
-        val TEXT_LIGHT = Color.parseColor("#B0B0B0")
+        val TEXT_LIGHT = Color.parseColor("#5F5F6A")
 
         // Status
         val SUCCESS = Color.parseColor("#34C759")

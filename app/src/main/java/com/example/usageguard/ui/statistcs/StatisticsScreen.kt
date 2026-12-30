@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.usageguard.data.repository.DailyUsageData
 import com.example.usageguard.data.repository.MonthlyUsageData
+import com.example.usageguard.ui.statistics.StatisticsState
 import com.example.usageguard.ui.statistics.StatisticsViewModel
 import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.utils.DataSizeFormatter
@@ -71,9 +72,11 @@ import java.util.Calendar
 @Composable
 fun StatisticsScreen(
     viewModel: StatisticsViewModel,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    previewState: StatisticsState? = null
 ) {
-    val state by viewModel.state.collectAsState()
+    val vmState by viewModel.state.collectAsState()
+    val state = previewState ?: vmState
 
     Box(
         modifier = Modifier
@@ -358,8 +361,8 @@ private fun TotalUsageCard(
                 // WiFi bar
                 UsageSplitRow(
                     icon = Icons.Default.Wifi,
-                    label = "WiFi",
-                    value = DataSizeFormatter.format(wifiGB),
+                    label = stringResource(R.string.stats_wifi),
+                    value = ltr(DataSizeFormatter.format(wifiGB)),
                     progress = wifiPercent,
                     color = AppColors.AccentGold
                 )
@@ -369,8 +372,8 @@ private fun TotalUsageCard(
                 // Mobile bar
                 UsageSplitRow(
                     icon = Icons.Default.SignalCellularAlt,
-                    label = "Mobile",
-                    value = DataSizeFormatter.format(mobileGB),
+                    label = stringResource(R.string.stats_mobile),
+                    value = ltr(DataSizeFormatter.format(mobileGB)),
                     progress = mobilePercent,
                     color = AppColors.Orange
                 )
@@ -665,7 +668,7 @@ private fun TopUsageDaysCard(
     formatBytes: (Long) -> String,
     formatDate: (Long) -> String
 ) {
-    val medals = listOf("🥇", "🥈", "🥉")
+    val medals = listOf("1", "2", "3")
     val colors = listOf(AppColors.AccentGold, AppColors.AccentLight, AppColors.Orange)
 
     Card(
@@ -914,3 +917,7 @@ private fun MonthlyComparisonCard(
         }
     }
 }
+
+
+/** رقم + وحدة باتجاه LTR جوه نص عربي */
+private fun ltr(value: String): String = "\u202A$value\u202C"

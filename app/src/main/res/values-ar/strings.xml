@@ -435,4 +435,9 @@
         <item quantity="many">فاضل %1$d يوم</item>
         <item quantity="other">فاضل %1$d يوم</item>
     </plurals>
-</resources>
+
+    <string name="stats_wifi">واي فاي</string>
+    <string name="stats_mobile">موبايل</string>
+
+    <string name="dash_wifi_note">واي فاي: %1$s — مش محسوب في الباقة</string>
+ <string name="dash_today_usage">استهلاك النهاردة</string>  <string name="dash_today_breakdown">موبايل %1$s · واي فاي %2$s</string>  <string name="dash_plan_line">الباقة %1$s · فاضل %2$s · %3$d أيام على آخر الدورة</string>  <string name="dash_from_mobile_plan">من باقة الموبايل</string>  <string name="dash_today_usage">استهلاك النهاردة</string>  <string name="dash_today_breakdown">موبايل %1$s · واي فاي %2$s</string>  <string name="dash_plan_line">الباقة %1$s · فاضل %2$s · %3$d أيام على آخر الدورة</string>  <string name="dash_from_mobile_plan">من باقة الموبايل</string>  <string name="dash_network_split_cycle">توزيع استهلاك الدورة</string> </resources>

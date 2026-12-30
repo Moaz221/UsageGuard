@@ -31,7 +31,7 @@ object CoverPage {
             colors = intArrayOf(
                 Color.parseColor("#FFFBF0"),
                 Color.parseColor("#FFF5DC"),
-                Color.WHITE
+                PdfStyleKit.Colors.BG_WHITE
             ),
             vertical = true
         )
@@ -99,7 +99,7 @@ object CoverPage {
             canvas = canvas,
             rect = cardRect,
             cornerRadius = 16f,
-            backgroundColor = Color.WHITE,
+            backgroundColor = PdfStyleKit.Colors.BG_LIGHT,
             shadowEnabled = true,
             borderColor = PdfStyleKit.Colors.GOLD
         )
@@ -167,7 +167,7 @@ object CoverPage {
             textSize = 56f
         }
         canvas.drawText(
-            "%.2f".format(data.totalUsageGB),
+            String.format(java.util.Locale.US, "%.2f", data.totalUsageGB),
             cardRect.centerX() - 25f,
             cardRect.top + 155f,
             totalPaint
@@ -178,7 +178,7 @@ object CoverPage {
             color = PdfStyleKit.Colors.GOLD_DARK
             textSize = 18f
         }
-        val totalWidth = totalPaint.measureText("%.2f".format(data.totalUsageGB))
+        val totalWidth = totalPaint.measureText(String.format(java.util.Locale.US, "%.2f", data.totalUsageGB))
         canvas.drawText(
             "GB",
             cardRect.centerX() - 25f + totalWidth / 2f + 8f,
@@ -298,7 +298,7 @@ object CoverPage {
                 canvas = canvas,
                 rect = rect,
                 cornerRadius = 10f,
-                backgroundColor = Color.WHITE,
+                backgroundColor = PdfStyleKit.Colors.BG_LIGHT,
                 shadowEnabled = true
             )
 

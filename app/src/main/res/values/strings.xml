@@ -456,4 +456,9 @@
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
     </plurals>
-</resources>
+
+    <string name="stats_wifi">WiFi</string>
+    <string name="stats_mobile">Mobile</string>
+
+    <string name="dash_wifi_note">WiFi: %1$s — not counted in the plan</string>
+ <string name="dash_today_usage">Usage today</string>  <string name="dash_today_breakdown">Mobile %1$s · WiFi %2$s</string>  <string name="dash_plan_line">Plan %1$s · %2$s left · %3$d days to cycle end</string>  <string name="dash_from_mobile_plan">of the mobile plan</string>  <string name="dash_today_usage">Usage today</string>  <string name="dash_today_breakdown">Mobile %1$s · WiFi %2$s</string>  <string name="dash_plan_line">Plan %1$s · %2$s left · %3$d days to cycle end</string>  <string name="dash_from_mobile_plan">of the mobile plan</string>  <string name="dash_network_split_cycle">Cycle usage split</string> </resources>
