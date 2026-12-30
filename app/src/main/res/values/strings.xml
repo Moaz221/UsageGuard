@@ -47,4 +47,19 @@
     <string name="ach_points_1000_title">Point Collector</string>
     <string name="ach_points_1000_desc">Collect 1000 points</string>
     <string name="ach_locked_label">Locked</string>
+
+    <string name="bg_usage_title">Background usage</string>
+    <string name="bg_usage_subtitle">Who uses data while closed</string>
+    <string name="bg_mobile">Mobile</string>
+    <string name="bg_wifi">WiFi</string>
+    <string name="bg_today">Today</string>
+    <string name="bg_week">Week</string>
+    <string name="bg_month">Month</string>
+    <string name="bg_total_label">Background total</string>
+    <string name="bg_apps_count">%1$d apps using data in the background</string>
+    <string name="bg_loading">Calculating background usage...</string>
+    <string name="bg_usage_empty">No background usage in this period</string>
+    <string name="bg_usage_error">Could not read system usage right now</string>
+    <string name="setting_background_usage">Background usage</string>
+    <string name="setting_background_usage_desc">Who uses data while closed</string>
 </resources>

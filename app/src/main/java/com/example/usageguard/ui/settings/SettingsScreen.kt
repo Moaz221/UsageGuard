@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -117,6 +118,7 @@ import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.utils.AppLocale
 import com.example.usageguard.utils.PermissionUtils
 import androidx.compose.ui.text.style.TextOverflow
+import com.example.usageguard.ui.background.BackgroundUsageScreen
 
 sealed class SettingsScreen(val titleRes: Int) {
     object Main : SettingsScreen(R.string.settings_title)
@@ -139,6 +141,7 @@ sealed class SettingsScreen(val titleRes: Int) {
     object RerunIntro : SettingsScreen(R.string.settings_rerun_onboarding)
     object ResetTour : SettingsScreen(R.string.settings_tour_reset)
     object Language : SettingsScreen(R.string.lang_title)
+    object BackgroundUsage : SettingsScreen(R.string.setting_background_usage)
 }
 
 @Composable
@@ -194,6 +197,7 @@ fun SettingsScreen(
             SettingsScreen.RerunIntro -> RerunIntroEffect(onDone = { currentScreen = SettingsScreen.Main })
             SettingsScreen.ResetTour -> ResetTourEffect(onDone = { currentScreen = SettingsScreen.Main })
             SettingsScreen.Language -> LanguageScreen(onBack = { currentScreen = SettingsScreen.Main })
+            SettingsScreen.BackgroundUsage -> BackgroundUsageScreen(onBack = { currentScreen = SettingsScreen.Main })
             else -> {}
         }
     }
@@ -245,6 +249,7 @@ private fun SettingsMainScreen(
             SettingsListItem(titleRes = R.string.setting_grace_period, subtitleString = graceSummary, icon = Icons.Default.Timer, screen = SettingsScreen.GracePeriod),
             SettingsListItem(titleRes = R.string.setting_performance, subtitleString = perfSummary, icon = Icons.Default.Speed, screen = SettingsScreen.Performance),
             SettingsListItem(titleRes = R.string.settings_review_permissions, subtitleRes = R.string.settings_review_permissions_desc, icon = Icons.Default.VerifiedUser, screen = SettingsScreen.Permissions),
+            SettingsListItem(titleRes = R.string.setting_background_usage, subtitleRes = R.string.setting_background_usage_desc, icon = Icons.Default.CloudDownload, screen = SettingsScreen.BackgroundUsage),
             SettingsListItem(titleRes = R.string.settings_history, subtitleRes = R.string.settings_history_desc, icon = Icons.Default.History, screen = SettingsScreen.History),
             SettingsListItem(titleRes = R.string.setting_guide_privacy, subtitleRes = R.string.setting_guide_privacy_desc, icon = Icons.AutoMirrored.Filled.MenuBook, screen = SettingsScreen.UserGuide),
             SettingsListItem(titleRes = R.string.lang_title, subtitleRes = R.string.lang_subtitle, icon = Icons.Default.Language, screen = SettingsScreen.Language),

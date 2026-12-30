@@ -47,4 +47,19 @@
     <string name="ach_points_1000_title">جامع النقاط</string>
     <string name="ach_points_1000_desc">جمعت ١٠٠٠ نقطة</string>
     <string name="ach_locked_label">مقفول</string>
+
+    <string name="bg_usage_title">استهلاك الخلفية</string>
+    <string name="bg_usage_subtitle">مين بيستهلك نت وهو مقفول</string>
+    <string name="bg_mobile">موبايل</string>
+    <string name="bg_wifi">واي فاي</string>
+    <string name="bg_today">اليوم</string>
+    <string name="bg_week">أسبوع</string>
+    <string name="bg_month">شهر</string>
+    <string name="bg_total_label">إجمالي الخلفية</string>
+    <string name="bg_apps_count">%1$d تطبيق بيستهلك في الخلفية</string>
+    <string name="bg_loading">بنحسب استهلاك الخلفية...</string>
+    <string name="bg_usage_empty">مفيش استهلاك في الخلفية في الفترة دي</string>
+    <string name="bg_usage_error">مش قادرين نقرأ أرقام النظام دلوقتي</string>
+    <string name="setting_background_usage">استهلاك الخلفية</string>
+    <string name="setting_background_usage_desc">مين بيستهلك نت وهو مقفول</string>
 </resources>
