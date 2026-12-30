@@ -192,5 +192,8 @@ class ScreenshotTest {
     fun permNewD() = capture("29-perm-D") { ShotPermissionStyle("D", com.example.usageguard.ui.permissions.PermissionStyle.MINIMAL) }
 
     @Test
+    fun statsFull() = capture("30-stats-fixed") { ShotStatsFull() }
+
+    @Test
     fun permissions() = capture("05-permissions") { PermissionScreen(onAllGranted = {}) }
 }

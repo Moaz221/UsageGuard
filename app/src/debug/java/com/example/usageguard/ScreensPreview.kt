@@ -154,3 +154,40 @@ fun ShotPermissionStyle(
         )
     }
 }
+
+/** معاينة شاشة الإحصائيات ببيانات عيّنة كبيرة (نفس حالة التقرير) */
+@Composable
+fun ShotStatsFull() {
+    val daily = (1..30).map { day ->
+        val mb = when (day % 7) {
+            0 -> 1200L
+            1 -> 200L
+            3 -> 2600L
+            else -> 500L
+        } * 1024L * 1024L
+        com.example.usageguard.data.repository.DailyUsageData(
+            date = System.currentTimeMillis() - (30 - day) * 86_400_000L,
+            mobileBytes = mb / 5,
+            wifiBytes = mb - mb / 5,
+            totalBytes = mb
+        )
+    }
+    com.example.usageguard.ui.statistcs.StatisticsScreen(
+        onBack = {},
+        viewModel = com.example.usageguard.ui.statistics.StatisticsViewModel(
+            androidx.compose.ui.platform.LocalContext.current.applicationContext as android.app.Application
+        ),
+        previewState = com.example.usageguard.ui.statistics.StatisticsState(
+            selectedYear = 2026,
+            selectedMonth = 10,
+            selectedMonthName = "نوفمبر 2026",
+            dailyUsageList = daily,
+            monthTotalBytes = 53_600_000_000L,
+            monthMobileBytes = 2_280_000_000L,
+            monthWifiBytes = 51_300_000_000L,
+            topUsageDays = daily.sortedByDescending { it.totalBytes }.take(3),
+            last3Months = emptyList(),
+            isLoading = false
+        )
+    )
+}

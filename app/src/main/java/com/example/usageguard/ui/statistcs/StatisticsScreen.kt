@@ -205,18 +205,22 @@ private fun StatisticsHeader(onBack: () -> Unit) {
             )
         }
         Spacer(modifier = Modifier.width(14.dp))
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.stats_title),
                 color = AppColors.TextWhite,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp
+                letterSpacing = (-0.5).sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = stringResource(R.string.stats_subtitle),
                 color = AppColors.TextGray,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -239,12 +243,11 @@ private fun MonthSelector(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // سهم واضح في دايرة ذهبية: الشهر السابق
-            MonthArrow(onClick = onPrevious, previous = true)
+            // في RTL أول عنصر بيقع على اليمين = الشهر السابق
+            MonthArrow(onClick = onPrevious, pointsRight = true)
 
             Text(
                 text = monthName,
@@ -253,11 +256,11 @@ private fun MonthSelector(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
 
-            MonthArrow(onClick = onNext, previous = false)
+            MonthArrow(onClick = onNext, pointsRight = false)
         }
     }
 }
@@ -469,28 +472,28 @@ private fun UsageTrendCard(
         shape = RoundedCornerShape(UgRadius.card)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // العنوان لوحده، والمتوسط في سطر تحته — مفيش تراكب مع الرسم
+            Text(
+                text = stringResource(R.string.stats_usage_trend),
+                color = AppColors.TextWhite,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (dailyData.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.stats_usage_trend),
-                    color = AppColors.TextWhite,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
+                    text = stringResource(R.string.stats_avg, formatBytes(dailyData.map { it.totalBytes }.average().toLong())),
+                    color = AppColors.AccentGold,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                if (dailyData.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.stats_avg, formatBytes(dailyData.map { it.totalBytes }.average().toLong())),
-                        color = AppColors.AccentGold,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             if (dailyData.isEmpty()) {
                 Box(
@@ -809,7 +812,7 @@ private fun MonthlyComparisonCard(
 
             if (months.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.loading_data),
+                    text = "—",
                     color = AppColors.TextGray,
                     fontSize = 13.sp
                 )
@@ -931,22 +934,31 @@ private fun MonthlyComparisonCard(
 /** رقم + وحدة باتجاه LTR جوه نص عربي */
 private fun ltr(value: String): String = "\u202A$value\u202C"
 
-/** سهم تنقّل الشهر: دايرة ذهبية خفيفة وسهم واضح */
+/** سهم تنقّل الشهر: نفس الشكل للاتنين، والاتجاه بيتقلب مع RTL */
 @Composable
-private fun MonthArrow(onClick: () -> Unit, previous: Boolean) {
+private fun MonthArrow(onClick: () -> Unit, pointsRight: Boolean) {
+    val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+        androidx.compose.ui.unit.LayoutDirection.Rtl
+    // في RTL السهم اللي بيشاور يمين معناه «الشهر السابق»
+    val icon = when {
+        isRtl && pointsRight -> Icons.Default.ChevronRight
+        isRtl -> Icons.Default.ChevronLeft
+        pointsRight -> Icons.Default.ChevronRight
+        else -> Icons.Default.ChevronLeft
+    }
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(androidx.compose.foundation.shape.CircleShape)
-            .background(UgColors.Gold.copy(alpha = 0.14f))
+            .background(UgColors.Gold.copy(alpha = 0.12f))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = if (previous) Icons.Default.ChevronLeft else Icons.Default.ChevronRight,
+            imageVector = icon,
             contentDescription = null,
             tint = UgColors.Gold,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(22.dp)
         )
     }
 }
