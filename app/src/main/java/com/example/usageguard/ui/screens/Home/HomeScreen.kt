@@ -170,7 +170,7 @@ fun HomeScreen(
         val dashboardViewModel: DashboardViewModel = viewModel()
         DashboardScreen(
             viewModel = dashboardViewModel,
-            initialNavIndex = if (openSettings) 3 else 0
+            initialNavIndex = if (openSettings) 4 else 0
         )
     }
 }

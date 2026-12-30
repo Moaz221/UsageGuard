@@ -191,3 +191,46 @@ fun ShotStatsFull() {
         )
     )
 }
+
+/** معاينة تاب الأجهزة ببيانات عيّنة: جهازين + لابتوب */
+@Composable
+fun ShotDevices() {
+    com.example.usageguard.ui.devices.DevicesContent(
+        state = com.example.usageguard.ui.devices.DevicesState(
+            link = com.example.usageguard.data.DevicesStore.Link(
+                host = "192.168.1.5",
+                port = 47821,
+                token = "tok",
+                deviceId = "Pixel 8|android",
+                desktopName = "Moaz-Laptop"
+            ),
+            thisPhone = com.example.usageguard.data.model.DeviceSummary(
+                id = "Pixel 8|android",
+                name = "Pixel 8",
+                platform = "android",
+                day = "2026-12-31",
+                totalSeconds = 7_320,
+                netBytes = 845L * 1024 * 1024,
+                apps = listOf(
+                    com.example.usageguard.data.model.DeviceAppUsage("Instagram", 3_120, 410L * 1024 * 1024),
+                    com.example.usageguard.data.model.DeviceAppUsage("YouTube", 1_980, 260L * 1024 * 1024)
+                )
+            ),
+            remoteDevices = listOf(
+                com.example.usageguard.data.model.DeviceSummary(
+                    id = "MacBook Pro|macos",
+                    name = "MacBook Pro",
+                    platform = "macos",
+                    day = "2026-12-31",
+                    totalSeconds = 14_580,
+                    netBytes = 2_460L * 1024 * 1024,
+                    apps = listOf(
+                        com.example.usageguard.data.model.DeviceAppUsage("Chrome", 7_200, 1_420L * 1024 * 1024)
+                    ),
+                    estimated = true
+                )
+            ),
+            lastSyncMillis = System.currentTimeMillis() - 4 * 60_000L
+        )
+    )
+}

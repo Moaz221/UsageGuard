@@ -158,4 +158,38 @@
         <item quantity="many">%1$d صفحة</item>
         <item quantity="other">%1$d صفحة</item>
     </plurals>
+<!-- الأجهزة -->
+<string name="nav_devices">الأجهزة</string>
+<string name="devices_title">الأجهزة</string>
+<string name="devices_subtitle">كل أجهزتك في مكان واحد</string>
+<string name="devices_pair_title">اربط جهاز</string>
+<string name="devices_pair_hint">افتح تاب الأجهزة على اللابتوب، وهتلاقي العنوان والكود السداسي.</string>
+<string name="devices_host_label">عنوان اللابتوب</string>
+<string name="devices_host_placeholder">192.168.1.5</string>
+<string name="devices_code_label">الكود السداسي</string>
+<string name="devices_pair_button">اربط</string>
+<string name="devices_pairing">بيتم الربط…</string>
+<string name="devices_error_wrong_code">كود غلط</string>
+<string name="devices_error_unreachable">مش لاقي اللابتوب على الشبكة. اتأكد إنكم على نفس الواي فاي.</string>
+<string name="devices_error_unauthorized">الربط انتهى. افصل واربط تاني.</string>
+<string name="devices_error_server">اللابتوب رد بردّ مش مفهوم. جرّب تاني.</string>
+<string name="devices_local_only">مفيش سيرفر سحابي: البيانات بتتنقل بين أجهزتك على نفس الواي فاي بس.</string>
+<string name="devices_this_phone">الجهاز ده</string>
+<string name="devices_estimated">تقديري</string>
+<string name="devices_time_label">وقت الاستخدام</string>
+<string name="devices_net_label">الشبكة</string>
+<string name="devices_last_update">آخر تحديث %1$s</string>
+<string name="devices_never">لسه ماتحدّثش</string>
+<string name="devices_today">النهاردة</string>
+<string name="devices_top_net">أكتر حجات بتستهلك نت</string>
+<string name="devices_top_net_empty">لسه مفيش بيانات نت من الأجهزة.</string>
+<string name="devices_sync_now">حدّث</string>
+<string name="devices_unpair">افصل</string>
+<string name="devices_linked_to">مربوط بـ%1$s</string>
+<string name="devices_desktop_fallback">اللابتوب</string>
+<string name="devices_no_remote">مفيش جهاز تاني بعت بيانات لسه.</string>
+<string name="devices_usage_access_missing">محتاج صلاحية الوصول للاستخدام عشان أحسب وقت كل تطبيق. اضغط هنا.</string>
+<string name="devices_unit_hour">س</string>
+<string name="devices_unit_minute">د</string>
+<string name="devices_unit_second">ث</string>
 </resources>

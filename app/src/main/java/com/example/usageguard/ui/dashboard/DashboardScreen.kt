@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Refresh
@@ -94,6 +95,8 @@ import com.example.usageguard.ui.design.UgSoftChip
 import com.example.usageguard.ui.design.UgSpace
 import com.example.usageguard.ui.design.UgType
 import androidx.compose.ui.geometry.Rect
+import com.example.usageguard.ui.devices.DevicesScreen
+import com.example.usageguard.ui.devices.DevicesViewModel
 import com.example.usageguard.ui.settings.SettingsScreen
 import com.example.usageguard.ui.statistcs.StatisticsScreen
 import com.example.usageguard.ui.statistics.StatisticsViewModel
@@ -137,6 +140,9 @@ fun DashboardScreen(
     val blockMessage by viewModel.blockMessage.collectAsState()
 
     var selectedNavItem by remember(initialNavIndex) { mutableIntStateOf(initialNavIndex) }
+
+    // تاب الأجهزة: الـViewModel بيتعمل مرة واحدة ويفضل عايش مع الشاشة
+    val devicesViewModel: DevicesViewModel = viewModel()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -222,7 +228,7 @@ fun DashboardScreen(
                                     showInsights = false
                                 }
                                 InsightAction.AddNightSchedule -> {
-                                    selectedNavItem = 3
+                                    selectedNavItem = 4
                                     showInsights = false
                                 }
                                 is InsightAction.BlockApp -> {
@@ -277,7 +283,11 @@ fun DashboardScreen(
                         }
 
                         2 -> AppsScreen()
-                        3 -> SettingsScreen()
+                        3 -> DevicesScreen(
+                            viewModel = devicesViewModel,
+                            onOpenUsageAccess = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                        )
+                        4 -> SettingsScreen()
                     }
                 }
             }
@@ -777,6 +787,7 @@ private enum class NavItem(val icon: ImageVector, val labelRes: Int) {
     Home(Icons.Default.Home, R.string.nav_home),
     Statistics(Icons.Default.BarChart, R.string.nav_statistics),
     Apps(Icons.AutoMirrored.Filled.List, R.string.nav_apps),
+    Devices(Icons.Default.Devices, R.string.nav_devices),
     Settings(Icons.Default.Settings, R.string.nav_settings)
 }
 

@@ -150,4 +150,38 @@
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
     </plurals>
+<!-- Devices -->
+<string name="nav_devices">Devices</string>
+<string name="devices_title">Devices</string>
+<string name="devices_subtitle">All your devices in one place</string>
+<string name="devices_pair_title">Pair a device</string>
+<string name="devices_pair_hint">Open the devices tab on the laptop to get the address and the six-digit code.</string>
+<string name="devices_host_label">Laptop address</string>
+<string name="devices_host_placeholder">192.168.1.5</string>
+<string name="devices_code_label">Six-digit code</string>
+<string name="devices_pair_button">Pair</string>
+<string name="devices_pairing">Pairing…</string>
+<string name="devices_error_wrong_code">Wrong code</string>
+<string name="devices_error_unreachable">Cannot find the laptop on the network. Make sure both are on the same Wi-Fi.</string>
+<string name="devices_error_unauthorized">The pairing expired. Unpair and pair again.</string>
+<string name="devices_error_server">The laptop sent an unexpected reply. Try again.</string>
+<string name="devices_local_only">No cloud server: data moves only between your devices on the same Wi-Fi.</string>
+<string name="devices_this_phone">This phone</string>
+<string name="devices_estimated">Estimated</string>
+<string name="devices_time_label">Screen time</string>
+<string name="devices_net_label">Network</string>
+<string name="devices_last_update">Updated %1$s</string>
+<string name="devices_never">Not updated yet</string>
+<string name="devices_today">Today</string>
+<string name="devices_top_net">Top network users</string>
+<string name="devices_top_net_empty">No network data from your devices yet.</string>
+<string name="devices_sync_now">Sync</string>
+<string name="devices_unpair">Unpair</string>
+<string name="devices_linked_to">Paired with %1$s</string>
+<string name="devices_desktop_fallback">the laptop</string>
+<string name="devices_no_remote">No other device has sent data yet.</string>
+<string name="devices_usage_access_missing">Usage access is needed to measure the screen time of each app. Tap here.</string>
+<string name="devices_unit_hour">h</string>
+<string name="devices_unit_minute">m</string>
+<string name="devices_unit_second">s</string>
 </resources>

@@ -1,0 +1,42 @@
+package com.example.usageguard.ui.devices
+
+import com.example.usageguard.data.DevicesStore
+import com.example.usageguard.data.model.DeviceAppUsage
+import com.example.usageguard.data.model.DeviceSummary
+import com.example.usageguard.data.repository.DeviceLinkError
+
+data class DevicesState(
+    val link: DevicesStore.Link? = null,
+    val thisPhone: DeviceSummary? = null,
+    val remoteDevices: List<DeviceSummary> = emptyList(),
+    val hostInput: String = "",
+    val codeInput: String = "",
+    val isPairing: Boolean = false,
+    val isSyncing: Boolean = false,
+    val pairError: DeviceLinkError? = null,
+    val syncError: DeviceLinkError? = null,
+    val lastSyncMillis: Long = 0L,
+    val hasUsageAccess: Boolean = true
+) {
+
+    /** كل الأجهزة: الجهاز ده الأول وبعده اللي جايين من اللابتوب */
+    val devices: List<DeviceSummary>
+        get() = listOfNotNull(thisPhone) + remoteDevices
+
+    /** «أكتر حجات بتستهلك نت»: مجموع النت لكل تطبيق على كل الأجهزة */
+    val topNetApps: List<DeviceAppUsage>
+        get() {
+            val totals = LinkedHashMap<String, Long>()
+            devices.forEach { device ->
+                device.apps.forEach { app ->
+                    if (app.bytes > 0L) {
+                        totals[app.name] = (totals[app.name] ?: 0L) + app.bytes
+                    }
+                }
+            }
+            return totals.entries
+                .sortedByDescending { it.value }
+                .take(5)
+                .map { DeviceAppUsage(name = it.key, bytes = it.value) }
+        }
+}

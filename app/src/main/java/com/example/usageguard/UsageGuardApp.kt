@@ -24,5 +24,10 @@ class UsageGuardApp : Application() {
         appScope.launch {
             runCatching { com.example.usageguard.data.settings.SettingsDataStore(this@UsageGuardApp).migrateLegacyCycleIfNeeded() }
         }
+
+        // مزامنة الأجهزة كل ١٥ دقيقة لو فيه ربط محفوظ (من غير ربط مفيش أي شغل)
+        appScope.launch {
+            runCatching { com.example.usageguard.data.service.DeviceSyncWorker.ensureScheduled(this@UsageGuardApp) }
+        }
     }
 }
