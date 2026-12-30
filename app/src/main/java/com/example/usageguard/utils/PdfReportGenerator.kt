@@ -129,6 +129,7 @@ class PdfReportGenerator(private val context: Context) {
             pageNumber
         ).create()
         val page = document.startPage(pageInfo)
+        page.canvas.drawColor(PdfStyleKit.Colors.BG_WHITE)
         drawBlock(page.canvas)
         document.finishPage(page)
     }

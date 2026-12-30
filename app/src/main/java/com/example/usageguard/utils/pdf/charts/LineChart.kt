@@ -75,7 +75,7 @@ object LineChart {
         // ═══ 4. Grid Lines (4 خطوط أفقية) ═══
         if (config.showGrid) {
             val gridPaint = Paint().apply {
-                color = Color.parseColor("#E5E5E5")
+                color = PdfStyleKit.Colors.LINE
                 strokeWidth = 0.5f
                 isAntiAlias = true
             }
@@ -93,7 +93,11 @@ object LineChart {
                         isAntiAlias = true
                     }
                     canvas.drawText(
-                        String.format(java.util.Locale.US, "%.1f", gridValue),
+                        String.format(
+                            java.util.Locale.US,
+                            if (valueRange / 4f >= 0.1f) "%.1f" else "%.2f",
+                            gridValue
+                        ),
                         chartLeft - 5f,
                         gridY + 3f,
                         labelPaint
@@ -201,7 +205,7 @@ object LineChart {
                 canvas.drawCircle(px, py, 3f, whiteRing)
 
                 // Peak label
-                val peakValue = "%.2f%s".format(maxValue, config.yAxisSuffix)
+                val peakValue = String.format(java.util.Locale.US, "%.2f%s", maxValue, config.yAxisSuffix)
                 val peakPaint = Paint().apply {
                     color = config.lineColor
                     textSize = 9f

@@ -20,10 +20,13 @@ object CategoriesPage {
         currentPage: Int,
         totalPages: Int
     ) {
+        // خلفية الصفحة الداكنة (تتضمنها الـ PDF والـ preview)
+        canvas.drawColor(PdfStyleKit.Colors.BG_WHITE)
+
         PageChrome.drawHeader(
             canvas = canvas,
-            title = "Categories",
-            subtitle = "Usage breakdown by category",
+            title = "الفئات",
+            subtitle = "تفصيل الاستهلاك حسب الفئة",
             fonts = fonts
         )
 
@@ -32,7 +35,7 @@ object CategoriesPage {
         // ═══ Donut Chart ═══
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Category Distribution",
+            title = "توزيع الفئات",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )
@@ -64,8 +67,8 @@ object CategoriesPage {
             ),
             slices = slices,
             config = DonutChart.Config(
-                centerLabel = "TOTAL",
-                centerValue = "%.1f GB".format(data.totalUsageGB),
+                centerLabel = "الإجمالي",
+                centerValue = String.format(java.util.Locale.US, "%.1f GB", data.totalUsageGB),
                 showLegend = true,
                 showPercentages = true,
                 strokeWidth = 32f
@@ -76,7 +79,7 @@ object CategoriesPage {
         // ═══ Category Bars ═══
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Detailed Breakdown",
+            title = "تفصيل كامل",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )

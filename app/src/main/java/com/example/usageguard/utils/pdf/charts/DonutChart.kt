@@ -26,7 +26,7 @@ object DonutChart {
     )
 
     data class Config(
-        val centerLabel: String = "TOTAL",
+        val centerLabel: String = "الإجمالي",
         val centerValue: String = "",
         val showLegend: Boolean = true,
         val showPercentages: Boolean = true,
@@ -79,7 +79,7 @@ object DonutChart {
         val centerX = donutRect.centerX()
         val centerY = donutRect.centerY()
 
-        // Label (e.g., "TOTAL")
+        // Label (e.g., "الإجمالي")
         val labelPaint = Paint().apply {
             color = PdfStyleKit.Colors.TEXT_MUTED
             textSize = 9f
@@ -168,7 +168,7 @@ object DonutChart {
                     isAntiAlias = true
                 }
                 canvas.drawText(
-                    "%.1f%%".format(percent),
+                    String.format(java.util.Locale.US, "%.1f%%", percent),
                     rect.right,
                     y + 11f,
                     percentPaint

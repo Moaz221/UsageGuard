@@ -16,11 +16,11 @@ import com.example.usageguard.utils.pdf.TextRenderer
 object InsightCard {
 
     enum class Type(val color: Int, val symbol: String, val labelEn: String) {
-        WARNING(PdfStyleKit.Colors.WARNING, "!", "WARNING"),
-        DANGER(PdfStyleKit.Colors.DANGER, "✕", "ALERT"),
-        SUCCESS(PdfStyleKit.Colors.SUCCESS, "✓", "GOOD"),
-        INFO(PdfStyleKit.Colors.INFO, "i", "INFO"),
-        TIP(PdfStyleKit.Colors.GOLD, "★", "TIP")
+        WARNING(PdfStyleKit.Colors.WARNING, "!", "تحذير"),
+        DANGER(PdfStyleKit.Colors.DANGER, "✕", "تنبيه"),
+        SUCCESS(PdfStyleKit.Colors.SUCCESS, "✓", "كويس"),
+        INFO(PdfStyleKit.Colors.INFO, "i", "معلومة"),
+        TIP(PdfStyleKit.Colors.GOLD, "★", "نصيحة")
     }
 
     data class Config(
@@ -45,13 +45,16 @@ object InsightCard {
         val textStartX = x + padding + iconSize + 10f
         val textWidth = (width - padding * 2 - iconSize - 10f).toInt()
 
+        val safeMessage = PdfStyleKit.latinDigits(config.message)
+        val safeTitle = PdfStyleKit.latinDigits(config.title)
+
         // Measure message height first
         val messagePaint = android.text.TextPaint(fonts.body).apply {
             color = PdfStyleKit.Colors.TEXT_SECONDARY
             textSize = 11f
         }
         val messageHeight = TextRenderer.measureTextHeight(
-            config.message, messagePaint, textWidth
+            safeMessage, messagePaint, textWidth
         )
 
         val cardHeight = (padding * 2 + 22f + 6f + messageHeight).coerceAtLeast(60f)
@@ -135,7 +138,7 @@ object InsightCard {
             textSize = 13f
         }
         canvas.drawText(
-            config.title,
+            safeTitle,
             textStartX,
             y + padding + 20f,
             titlePaint
@@ -144,7 +147,7 @@ object InsightCard {
         // Message (multi-line)
         TextRenderer.drawSmartText(
             canvas = canvas,
-            text = config.message,
+            text = safeMessage,
             paint = messagePaint,
             x = textStartX,
             y = y + padding + 35f,

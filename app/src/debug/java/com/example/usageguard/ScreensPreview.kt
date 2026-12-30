@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import com.example.usageguard.ui.dashboard.AppLimitRow
 import com.example.usageguard.ui.dashboard.DashboardHome
+import com.example.usageguard.utils.BillingCycle
 import com.example.usageguard.ui.dashboard.DashboardState
 import com.example.usageguard.ui.dashboard.TopAppUsage
 import com.example.usageguard.ui.settings.LimitPeriod
@@ -36,8 +38,10 @@ object SampleData {
         isRunning = true,
         alertThreshold = 0.8,
         limitPeriod = LimitPeriod.MONTHLY,
-        currentCycleStart = System.currentTimeMillis() - 24L * 24 * 60 * 60 * 1000,
-        daysRemaining = 6,
+        currentCycleStart = BillingCycle.startMillis("MONTHLY", 25),
+        daysRemaining = BillingCycle.daysRemaining("MONTHLY", 25),
+        elapsedDays = BillingCycle.elapsedDays(BillingCycle.startMillis("MONTHLY", 25), System.currentTimeMillis()),
+        billingCycleStartDay = 25,
         blockMode = BlockMode.TOP_3,
         hasPermission = true,
         topApps = listOf(

@@ -121,7 +121,7 @@ private fun ProtectedTopBar(
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = "رجوع",
                 tint = AppColors.AccentGold
             )
         }
@@ -261,7 +261,7 @@ private fun ProtectedSearchBar(
         ) {
             Icon(
                 imageVector = Icons.Default.Search,
-                contentDescription = "Search",
+                contentDescription = "بحث",
                 tint = AppColors.AccentGold,
                 modifier = Modifier.size(20.dp)
             )

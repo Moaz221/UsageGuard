@@ -54,7 +54,7 @@ fun NetworkPolicyScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = "رجوع",
                     tint = AppColors.AccentGold
                 )
             }

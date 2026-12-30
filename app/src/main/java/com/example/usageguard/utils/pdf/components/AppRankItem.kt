@@ -23,7 +23,7 @@ object AppRankItem {
         val maxPercentage: Double = 100.0  // للـ relative bar
     )
 
-    private const val ROW_HEIGHT = 42f
+    private const val ROW_HEIGHT = 44f
 
     fun draw(
         canvas: Canvas,
@@ -97,17 +97,17 @@ object AppRankItem {
         val truncatedName = TextRenderer.truncateText(
             config.name, namePaint, width * 0.4f
         )
-        canvas.drawText(truncatedName, nameStartX, y + 16f, namePaint)
+        canvas.drawText(truncatedName, nameStartX, y + 18f, namePaint)
 
         // ═══ Category Tag ═══
         val categoryPaint = android.text.TextPaint(fonts.caption).apply {
             color = PdfStyleKit.Colors.TEXT_MUTED
-            textSize = 9f
+            textSize = 8.5f
         }
         canvas.drawText(
             config.category,
             nameStartX,
-            y + 30f,
+            y + 32f,
             categoryPaint
         )
 
@@ -125,7 +125,7 @@ object AppRankItem {
             height = 6f,
             progress = progress,
             fillColor = PdfStyleKit.Colors.GOLD,
-            trackColor = Color.parseColor("#E5E5E5")
+            trackColor = PdfStyleKit.Colors.BG_GRAY
         )
 
         // ═══ Usage Value (right) ═══
@@ -135,7 +135,7 @@ object AppRankItem {
             textAlign = Paint.Align.RIGHT
         }
         canvas.drawText(
-            "%.2f GB".format(config.usageGB),
+            String.format(java.util.Locale.US, "%.2f GB", config.usageGB),
             x + width - 10f,
             y + 16f,
             valuePaint
@@ -148,7 +148,7 @@ object AppRankItem {
             textAlign = Paint.Align.RIGHT
         }
         canvas.drawText(
-            "%.1f%%".format(config.percentage),
+            String.format(java.util.Locale.US, "%.1f%%", config.percentage),
             x + width - 10f,
             y + 30f,
             percentPaint

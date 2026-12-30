@@ -48,7 +48,7 @@ object CategoryBar {
             textAlign = Paint.Align.RIGHT
         }
         canvas.drawText(
-            "%.2f GB".format(config.usageGB),
+            String.format(java.util.Locale.US, "%.2f GB", config.usageGB),
             x + width,
             y + 11f,
             valuePaint
@@ -64,7 +64,7 @@ object CategoryBar {
             height = 8f,
             progress = progress,
             fillColor = config.color,
-            trackColor = android.graphics.Color.parseColor("#EEEEEE")
+            trackColor = PdfStyleKit.Colors.BG_GRAY
         )
 
         // Percentage label below
@@ -74,7 +74,7 @@ object CategoryBar {
             textAlign = Paint.Align.RIGHT
         }
         canvas.drawText(
-            "%.1f%% of total".format(config.percentage),
+            String.format(java.util.Locale.US, "%.1f٪ من الإجمالي", config.percentage),
             x + width,
             y + ROW_HEIGHT,
             percentPaint

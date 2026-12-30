@@ -77,7 +77,7 @@ object BarChart {
         // ═══ Grid ═══
         if (config.showGrid) {
             val gridPaint = Paint().apply {
-                color = Color.parseColor("#E5E5E5")
+                color = PdfStyleKit.Colors.LINE
                 strokeWidth = 0.5f
                 isAntiAlias = true
             }

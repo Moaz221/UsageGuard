@@ -196,7 +196,7 @@ private fun StatisticsHeader(onBack: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = "رجوع",
                 tint = AppColors.AccentGold,
                 modifier = Modifier.size(20.dp)
             )
@@ -243,7 +243,7 @@ private fun MonthSelector(
             IconButton(onClick = onPrevious) {
                 Icon(
                     imageVector = Icons.Default.ChevronLeft,
-                    contentDescription = "Previous Month",
+                    contentDescription = "الشهر السابق",
                     tint = AppColors.AccentGold,
                     modifier = Modifier.size(28.dp)
                 )
@@ -266,7 +266,7 @@ private fun MonthSelector(
             IconButton(onClick = onNext) {
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
-                    contentDescription = "Next Month",
+                    contentDescription = "الشهر التالي",
                     tint = AppColors.AccentGold,
                     modifier = Modifier.size(28.dp)
                 )

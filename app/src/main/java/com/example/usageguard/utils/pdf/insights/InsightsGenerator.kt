@@ -62,30 +62,26 @@ object InsightsGenerator {
         return when {
             percent >= 95 -> InsightCard.Config(
                 type = InsightCard.Type.DANGER,
-                title = "Limit Almost Reached",
-                message = "You've used %d%% of your %.1f GB limit. Only %.2f GB remaining. Consider switching to WiFi only."
-                    .format(percentInt, data.limitGB, remaining)
+                title = "قربت من الحد",
+                message = String.format(java.util.Locale.US, "استهلكت %d بالمئة من حد %.1f جيجا، والفاضي %.2f جيجا بس. جرّب تستخدم الواي فاي لوحده.", percentInt, data.limitGB, remaining)
             )
 
             percent >= 75 -> InsightCard.Config(
                 type = InsightCard.Type.WARNING,
-                title = "High Usage Alert",
-                message = "You've used %d%% of your data limit. At this rate, you may exceed your %.1f GB limit soon."
-                    .format(percentInt, data.limitGB)
+                title = "تنبيه: استهلاك عالي",
+                message = String.format(java.util.Locale.US, "وصلت %d بالمئة من حد الباقة. بالمعدل ده ممكن تعدّي %.1f جيجا قريب.", percentInt, data.limitGB)
             )
 
             percent >= 50 -> InsightCard.Config(
                 type = InsightCard.Type.INFO,
-                title = "Moderate Usage",
-                message = "You're at %d%% of your limit with %.2f GB remaining. You're on track."
-                    .format(percentInt, remaining)
+                title = "استهلاك متوسط",
+                message = String.format(java.util.Locale.US, "أنت على %d بالمئة من الحد وفاضل %.2f جيجا. ماشي في السكة الصح.", percentInt, remaining)
             )
 
             percent < 30 -> InsightCard.Config(
                 type = InsightCard.Type.SUCCESS,
-                title = "Excellent Control",
-                message = "Only %d%% of your limit used! You have %.2f GB still available."
-                    .format(percentInt, remaining)
+                title = "تحكم ممتاز",
+                message = String.format(java.util.Locale.US, "استهلكت %d بالمئة بس من الحد! لسه متاح %.2f جيجا.", percentInt, remaining)
             )
 
             else -> null
@@ -114,24 +110,24 @@ object InsightsGenerator {
         return when {
             changePercent >= 30 -> InsightCard.Config(
                 type = InsightCard.Type.WARNING,
-                title = "Usage Increasing Rapidly",
-                message = "Your daily average jumped %.0f%% recently ".format(changePercent) +
-                        "(from %.2f to %.2f GB/day). ".format(firstAvg, secondAvg) +
-                        "Review recent app installations or settings."
+                title = "الاستهلاك بيزيد بسرعة",
+                message = String.format(java.util.Locale.US, "متوسطك اليومي زاد %.0f بالمئة في الفترة الأخيرة ", changePercent) +
+                        String.format(java.util.Locale.US, "(من %.2f لـ %.2f جيجا/يوم). ", firstAvg, secondAvg) +
+                        "راجع التطبيقات اللي نزّلتها أو إعداداتها."
             )
 
             changePercent >= 15 -> InsightCard.Config(
                 type = InsightCard.Type.INFO,
-                title = "Usage Trending Up",
-                message = "Daily usage increased by %.0f%% ".format(changePercent) +
-                        "compared to earlier in the period."
+                title = "الاستهلاك في زيادة",
+                message = String.format(java.util.Locale.US, "الاستهلاك اليومي زاد %.0f بالمئة ", changePercent) +
+                        "عن أول الفترة."
             )
 
             changePercent <= -20 -> InsightCard.Config(
                 type = InsightCard.Type.SUCCESS,
-                title = "Great Improvement!",
-                message = "Your daily usage dropped %.0f%% ".format(abs(changePercent)) +
-                        "(from %.2f to %.2f GB/day). Keep it up!".format(firstAvg, secondAvg)
+                title = "تحسّن كبير!",
+                message = String.format(java.util.Locale.US, "استهلاكك اليومي قل %.0f بالمئة ", abs(changePercent)) +
+                        String.format(java.util.Locale.US, "(من %.2f لـ %.2f جيجا/يوم). كمّل كده!", firstAvg, secondAvg)
             )
 
             else -> null
@@ -154,15 +150,15 @@ object InsightsGenerator {
 
         // لو اليوم الذروة أعلى من المتوسط بمرتين أو أكتر
         if (peakRatio >= 2.5) {
-            val dateStr = java.text.SimpleDateFormat("MMM dd", java.util.Locale.ENGLISH)
+            val dateStr = java.text.SimpleDateFormat("d MMM", java.util.Locale.forLanguageTag("ar-EG-u-nu-latn"))
                 .format(java.util.Date(peakDay.date))
 
             return InsightCard.Config(
                 type = InsightCard.Type.INFO,
-                title = "Unusual Peak Detected",
-                message = "On $dateStr, you used %.2f GB ".format(peakDay.totalGB) +
-                        "(${peakRatio.toInt()}× your daily average of %.2f GB). ".format(avgUsage) +
-                        "Was this a streaming session or large download?"
+                title = "قمة غير معتادة",
+                message = String.format(java.util.Locale.US, "يوم %s استهلكت %.2f جيجا ", dateStr, peakDay.totalGB) +
+                        String.format(java.util.Locale.US, "(${peakRatio.toInt()}× متوسطك اليومي %.2f جيجا). ", avgUsage) +
+                        "كانت جلسة فيديو ولا تحميل كبير؟"
             )
         }
 
@@ -181,24 +177,22 @@ object InsightsGenerator {
         return when {
             mobilePercent >= 70 -> InsightCard.Config(
                 type = InsightCard.Type.WARNING,
-                title = "Heavy Mobile Data Usage",
-                message = "%d%% of your data was over mobile network (%.2f GB). Connect to WiFi when possible to save your mobile plan."
-                    .format(mobilePercent.toInt(), data.mobileUsageGB)
+                title = "استهلاك موبايل عالي",
+                message = String.format(java.util.Locale.US, "%d بالمئة من بياناتك كانت على شبكة الموبايل (%.2f جيجا). اتصل بالواي فاي لما تقدر توفر باقتك.", mobilePercent.toInt(), data.mobileUsageGB)
             )
 
             mobilePercent in 40.0..70.0 -> InsightCard.Config(
                 type = InsightCard.Type.TIP,
-                title = "Balance Your Networks",
-                message = "Mobile data usage is %.0f%% (%.2f GB). ".format(
+                title = "وازن بين الشبكتين",
+                message = String.format(java.util.Locale.US, "استهلاك الموبايل %.0f بالمئة (%.2f جيجا). ",
                     mobilePercent, data.mobileUsageGB
-                ) + "Try to favor WiFi for video streaming and downloads."
+                ) + "جرّب تعتمد على الواي فاي في الفيديو والتحميلات."
             )
 
             wifiPercent >= 80 -> InsightCard.Config(
                 type = InsightCard.Type.SUCCESS,
-                title = "Smart Network Usage",
-                message = "%d%% of your data went through WiFi! You're saving your mobile plan effectively."
-                    .format(wifiPercent.toInt())
+                title = "استخدام ذكي للشبكة",
+                message = String.format(java.util.Locale.US, "%d بالمئة من بياناتك عدّت على الواي فاي! كده بتوفر باقتك.", wifiPercent.toInt())
             )
 
             else -> null
@@ -214,16 +208,14 @@ object InsightsGenerator {
         return when {
             topApp.percentage >= 40 -> InsightCard.Config(
                 type = InsightCard.Type.WARNING,
-                title = "One App Dominates",
-                message = "%s consumed %.0f%% of your data (%.2f GB). Consider lowering its quality settings or restricting background data."
-                    .format(topApp.name, topApp.percentage, topApp.usageGB)
+                title = "تطبيق واحد مسيطر",
+                message = String.format(java.util.Locale.US, "%s استهلك %.0f بالمئة من بياناتك (%.2f جيجا). جرّب تقلل جودة الفيديو فيه أو تقفل البيانات في الخلفية.", topApp.name, topApp.percentage, topApp.usageGB)
             )
 
             topApp.percentage >= 25 -> InsightCard.Config(
                 type = InsightCard.Type.INFO,
-                title = "Top Data Consumer",
-                message = "%s used %.2f GB (%d%% of total). It's your top consumer in the %s category."
-                    .format(topApp.name, topApp.usageGB, topApp.percentage.toInt(), topApp.category)
+                title = "أكبر مستهلك",
+                message = String.format(java.util.Locale.US, "%s استهلك %.2f جيجا (%d بالمئة من الإجمالي). أكبر مستهلك في فئة %s.", topApp.name, topApp.usageGB, topApp.percentage.toInt(), topApp.category)
             )
 
             else -> null
@@ -243,19 +235,18 @@ object InsightsGenerator {
         // لو فئة واحدة بتاخد أكتر من 50%
         if (topPercent >= 50) {
             val advice = when (top.key.lowercase()) {
-                "streaming", "video" -> "Consider lowering video quality (720p instead of 1080p)"
-                "social", "social media" -> "Disable auto-play videos in social apps"
-                "gaming", "games" -> "Download large game updates over WiFi only"
-                "messaging" -> "Disable auto-download for media in messaging apps"
-                "browser", "browsing" -> "Use data-saver mode in your browser"
-                else -> "Review apps in this category for optimization"
+                "streaming", "video", "فيديو" -> "قلل جودة الفيديو (720p بدل 1080p)"
+                "social", "social media", "تواصل" -> "اقفل التشغيل التلقائي للفيديو في تطبيقات التواصل"
+                "gaming", "games", "ألعاب" -> "نزّل تحديثات الألعاب الكبيرة على الواي فاي بس"
+                "messaging", "محادثة" -> "اقفل التحميل التلقائي للميديا في تطبيقات المحادثة"
+                "browser", "browsing", "تصفح" -> "استخدم وضع توفير البيانات في المتصفح"
+                else -> "راجع التطبيقات في الفئة دي"
             }
 
             return InsightCard.Config(
                 type = InsightCard.Type.TIP,
-                title = "%s Dominates".format(top.key),
-                message = "%s took %.0f%% of your data (%.2f GB). %s."
-                    .format(top.key, topPercent, top.value, advice)
+                title = String.format(java.util.Locale.US, "%s هي المسيطرة", top.key),
+                message = String.format(java.util.Locale.US, "%s خدت %.0f بالمئة من بياناتك (%.2f جيجا). %s.", top.key, topPercent, top.value, advice)
             )
         }
 
@@ -277,9 +268,9 @@ object InsightsGenerator {
         if (avg > 0 && stdDev / avg < 0.3) {
             return InsightCard.Config(
                 type = InsightCard.Type.SUCCESS,
-                title = "Consistent Usage",
-                message = "Your daily usage is very stable (avg %.2f GB/day). ".format(avg) +
-                        "Predictable patterns make it easier to manage your data plan."
+                title = "استهلاك منتظم",
+                message = String.format(java.util.Locale.US, "استهلاكك اليومي ثابت جدًا (متوسط %.2f جيجا/يوم). ", avg) +
+                        "النمط الثابت بيسهّل عليك تتحكم في باقتك."
             )
         }
 
@@ -301,21 +292,21 @@ object InsightsGenerator {
 
         val recommendation = when {
             mobileHeavy && data.topApps.any { it.category.equals("Streaming", true) } ->
-                "Block streaming apps on mobile data only. " +
-                        "Set a daily soft-limit of %.2f GB.".format(recommendedDailyLimit)
+                "اقفل تطبيقات الفيديو على بيانات الموبايل بس. " +
+                        String.format(java.util.Locale.US, "وحط حد يومي مرن %.2f جيجا.", recommendedDailyLimit)
 
             avg > 2.0 ->
-                "Set a daily limit of %.2f GB to reduce usage gradually. ".format(recommendedDailyLimit) +
-                        "Enable smart blocking for high-consumption apps."
+                String.format(java.util.Locale.US, "حط حد يومي %.2f جيجا عشان تقلل الاستهلاك بالتدريج. ", recommendedDailyLimit) +
+                        "وفعّل الحجب الذكي للتطبيقات اللي بتاكل بيانات كتير."
 
             else ->
-                "Schedule heavy downloads during WiFi hours. " +
-                        "Enable background data restrictions for non-essential apps."
+                "نزّل الملفات الكبيرة في وقت الواي فاي. " +
+                        "وقيّد البيانات في الخلفية للتطبيقات غير الضرورية."
         }
 
         return InsightCard.Config(
             type = InsightCard.Type.TIP,
-            title = "Smart Recommendation",
+            title = "توصية ذكية",
             message = recommendation
         )
     }

@@ -102,7 +102,7 @@ fun BlockHistoryScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = null,
+                            contentDescription = "رجوع",
                             tint = AppColors.TextWhite
                         )
                     }

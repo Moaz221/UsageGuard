@@ -297,7 +297,7 @@ class DataUsageRepository(
         val wifi = LongArray(days)
 
         fun addType(networkType: Int, out: LongArray) {
-            val stats = try {
+            val networkStats = try {
                 networkStatsManager?.queryDetails(networkType, null, startMillis, endMillis)
             } catch (e: Exception) {
                 Log.w(TAG, "queryDetails failed for type=$networkType: ${e.message}")

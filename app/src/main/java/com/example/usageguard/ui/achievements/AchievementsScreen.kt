@@ -98,6 +98,7 @@ fun AchievementsScreen(
                         stringResource(R.string.ach_screen_title),
                         color = AppColors.TextWhite,
                         fontSize = 22.sp,
+                        lineHeight = 30.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -150,7 +151,7 @@ fun AchievementsScreen(
                 val unlocked = state.achievements.filter { it.isUnlocked }
                 if (unlocked.isNotEmpty()) {
                     item {
-                        SectionHeader("UNLOCKED (${unlocked.size})")
+                        SectionHeader(stringResource(R.string.ach_unlocked_section, String.format(java.util.Locale.US, "%d", unlocked.size)))
                         Spacer(modifier = Modifier.height(10.dp))
                         AchievementsGrid(achievements = unlocked)
                         Spacer(modifier = Modifier.height(20.dp))
@@ -216,9 +217,8 @@ private fun StatsHeaderCard(
                 .background(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            AppColors.AccentDark,
-                            AppColors.AccentGold,
-                            AppColors.AccentLight
+                            AppColors.CardBackground,
+                            AppColors.AccentDark.copy(alpha = 0.35f)
                         )
                     ),
                     shape = RoundedCornerShape(UgRadius.card)
@@ -230,19 +230,19 @@ private fun StatsHeaderCard(
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = AppColors.AccentGold,
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "$totalPoints",
-                        color = Color.White,
+                        color = AppColors.AccentGold,
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         text = stringResource(R.string.ach_points),
-                        color = Color.White.copy(alpha = 0.9f),
+                        color = AppColors.TextGray,
                         fontSize = 14.sp,
                         modifier = Modifier.padding(top = 14.dp)
                     )
@@ -277,13 +277,13 @@ private fun StatColumn(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            color = Color.White,
+            color = AppColors.AccentGold,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
             text = label,
-            color = Color.White.copy(alpha = 0.85f),
+            color = AppColors.TextGray,
             fontSize = 11.sp
         )
     }
@@ -314,11 +314,9 @@ private fun ChallengeCard(challenge: WeeklyChallenge) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "1", fontSize = 22.sp)
-                    Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "Weekly Challenge",
+                            text = stringResource(R.string.ach_challenge_label),
                             color = AppColors.AccentGold,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -341,7 +339,10 @@ private fun ChallengeCard(challenge: WeeklyChallenge) {
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "${challenge.daysRemaining()} days left",
+                        text = stringResource(
+                            R.string.ach_days_left,
+                            java.lang.String.format(java.util.Locale.US, "%d", challenge.daysRemaining())
+                        ),
                         color = barColor,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
@@ -435,7 +436,12 @@ private fun StartChallengeCard(onClick: () -> Unit) {
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "2", fontSize = 24.sp)
+                Icon(
+                    imageVector = Icons.Default.EmojiEvents,
+                    contentDescription = null,
+                    tint = AppColors.AccentGold,
+                    modifier = Modifier.size(24.dp)
+                )
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -632,7 +638,7 @@ private fun NewlyUnlockedDialog(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Achievement Unlocked!",
+                    text = "إنجاز جديد اتفتح!",
                     color = AppColors.AccentGold,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -725,7 +731,7 @@ private fun StartChallengeDialog(
         containerColor = AppColors.CardBackground,
         title = {
             Text(
-                "Start Weekly Challenge",
+                "ابدأ تحدي الأسبوع",
                 color = AppColors.TextWhite,
                 fontWeight = FontWeight.Bold
             )
@@ -733,7 +739,7 @@ private fun StartChallengeDialog(
         text = {
             Column {
                 Text(
-                    "Choose your target for this week:",
+                    "اختار هدفك للأسبوع ده (جيجا):",
                     color = AppColors.TextGray,
                     fontSize = 13.sp
                 )

@@ -24,14 +24,17 @@ object CoverPage {
         data: UsageReportData,
         fonts: PdfStyleKit.Fonts
     ) {
+        // خلفية الصفحة الداكنة (تتضمنها الـ PDF والـ preview)
+        canvas.drawColor(PdfStyleKit.Colors.BG_WHITE)
+
         // ═══ خلفية كاملة (gradient ذهبي خفيف) ═══
         PdfStyleKit.drawGradientRect(
             canvas = canvas,
             rect = RectF(0f, 0f, PdfStyleKit.PAGE_WIDTH.toFloat(), PdfStyleKit.PAGE_HEIGHT.toFloat()),
             colors = intArrayOf(
-                Color.parseColor("#FFFBF0"),
-                Color.parseColor("#FFF5DC"),
-                PdfStyleKit.Colors.BG_WHITE
+                Color.parseColor("#0B0B10"),
+                Color.parseColor("#0E0E14"),
+                Color.parseColor("#0B0B10")
             ),
             vertical = true
         )
@@ -51,7 +54,7 @@ object CoverPage {
             textSize = 40f
         }
         canvas.drawText(
-            "USAGEGUARD",
+            "حارس الاستهلاك",
             PdfStyleKit.PAGE_WIDTH / 2f,
             logoY + logoSize + 50f,
             brandPaint
@@ -78,7 +81,7 @@ object CoverPage {
             letterSpacing = 0.2f
         }
         canvas.drawText(
-            "DATA USAGE REPORT",
+            "تقرير استهلاك البيانات",
             PdfStyleKit.PAGE_WIDTH / 2f,
             dividerY + 22f,
             subtitlePaint
@@ -122,7 +125,7 @@ object CoverPage {
             color = PdfStyleKit.Colors.TEXT_MUTED
         }
         canvas.drawText(
-            "REPORT PERIOD",
+            "فترة التقرير",
             cardRect.centerX(),
             cardRect.top + 35f,
             periodLabelPaint
@@ -155,7 +158,7 @@ object CoverPage {
 
         // Total label
         canvas.drawText(
-            "TOTAL DATA USED",
+            "إجمالي الاستهلاك",
             cardRect.centerX(),
             cardRect.top + 100f,
             periodLabelPaint
@@ -199,7 +202,12 @@ object CoverPage {
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
         canvas.drawText(
-            "%d%% of %.1f GB limit".format(limitPercent, data.limitGB),
+            String.format(
+                java.util.Locale.US,
+                "%d%% من باقة \u202A%.1f GB\u202C",
+                limitPercent,
+                data.limitGB
+            ),
             cardRect.centerX(),
             cardRect.top + 180f,
             limitPaint
@@ -230,7 +238,10 @@ object CoverPage {
             textSize = 9f
         }
         canvas.drawText(
-            "Generated on ${SimpleDateFormat("MMMM dd, yyyy · HH:mm", Locale.getDefault()).format(Date())}",
+            "تم الإنشاء في \u202A" + SimpleDateFormat(
+                "d MMMM yyyy · HH:mm",
+                Locale.forLanguageTag("ar-EG-u-nu-latn")
+            ).format(Date()) + "\u202C",
             PdfStyleKit.PAGE_WIDTH / 2f,
             footerY,
             footerPaint
@@ -243,7 +254,7 @@ object CoverPage {
             letterSpacing = 0.3f
         }
         canvas.drawText(
-            "● CONFIDENTIAL ●",
+            "خاص",
             PdfStyleKit.PAGE_WIDTH / 2f,
             footerY + 14f,
             confidentialPaint
@@ -280,9 +291,9 @@ object CoverPage {
         val avg = data.totalUsageGB / days
 
         val stats = listOf(
-            Triple("DAYS", "$days", PdfStyleKit.Colors.INFO),
-            Triple("AVG/DAY", "%.2f GB".format(avg), PdfStyleKit.Colors.GOLD),
-            Triple("APPS", "${data.topApps.size}", PdfStyleKit.Colors.SUCCESS)
+            Triple("أيام", "$days", PdfStyleKit.Colors.INFO),
+            Triple("المعدل اليومي", String.format(java.util.Locale.US, "%.2f GB", avg), PdfStyleKit.Colors.GOLD),
+            Triple("تطبيقات", "${data.topApps.size}", PdfStyleKit.Colors.SUCCESS)
         )
 
         val statWidth = 110f
@@ -321,6 +332,6 @@ object CoverPage {
     }
 
     private fun formatDate(timestamp: Long): String {
-        return SimpleDateFormat("MMM dd, yyyy", Locale.ENGLISH).format(Date(timestamp))
+        return SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("ar-EG-u-nu-latn")).format(Date(timestamp))
     }
 }

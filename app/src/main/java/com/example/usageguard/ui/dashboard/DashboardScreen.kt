@@ -89,6 +89,11 @@ import com.example.usageguard.ui.design.UgSectionTitle
 import com.example.usageguard.ui.design.UgSoftChip
 import com.example.usageguard.ui.design.UgSpace
 import com.example.usageguard.ui.design.UgType
+import com.example.usageguard.ui.tour.tourAnchor
+import com.example.usageguard.ui.tour.ScreenTour
+import com.example.usageguard.ui.tour.Tours
+import com.example.usageguard.ui.tour.TourScreen
+import androidx.compose.ui.geometry.Rect
 import com.example.usageguard.ui.settings.SettingsScreen
 import com.example.usageguard.ui.statistcs.StatisticsScreen
 import com.example.usageguard.ui.statistics.StatisticsViewModel
@@ -281,7 +286,8 @@ internal fun DashboardHome(
     onRefresh: () -> Unit,
     onOpenInsights: () -> Unit,
     onOpenAchievements: () -> Unit,
-    onOpenApps: () -> Unit
+    onOpenApps: () -> Unit,
+    onTourAnchor: (Int, Rect) -> Unit = { _, _ -> }
 ) {
     Column(
         modifier = Modifier
@@ -324,7 +330,7 @@ internal fun DashboardHome(
             UgGap()
         }
 
-        ConsumptionCard(state = state)
+        ConsumptionCard(state = state, onTourAnchor = onTourAnchor)
 
         UgGap()
 
@@ -343,7 +349,11 @@ internal fun DashboardHome(
 
         UgGap()
 
-        TopAppsCard(apps = state.topApps, onClick = onOpenApps)
+        TopAppsCard(
+            apps = state.topApps,
+            onClick = onOpenApps,
+            modifier = Modifier.tourAnchor(2, onTourAnchor)
+        )
 
         UgGap()
 
@@ -356,6 +366,7 @@ internal fun DashboardHome(
         UgGap()
 
         UgActionRow(
+            modifier = Modifier.tourAnchor(3, onTourAnchor),
             primaryLabel = stringResource(R.string.dash_block_top),
             onPrimary = onBlockTopApp,
             secondaryLabel = stringResource(
@@ -388,7 +399,7 @@ private fun UgHomeHeader(state: DashboardState, onRefresh: () -> Unit) {
             IconButton(onClick = onRefresh, modifier = Modifier.size(34.dp)) {
                 Icon(
                     Icons.Default.Refresh,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.cd_refresh),
                     tint = UgColors.TextDim,
                     modifier = Modifier.size(18.dp)
                 )
@@ -415,7 +426,7 @@ private fun QuickChip(icon: ImageVector, label: String, onClick: () -> Unit) {
 
 // ── كارت النسبة (قلب التصميم C) ──
 @Composable
-private fun ConsumptionCard(state: DashboardState) {
+private fun ConsumptionCard(state: DashboardState, onTourAnchor: (Int, Rect) -> Unit = { _, _ -> }) {
     val percent = state.usagePercentage()
     val statusText = when {
         percent >= 100 -> stringResource(R.string.dash_over_limit)
@@ -428,7 +439,7 @@ private fun ConsumptionCard(state: DashboardState) {
         else -> UgColors.Green
     }
 
-    UgCard(padding = PaddingValues(14.dp)) {
+    UgCard(padding = PaddingValues(14.dp), modifier = Modifier.tourAnchor(1, onTourAnchor)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.dash_usage_label), style = UgType.label)
@@ -549,9 +560,9 @@ private fun WeekChartCard(daily: List<Long>, avgBytes: Long, modifier: Modifier 
 
 // ── مين بياكل الباقة ──
 @Composable
-private fun TopAppsCard(apps: List<TopAppUsage>, onClick: () -> Unit) {
+private fun TopAppsCard(apps: List<TopAppUsage>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val max = (apps.maxOfOrNull { it.bytes } ?: 0L).coerceAtLeast(1L)
-    UgCard(modifier = Modifier.clickable(onClick = onClick)) {
+    UgCard(modifier = modifier.clickable(onClick = onClick)) {
         UgSectionTitle(
             text = stringResource(R.string.dash_who_eats),
             trailing = stringResource(R.string.dash_last7)

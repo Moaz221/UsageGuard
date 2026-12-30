@@ -50,7 +50,7 @@ fun SchedulesScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = "رجوع",
                     tint = AppColors.AccentGold
                 )
             }
@@ -73,7 +73,7 @@ fun SchedulesScreen(
                 containerColor = AppColors.AccentGold,
                 contentColor = AppColors.Background
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add Rule")
+                Icon(Icons.Default.Add, contentDescription = "إضافة قاعدة")
             }
         }
 
@@ -162,7 +162,12 @@ private fun PresetCard(preset: SchedulePreset, onClick: () -> Unit) {
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = preset.emoji, fontSize = 22.sp)
+                androidx.compose.material3.Icon(
+                    imageVector = ScheduleIcons.icon(preset.emoji),
+                    contentDescription = null,
+                    tint = AppColors.AccentGold,
+                    modifier = Modifier.size(22.dp)
+                )
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -244,7 +249,12 @@ private fun RuleCard(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = rule.emoji, fontSize = 24.sp)
+                    androidx.compose.material3.Icon(
+                        imageVector = ScheduleIcons.icon(rule.emoji),
+                        contentDescription = null,
+                        tint = AppColors.AccentGold,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -364,7 +374,7 @@ private fun RuleCard(
                 ) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = "Delete",
+                        contentDescription = "حذف",
                         tint = AppColors.Red,
                         modifier = Modifier.size(18.dp)
                     )

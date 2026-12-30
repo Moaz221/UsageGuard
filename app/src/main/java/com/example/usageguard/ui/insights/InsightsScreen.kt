@@ -55,7 +55,7 @@ fun InsightsScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = "رجوع",
                     tint = AppColors.AccentGold
                 )
             }
@@ -97,7 +97,7 @@ fun InsightsScreen(
             ) {
                 Icon(
                     Icons.Default.Refresh,
-                    contentDescription = "Refresh",
+                    contentDescription = "تحديث",
                     tint = AppColors.AccentGold,
                     modifier = Modifier.size(18.dp)
                 )
@@ -233,7 +233,7 @@ private fun InsightCard(
                         ) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Dismiss",
+                                contentDescription = "إغلاق",
                                 tint = AppColors.TextGray,
                                 modifier = Modifier.size(16.dp)
                             )

@@ -633,35 +633,61 @@ private fun GroupedAppRow(
 // ═══════════════════════════════════════════════
 @Composable
 private fun LoadingState() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(40.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // ★ مؤشر واضح بدل النقطة: دايرة ذهبية + ٣ نقط + نص
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(AppColors.AccentGold.copy(alpha = 0.12f))
-                    .border(2.dp, AppColors.AccentGold.copy(alpha = 0.5f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    tint = AppColors.AccentGold,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
+    // سكيليتون قريب من شكل القائمة بدل شاشة فاضية
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Default.Refresh,
+                contentDescription = null,
+                tint = AppColors.AccentGold,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.loading_data),
                 color = AppColors.TextGray,
-                fontSize = 14.sp
+                fontSize = 13.sp
             )
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        repeat(6) { i ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(AppColors.CardBackground)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(if (i % 2 == 0) 0.55f else 0.42f)
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(AppColors.CardBackground)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.28f)
+                            .height(9.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(AppColors.CardBackground)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier
+                        .width(52.dp)
+                        .height(11.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(AppColors.CardBackground)
+                )
+            }
         }
     }
 }

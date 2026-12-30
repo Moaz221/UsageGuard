@@ -45,7 +45,7 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.NetworkCheck
@@ -218,7 +218,7 @@ private fun SettingsMainScreen(
         BlockMode.ALL_LIMITED -> stringResource(R.string.mode_all_limited)
     }
 
-    val cycleSummary = stringResource(R.string.settings_cycle_summary, periodName, state.billingCycleStartDay)
+    val cycleSummary = stringResource(R.string.settings_cycle_summary, periodName, java.lang.String.format(java.util.Locale.US, "%d", state.billingCycleStartDay))
     val graceSummary = if (state.gracePeriodEnabled) {
         stringResource(R.string.settings_seconds, state.gracePeriodSeconds)
     } else {
@@ -284,8 +284,14 @@ private fun SettingsMainScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(28.dp))
-        Text(text = stringResource(R.string.settings_title), color = AppColors.TextWhite, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+        Spacer(modifier = Modifier.height(46.dp))
+        Text(
+            text = stringResource(R.string.settings_title),
+            color = AppColors.TextWhite,
+            fontSize = 32.sp,
+            lineHeight = 42.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
         Text(text = stringResource(R.string.settings_subtitle), color = AppColors.TextGray, fontSize = 14.sp)
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -420,11 +426,11 @@ private fun ToggleRow(
                 if (onInfoClick != null) {
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
-                        imageVector = Icons.Default.HelpOutline,
-                        contentDescription = null,
-                        tint = AppColors.TextGray.copy(alpha = 0.6f),
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = "معلومات",
+                        tint = AppColors.AccentGold.copy(alpha = 0.85f),
                         modifier = Modifier
-                            .size(14.dp)
+                            .size(17.dp)
                             .clickable { onInfoClick() }
                     )
                 }
@@ -492,7 +498,7 @@ private fun SettingsListItemRow(item: SettingsListItem, onClick: () -> Unit) {
 @Composable
 private fun DetailTopBar(title: String, onBack: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = AppColors.AccentGold) }
+        IconButton(onClick = onBack) { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع", tint = AppColors.AccentGold) }
         Text(text = title, color = AppColors.TextWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
     }
 }
@@ -565,9 +571,9 @@ private fun BillingCycleDetailScreen(state: SettingsState, onBack: () -> Unit, v
                 Text(stringResource(R.string.start_day), color = AppColors.AccentGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.CardBackground), shape = RoundedCornerShape(UgRadius.card)) {
                     Row(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        IconButton(onClick = { if (state.billingCycleStartDay > 1) viewModel.setBillingCycleStartDay(state.billingCycleStartDay - 1) }) { Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = null, tint = AppColors.AccentGold, modifier = Modifier.size(28.dp)) }
+                        IconButton(onClick = { if (state.billingCycleStartDay > 1) viewModel.setBillingCycleStartDay(state.billingCycleStartDay - 1) }) { Icon(imageVector = Icons.Default.ChevronLeft, contentDescription = "يوم أقل", tint = AppColors.AccentGold, modifier = Modifier.size(28.dp)) }
                         Text(text = stringResource(R.string.day_val, state.billingCycleStartDay), color = AppColors.TextWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                        IconButton(onClick = { if (state.billingCycleStartDay < 31) viewModel.setBillingCycleStartDay(state.billingCycleStartDay + 1) }) { Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = AppColors.AccentGold, modifier = Modifier.size(28.dp)) }
+                        IconButton(onClick = { if (state.billingCycleStartDay < 31) viewModel.setBillingCycleStartDay(state.billingCycleStartDay + 1) }) { Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "يوم أكثر", tint = AppColors.AccentGold, modifier = Modifier.size(28.dp)) }
                     }
                 }
             }

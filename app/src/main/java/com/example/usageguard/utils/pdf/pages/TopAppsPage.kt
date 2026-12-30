@@ -18,10 +18,13 @@ object TopAppsPage {
         currentPage: Int,
         totalPages: Int
     ) {
+        // خلفية الصفحة الداكنة (تتضمنها الـ PDF والـ preview)
+        canvas.drawColor(PdfStyleKit.Colors.BG_WHITE)
+
         PageChrome.drawHeader(
             canvas = canvas,
-            title = "Top Apps",
-            subtitle = "Apps consuming most data",
+            title = "أعلى التطبيقات",
+            subtitle = "التطبيقات الأكتر استهلاكًا",
             fonts = fonts
         )
 
@@ -30,7 +33,7 @@ object TopAppsPage {
         // Section title
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Ranked by Data Usage",
+            title = "مرتبة حسب الاستهلاك",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )
@@ -39,6 +42,10 @@ object TopAppsPage {
         // Top apps list
         val maxPercent = data.topApps.firstOrNull()?.percentage ?: 100.0
         val appsToShow = data.topApps.take(15)
+        // لو التطبيقات قليلة نوزّع المسافات عشان الصفحة متبقاش فاضية
+        val available = PdfStyleKit.PAGE_HEIGHT - 90f - y
+        val rowGap = ((available - appsToShow.size * 44f) / appsToShow.size.coerceAtLeast(1))
+            .coerceIn(4f, 46f)
 
         appsToShow.forEach { app ->
             val height = AppRankItem.draw(
@@ -56,10 +63,31 @@ object TopAppsPage {
                 ),
                 fonts = fonts
             )
-            y += height + 4f
+            y += height + rowGap
 
             // Stop if we're near the footer
             if (y > PdfStyleKit.PAGE_HEIGHT - 60f) return@forEach
+        }
+
+        // لو التطبيقات قليلة، نوضح إن دي القائمة الكاملة
+        if (appsToShow.size < 8) {
+            val notePaint = android.text.TextPaint(fonts.caption).apply {
+                color = PdfStyleKit.Colors.TEXT_MUTED
+                textSize = 10f
+                textAlign = android.graphics.Paint.Align.CENTER
+            }
+            canvas.drawText(
+                PdfStyleKit.latinDigits(
+                    String.format(
+                        java.util.Locale.US,
+                        "دي كل التطبيقات اللي استهلكت بيانات في الفترة (%d تطبيقات)",
+                        appsToShow.size
+                    )
+                ),
+                PdfStyleKit.PAGE_WIDTH / 2f,
+                y + 30f,
+                notePaint
+            )
         }
 
         PageChrome.drawFooter(canvas, currentPage, totalPages, fonts)

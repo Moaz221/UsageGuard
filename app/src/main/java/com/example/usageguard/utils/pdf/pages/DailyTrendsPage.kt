@@ -27,10 +27,13 @@ object DailyTrendsPage {
         currentPage: Int,
         totalPages: Int
     ) {
+        // خلفية الصفحة الداكنة (تتضمنها الـ PDF والـ preview)
+        canvas.drawColor(PdfStyleKit.Colors.BG_WHITE)
+
         PageChrome.drawHeader(
             canvas = canvas,
-            title = "Daily Trends",
-            subtitle = "Day-by-day usage analysis",
+            title = "الاتجاه اليومي",
+            subtitle = "تحليل الاستهلاك يوم بيوم",
             fonts = fonts
         )
 
@@ -39,7 +42,7 @@ object DailyTrendsPage {
         // ═══ Section 1: Line Chart ═══
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Usage Trend",
+            title = "اتجاه الاستهلاك",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )
@@ -60,7 +63,7 @@ object DailyTrendsPage {
 
         val lineData = data.dailyUsage.map { daily ->
             LineChart.DataPoint(
-                label = SimpleDateFormat("dd", Locale.ENGLISH).format(Date(daily.date)),
+                label = SimpleDateFormat("dd", Locale.forLanguageTag("ar-EG-u-nu-latn")).format(Date(daily.date)),
                 value = daily.totalGB
             )
         }
@@ -91,7 +94,7 @@ object DailyTrendsPage {
         // ═══ Section 3: Detailed Table ═══
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Daily Details",
+            title = "تفاصيل الأيام",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )
@@ -125,9 +128,9 @@ object DailyTrendsPage {
         val lowest = days.minByOrNull { it.totalGB }
 
         val items = listOf(
-            Triple("TREND", "$trendIcon %.1f%%".format(kotlin.math.abs(trendPercent)), trendColor),
-            Triple("HIGHEST", highest?.let { "%.2f GB".format(it.totalGB) } ?: "—", PdfStyleKit.Colors.WARNING),
-            Triple("LOWEST", lowest?.let { "%.2f GB".format(it.totalGB) } ?: "—", PdfStyleKit.Colors.SUCCESS)
+            Triple("الاتجاه", String.format(java.util.Locale.US, "$trendIcon %.1f%%", kotlin.math.abs(trendPercent)), trendColor),
+            Triple("الأعلى", highest?.let { String.format(java.util.Locale.US, "%.2f GB", it.totalGB) } ?: "—", PdfStyleKit.Colors.WARNING),
+            Triple("الأقل", lowest?.let { String.format(java.util.Locale.US, "%.2f GB", it.totalGB) } ?: "—", PdfStyleKit.Colors.SUCCESS)
         )
 
         val cardWidth = (PdfStyleKit.CONTENT_WIDTH - 20f) / 3f
@@ -159,13 +162,13 @@ object DailyTrendsPage {
         fonts: PdfStyleKit.Fonts
     ) {
         val maxValue = data.dailyUsage.maxOfOrNull { it.totalGB } ?: 0.0
-        val rows = data.dailyUsage.takeLast(15).map { daily ->
+        val rows = data.dailyUsage.takeLast(13).map { daily ->
             DataTable.Row(
                 cells = listOf(
-                    SimpleDateFormat("MMM dd", Locale.ENGLISH).format(Date(daily.date)),
-                    "%.2f GB".format(daily.totalGB),
-                    "%.2f GB".format(daily.wifiGB),
-                    "%.2f GB".format(daily.mobileGB)
+                    SimpleDateFormat("d MMM", Locale.forLanguageTag("ar-EG-u-nu-latn")).format(Date(daily.date)),
+                    String.format(java.util.Locale.US, "%.2f GB", daily.totalGB),
+                    String.format(java.util.Locale.US, "%.2f GB", daily.wifiGB),
+                    String.format(java.util.Locale.US, "%.2f GB", daily.mobileGB)
                 ),
                 highlight = daily.totalGB == maxValue
             )
@@ -177,10 +180,10 @@ object DailyTrendsPage {
             y = y,
             width = PdfStyleKit.CONTENT_WIDTH,
             columns = listOf(
-                DataTable.Column("Date", 0.3f, Paint.Align.LEFT),
-                DataTable.Column("Total", 0.25f, Paint.Align.RIGHT),
-                DataTable.Column("WiFi", 0.225f, Paint.Align.RIGHT),
-                DataTable.Column("Mobile", 0.225f, Paint.Align.RIGHT)
+                DataTable.Column("التاريخ", 0.3f, Paint.Align.LEFT),
+                DataTable.Column("الإجمالي", 0.25f, Paint.Align.RIGHT),
+                DataTable.Column("واي فاي", 0.225f, Paint.Align.RIGHT),
+                DataTable.Column("موبايل", 0.225f, Paint.Align.RIGHT)
             ),
             rows = rows,
             fonts = fonts

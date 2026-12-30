@@ -29,10 +29,13 @@ object SummaryPage {
         currentPage: Int,
         totalPages: Int
     ) {
+        // خلفية الصفحة الداكنة (تتضمنها الـ PDF والـ preview)
+        canvas.drawColor(PdfStyleKit.Colors.BG_WHITE)
+
         // Header
         PageChrome.drawHeader(
             canvas = canvas,
-            title = "Executive Summary",
+            title = "الملخص التنفيذي",
             subtitle = "${formatDate(data.periodStart)} - ${formatDate(data.periodEnd)}",
             fonts = fonts
         )
@@ -42,7 +45,7 @@ object SummaryPage {
         // ═══ Section 1: KPI Cards ═══
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Key Metrics",
+            title = "الأرقام الأساسية",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )
@@ -54,7 +57,7 @@ object SummaryPage {
         // ═══ Section 2: Limit Usage Ring ═══
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Limit Status",
+            title = "حالة الباقة",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )
@@ -66,7 +69,7 @@ object SummaryPage {
         // ═══ Section 3: Network Split Chart ═══
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Network Distribution",
+            title = "توزيع الشبكة",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )
@@ -96,9 +99,9 @@ object SummaryPage {
             canvas = canvas,
             rect = RectF(PdfStyleKit.MARGIN, y, PdfStyleKit.MARGIN + cardWidth, y + cardHeight),
             config = StatCard.Config(
-                label = "Total Usage",
-                value = "%.2f GB".format(data.totalUsageGB),
-                subtitle = "across $days days",
+                label = "إجمالي الاستهلاك",
+                value = String.format(java.util.Locale.US, "%.2f GB", data.totalUsageGB),
+                subtitle = "على مدى " + String.format(java.util.Locale.US, "%d", days) + " يوم",
                 accentColor = PdfStyleKit.Colors.GOLD,
                 iconChar = "▼"
             ),
@@ -112,9 +115,9 @@ object SummaryPage {
                 PdfStyleKit.MARGIN + cardWidth * 2 + 30f, y + cardHeight
             ),
             config = StatCard.Config(
-                label = "Daily Average",
-                value = "%.2f GB".format(avgPerDay),
-                subtitle = "per day",
+                label = "المعدل اليومي",
+                value = String.format(java.util.Locale.US, "%.2f GB", avgPerDay),
+                subtitle = "في اليوم",
                 accentColor = PdfStyleKit.Colors.INFO,
                 iconChar = "≈"
             ),
@@ -127,8 +130,8 @@ object SummaryPage {
             canvas = canvas,
             rect = RectF(PdfStyleKit.MARGIN, y2, PdfStyleKit.MARGIN + cardWidth, y2 + cardHeight),
             config = StatCard.Config(
-                label = "Peak Usage",
-                value = "%.2f GB".format(peakValue),
+                label = "أعلى استهلاك",
+                value = String.format(java.util.Locale.US, "%.2f GB", peakValue),
                 subtitle = peakDay?.let { formatDate(it.date) } ?: "—",
                 accentColor = PdfStyleKit.Colors.WARNING,
                 iconChar = "▲"
@@ -143,9 +146,9 @@ object SummaryPage {
                 PdfStyleKit.MARGIN + cardWidth * 2 + 30f, y2 + cardHeight
             ),
             config = StatCard.Config(
-                label = "Top App",
+                label = "التطبيق",
                 value = data.topApps.firstOrNull()?.name?.take(15) ?: "—",
-                subtitle = data.topApps.firstOrNull()?.let { "%.2f GB".format(it.usageGB) } ?: "",
+                subtitle = data.topApps.firstOrNull()?.let { String.format(java.util.Locale.US, "%.2f GB", it.usageGB) } ?: "",
                 accentColor = PdfStyleKit.Colors.SUCCESS,
                 iconChar = "★"
             ),
@@ -189,7 +192,7 @@ object SummaryPage {
                 strokeWidth = 12f,
                 showPercentage = true,
                 showLabel = true,
-                label = "of limit"
+                label = "من الباقة"
             )
         )
 
@@ -201,11 +204,11 @@ object SummaryPage {
 
         // Status label (مع التحذير لو exceeded)
         val statusLabel = when {
-            rawPercent >= 100 -> "● LIMIT EXCEEDED"
-            rawPercent >= 90 -> "● CRITICAL"
-            rawPercent >= 70 -> "● HIGH USAGE"
-            rawPercent >= 50 -> "● MODERATE"
-            else -> "● HEALTHY"
+            rawPercent >= 100 -> "تعدّيت الباقة"
+            rawPercent >= 90 -> "خطير"
+            rawPercent >= 70 -> "استهلاك عالي"
+            rawPercent >= 50 -> "متوسط"
+            else -> "تمام"
         }
 
         val statusPaint = android.text.TextPaint(fonts.label).apply {
@@ -220,7 +223,7 @@ object SummaryPage {
             textSize = 18f
         }
         canvas.drawText(
-            "%.2f / %.1f GB".format(data.totalUsageGB, data.limitGB),
+            String.format(java.util.Locale.US, "%.2f / %.1f GB", data.totalUsageGB, data.limitGB),
             textX, cardRect.top + 60f, titlePaint
         )
 
@@ -236,21 +239,21 @@ object SummaryPage {
 
         val detailsText = if (isOverLimit) {
             val overBy = data.totalUsageGB - data.limitGB
-            "Over by %.2f GB ($rawPercent%% of limit)".format(overBy)
+            String.format(java.util.Locale.US, "زيادة %.2f GB (\u202A%d%%\u202C من الباقة)", overBy, rawPercent)
         } else {
             val remaining = (data.limitGB - data.totalUsageGB).coerceAtLeast(0.0)
-            "Remaining: %.2f GB ($rawPercent%% used)".format(remaining)
+            String.format(java.util.Locale.US, "فاضل %.2f GB (مستخدم \u202A%d%%\u202C)", remaining, rawPercent)
         }
         canvas.drawText(detailsText, textX, cardRect.top + 80f, descPaint)
 
         // Recommendation message
         val msg = when {
-            rawPercent >= 200 -> "⚠ Severely exceeded — review usage immediately"
-            rawPercent >= 100 -> "⚠ You have exceeded your limit"
-            rawPercent >= 90 -> "⚠ You're about to exceed your limit"
-            rawPercent >= 70 -> "Consider monitoring usage closely"
-            rawPercent >= 50 -> "Usage is on track"
-            else -> "Great job staying under your limit!"
+            rawPercent >= 200 -> "تعديت الحد بكتير — راجع استهلاكك حالًا"
+            rawPercent >= 100 -> "تعديت الحد المسموح"
+            rawPercent >= 90 -> "قربت تعدّي الحد"
+            rawPercent >= 70 -> "خليك متابع استهلاكك قريب"
+            rawPercent >= 50 -> "الاستهلاك ماشي تمام"
+            else -> "برافو، لسه تحت الحد"
         }
         val msgPaint = android.text.TextPaint(fonts.caption).apply {
             color = PdfStyleKit.Colors.TEXT_MUTED
@@ -285,7 +288,7 @@ object SummaryPage {
         // WiFi row
         var lineY = cardRect.top + 30f
         drawNetworkRow(
-            canvas, "WiFi",
+            canvas, "واي فاي",
             data.wifiUsageGB, wifiPercent,
             PdfStyleKit.Colors.INFO,
             cardRect.left + 20f, lineY,
@@ -296,7 +299,7 @@ object SummaryPage {
         // Mobile row
         lineY = cardRect.top + 110f
         drawNetworkRow(
-            canvas, "Mobile",
+            canvas, "موبايل",
             data.mobileUsageGB, mobilePercent,
             PdfStyleKit.Colors.WARNING,
             cardRect.left + 20f, lineY,
@@ -336,7 +339,7 @@ object SummaryPage {
             textSize = 18f
         }
         canvas.drawText(
-            "%.2f GB".format(valueGB),
+            String.format(java.util.Locale.US, "%.2f GB", valueGB),
             x + width,
             y + 12f,
             valuePaint
@@ -349,7 +352,7 @@ object SummaryPage {
             textSize = 10f
         }
         canvas.drawText(
-            "%.1f%% of total".format(percent),
+            String.format(java.util.Locale.US, "\u202A%.1f%%\u202C من الإجمالي", percent),
             x + width,
             y + 26f,
             percentPaint
@@ -367,6 +370,6 @@ object SummaryPage {
     }
 
     private fun formatDate(timestamp: Long): String {
-        return SimpleDateFormat("MMM dd, yyyy", Locale.ENGLISH).format(Date(timestamp))
+        return SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("ar-EG-u-nu-latn")).format(Date(timestamp))
     }
 }

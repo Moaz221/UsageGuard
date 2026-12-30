@@ -64,7 +64,7 @@ fun ScheduleEditorDialog(
     onSave: (ScheduleRule) -> Unit
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "New Rule") }
-    var emoji by remember { mutableStateOf(existing?.emoji ?: "⏰") }
+    var emoji by remember { mutableStateOf(existing?.emoji ?: "clock") }
     var startHour by remember { mutableIntStateOf(existing?.startHour ?: 22) }
     var startMinute by remember { mutableIntStateOf(existing?.startMinute ?: 0) }
     var endHour by remember { mutableIntStateOf(existing?.endHour ?: 7) }
@@ -488,17 +488,13 @@ private fun EmojiPickerDialog(
     onDismiss: () -> Unit,
     onSelected: (String) -> Unit
 ) {
-    val emojis = listOf(
-        "⏰", "🌙", "📚", "💼", "🛌", "🎮", "📱", "🎬",
-        "🍽️", "🚗", "💪", "🧘", "🎵", "📖", "💻", "🏃",
-        "☕", "🎯", "🌅", "🌆", "🌃", "⭐", "🔥", "❄️"
-    )
+    val emojis = ScheduleIcons.pickerKeys
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = AppColors.CardBackground,
         title = {
             Text(
-                "Pick an Emoji",
+                stringResource(R.string.sched_pick_icon),
                 color = AppColors.TextWhite,
                 fontWeight = FontWeight.Bold
             )
@@ -523,7 +519,12 @@ private fun EmojiPickerDialog(
                                     .clickable { onSelected(emj) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(text = emj, fontSize = 22.sp)
+                                androidx.compose.material3.Icon(
+                                    imageVector = ScheduleIcons.icon(emj),
+                                    contentDescription = null,
+                                    tint = AppColors.AccentGold,
+                                    modifier = Modifier.size(22.dp)
+                                )
                             }
                         }
                     }

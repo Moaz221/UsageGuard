@@ -51,10 +51,10 @@ object PdfStyleKit {
         val TEXT_LIGHT = Color.parseColor("#5F5F6A")
 
         // Status
-        val SUCCESS = Color.parseColor("#34C759")
+        val SUCCESS = Color.parseColor("#F5B31B")
         val WARNING = Color.parseColor("#F59E0B")
         val DANGER = Color.parseColor("#EF4444")
-        val INFO = Color.parseColor("#3B82F6")
+        val INFO = Color.parseColor("#FFD469")
 
         // Chart Colors (palette)
         val CHART_PALETTE = listOf(
@@ -421,7 +421,33 @@ object PdfStyleKit {
     // ═══════════════════════════════════════════════
     // 🔢 Format Helpers
     // ═══════════════════════════════════════════════
-    fun formatGB(value: Double): String = "%.2f GB".format(value)
-    fun formatPercent(value: Double): String = "%.1f%%".format(value)
+    /**
+     * عزل الأرقام (و%s والوحدات) في مقطع LTR عشان متتقلبش جوه نص عربي
+     */
+    fun isolateNumbers(text: String): String {
+        val regex = Regex("""(\d+(?:\.\d+)?\s*(?:جيجابايت|جيجا|GB|%)?)""")
+        return regex.replace(text) { m ->
+            val v = m.value
+            if (v.isEmpty()) v else "\u202A$v\u202C"
+        }
+    }
+
+    /** يحوّل أي أرقام عربية-هندية لأرقام لاتينية */
+    fun latinDigits(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (ch in text) {
+            sb.append(
+                when (ch) {
+                    in '\u0660'..'\u0669' -> ('0' + (ch - '\u0660'))
+                    in '\u06F0'..'\u06F9' -> ('0' + (ch - '\u06F0'))
+                    else -> ch
+                }
+            )
+        }
+        return sb.toString()
+    }
+
+    fun formatGB(value: Double): String = String.format(java.util.Locale.US, "%.2f GB", value)
+    fun formatPercent(value: Double): String = String.format(java.util.Locale.US, "%.1f%%", value)
     fun formatPercentInt(value: Double): String = "${value.toInt()}%"
 }

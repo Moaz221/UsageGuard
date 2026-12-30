@@ -21,10 +21,13 @@ object InsightsPage {
         currentPage: Int,
         totalPages: Int
     ) {
+        // خلفية الصفحة الداكنة (تتضمنها الـ PDF والـ preview)
+        canvas.drawColor(PdfStyleKit.Colors.BG_WHITE)
+
         PageChrome.drawHeader(
             canvas = canvas,
-            title = "Smart Insights",
-            subtitle = "Personalized analysis & tips",
+            title = "رؤى ذكية",
+            subtitle = "تحليل ونصايح مخصصة",
             fonts = fonts
         )
 
@@ -41,8 +44,8 @@ object InsightsPage {
             canvas = canvas,
             rect = introRect,
             colors = intArrayOf(
-                android.graphics.Color.parseColor("#FFF8E1"),
-                android.graphics.Color.parseColor("#FFFBF0")
+                android.graphics.Color.parseColor("#1B1B24"),
+                android.graphics.Color.parseColor("#141420")
             ),
             cornerRadius = 10f
         )
@@ -53,7 +56,7 @@ object InsightsPage {
             textAlign = Paint.Align.CENTER
         }
         canvas.drawText(
-            "Based on your usage patterns, here are personalized insights",
+            "بناءً على نمط استهلاكك، دي رؤى مخصصة ليك",
             introRect.centerX(),
             introRect.centerY() + 4f,
             introPaint
@@ -63,7 +66,7 @@ object InsightsPage {
         // ═══ Insights ═══
         PdfStyleKit.drawSectionTitle(
             canvas = canvas,
-            title = "Key Findings",
+            title = "أهم الملاحظات",
             x = PdfStyleKit.MARGIN,
             y = y + 14f
         )
@@ -102,12 +105,12 @@ object InsightsPage {
             )
 
             val tipPaint = android.text.TextPaint(fonts.caption).apply {
-                color = PdfStyleKit.Colors.GOLD_DARK
+                color = PdfStyleKit.Colors.GOLD
                 textSize = 10f
                 textAlign = Paint.Align.CENTER
             }
             canvas.drawText(
-                "★ Open UsageGuard app for real-time monitoring & smart blocking ★",
+                "افتح تطبيق UsageGuard للمتابعة اللحظية والحجب الذكي",
                 recRect.centerX(),
                 recRect.centerY() + 4f,
                 tipPaint

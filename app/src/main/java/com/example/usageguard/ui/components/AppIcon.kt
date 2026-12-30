@@ -56,7 +56,7 @@ fun AppIcon(
     if (iconPainter != null) {
         Image(
             painter = iconPainter,
-            contentDescription = "App Icon",
+            contentDescription = "أيقونة التطبيق",
             modifier = modifier
                 .clip(RoundedCornerShape(cornerRadius.dp))
         )

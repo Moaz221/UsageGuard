@@ -39,7 +39,7 @@ fun SplashScreen() {
             // ⭐ اللوجو بتاع التطبيق
             Image(
                 painter = painterResource(id = R.drawable.appphoto),
-                contentDescription = "UsageGuard Logo",
+                contentDescription = "شعار UsageGuard",
                 modifier = Modifier
                     .size(120.dp)
                     .clip(RoundedCornerShape(24.dp))
