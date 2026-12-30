@@ -44,6 +44,7 @@ import com.example.usageguard.ui.design.UgRadius
 import com.example.usageguard.ui.design.UgType
 import com.example.usageguard.utils.DataSizeFormatter
 import androidx.compose.ui.res.stringResource
+import com.example.usageguard.ui.design.UgLoadingCentered
 
 /**
  * شاشة استهلاك الخلفية: مين بيستهلك نت وهو مقفول.
@@ -234,13 +235,7 @@ private fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun LoadingBlock() {
-    Box(modifier = Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = UgColors.Gold, strokeWidth = 3.dp)
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.bg_loading), style = UgType.caption)
-        }
-    }
+    UgLoadingCentered(stringResource(R.string.bg_loading))
 }
 
 @Composable

@@ -8,6 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -114,6 +117,33 @@ class ScreenshotTest {
                 isLoading = false
             )
         )
+    }
+
+    @Test
+    fun developerCredit() = capture("16-developer-credit") {
+        androidx.compose.foundation.layout.Column(
+            modifier = androidx.compose.ui.Modifier
+                .fillMaxSize()
+                .background(com.example.usageguard.ui.theme.AppColors.Background)
+                .padding(16.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+        ) {
+            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(300.dp))
+            com.example.usageguard.ui.settings.DeveloperCredit()
+        }
+    }
+
+    @Test
+    fun loadingShot() = capture("15-loading") {
+        androidx.compose.foundation.layout.Box(
+            modifier = androidx.compose.ui.Modifier
+                .fillMaxSize()
+                .background(com.example.usageguard.ui.design.UgColors.Bg)
+        ) {
+            com.example.usageguard.ui.design.UgLoadingCentered(
+                androidx.compose.ui.res.stringResource(com.example.usageguard.R.string.loading_data)
+            )
+        }
     }
 
     @Test

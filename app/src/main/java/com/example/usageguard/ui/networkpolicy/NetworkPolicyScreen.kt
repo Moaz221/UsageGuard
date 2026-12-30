@@ -32,6 +32,7 @@ import com.example.usageguard.ui.components.AppIcon
 import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.R
 import androidx.compose.ui.text.style.TextOverflow
+import com.example.usageguard.ui.design.UgLoadingCentered
 
 @Composable
 fun NetworkPolicyScreen(
@@ -118,9 +119,7 @@ fun NetworkPolicyScreen(
 
         // Apps List - dim لو Smart Mode شغال
         if (state.isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = AppColors.AccentGold)
-            }
+            UgLoadingCentered(stringResource(R.string.loading_data))
         } else {
             LazyColumn(
                 modifier = Modifier

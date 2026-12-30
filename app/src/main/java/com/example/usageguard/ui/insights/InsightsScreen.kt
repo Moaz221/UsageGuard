@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.usageguard.data.model.SmartInsight
 import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.R
+import com.example.usageguard.ui.design.UgLoadingCentered
 
 @Composable
 fun InsightsScreen(
@@ -105,9 +106,7 @@ fun InsightsScreen(
         }
 
         if (state.isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = AppColors.AccentGold)
-            }
+            UgLoadingCentered(stringResource(R.string.loading_data))
         } else if (state.insights.isEmpty()) {
             EmptyInsights()
         } else {

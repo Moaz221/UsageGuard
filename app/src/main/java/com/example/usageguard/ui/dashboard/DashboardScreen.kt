@@ -105,6 +105,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.text.style.TextOverflow
+import com.example.usageguard.ui.design.UgLoadingCentered
 
 /**
  * ═══════════════════════════════════════════════
@@ -739,28 +740,8 @@ private fun MobileDataCard(percent: Int, usedText: String, limitText: String) {
 
 @Composable
 private fun UgLoadingOverlay() {
-    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.loading))
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier
-                .clip(RoundedCornerShape(UgRadius.card))
-                .background(UgColors.Surface)
-                .padding(horizontal = 34.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            LottieAnimation(
-                composition = composition,
-                iterations = LottieConstants.IterateForever,
-                modifier = Modifier.size(110.dp)
-            )
-            Text(stringResource(R.string.loading_data), style = UgType.body, color = UgColors.Text)
-        }
-    }
+    // من غير بوكس ولا سكريم: الأنيميشن والنص على خلفية الشاشة على طول
+    UgLoadingCentered(stringResource(R.string.loading_data))
 }
 
 // ── البار السفلي: نفس لغة التصميم ──

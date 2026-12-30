@@ -62,4 +62,7 @@
     <string name="bg_usage_error">Could not read system usage right now</string>
     <string name="setting_background_usage">Background usage</string>
     <string name="setting_background_usage_desc">Who uses data while closed</string>
+
+    <string name="about_made_by">Made by : Moaz Ragab Kamel</string>
+    <string name="about_no_browser">No browser on this device to open the link</string>
 </resources>

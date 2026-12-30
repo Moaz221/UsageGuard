@@ -62,4 +62,7 @@
     <string name="bg_usage_error">مش قادرين نقرأ أرقام النظام دلوقتي</string>
     <string name="setting_background_usage">استهلاك الخلفية</string>
     <string name="setting_background_usage_desc">مين بيستهلك نت وهو مقفول</string>
+
+    <string name="about_made_by">Made by : Moaz Ragab Kamel</string>
+    <string name="about_no_browser">مفيش متصفح على الجهاز يفتح اللينك</string>
 </resources>

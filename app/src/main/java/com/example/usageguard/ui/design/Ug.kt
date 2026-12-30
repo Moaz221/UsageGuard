@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.text.style.TextAlign
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.usageguard.R
 
 /**
@@ -181,6 +188,45 @@ fun UgSoftChip(text: String, modifier: Modifier = Modifier, color: Color = UgCol
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         Text(text, style = UgType.label.copy(color = color, fontWeight = FontWeight.Bold))
+    }
+}
+
+/**
+ * اللودينج الموحّد للتطبيق: أنيميشن + نص على خلفية الشاشة مباشرة.
+ * مفيش كارت ولا حدود ولا ظل حواليه، والمسافة بينهم 8dp بس.
+ */
+@Composable
+fun UgLoading(
+    message: String,
+    modifier: Modifier = Modifier,
+    animationSize: Dp = 110.dp
+) {
+    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.loading))
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        LottieAnimation(
+            composition = composition,
+            iterations = LottieConstants.IterateForever,
+            modifier = Modifier.size(animationSize)
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = message,
+            style = UgType.body,
+            color = UgColors.Text,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/** نفس اللودينج بس متمركز في نص المساحة المتاحة */
+@Composable
+fun UgLoadingCentered(message: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        UgLoading(message = message)
     }
 }
 

@@ -65,6 +65,7 @@ import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -329,6 +330,9 @@ private fun SettingsMainScreen(
         Spacer(modifier = Modifier.height(20.dp))
         SectionHeader(stringResource(R.string.section_configuration))
         SettingsListCard(items = filteredItems, onItemClick = onItemClick)
+
+        Spacer(modifier = Modifier.height(28.dp))
+        DeveloperCredit()
         Spacer(modifier = Modifier.height(40.dp))
     }
 }
@@ -1397,6 +1401,60 @@ private fun LanguageScreen(onBack: () -> Unit) {
 
         TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
             Text(text = stringResource(R.string.btn_cancel), color = AppColors.TextGray)
+        }
+    }
+}
+
+/**
+ * «عن المطور»: اسم ميزو كلينك يفتح البورتفوليو في المتصفح.
+ * لو مفيش متصفح أو الـintent فشل، بنعرض رسالة بدل ما التطبيق يقع.
+ */
+@Composable
+fun DeveloperCredit() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val portfolioUrl = "https://moaz221.github.io/portfolio/"
+
+    fun openPortfolio() {
+        try {
+            val intent = android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(portfolioUrl)
+            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(
+                context,
+                context.getString(R.string.about_no_browser),
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(UgRadius.card))
+            .clickable { openPortfolio() }
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Default.Code,
+                contentDescription = null,
+                tint = AppColors.AccentGold,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.about_made_by),
+                color = AppColors.AccentGold,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

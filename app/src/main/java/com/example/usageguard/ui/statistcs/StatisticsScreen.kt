@@ -67,6 +67,7 @@ import com.example.usageguard.ui.statistics.StatisticsViewModel
 import com.example.usageguard.ui.theme.AppColors
 import com.example.usageguard.utils.DataSizeFormatter
 import java.util.Calendar
+import com.example.usageguard.ui.design.UgLoadingCentered
 
 // ═══════════════════════════════════════════════
 // ★★★ Statistics Screen - التصميم التاني ★★★
@@ -122,10 +123,10 @@ fun StatisticsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(200.dp),
+                        .height(220.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AppColors.AccentGold)
+                    UgLoadingCentered(stringResource(R.string.loading_data))
                 }
             } else {
                 // ─── Total Usage Card ───
