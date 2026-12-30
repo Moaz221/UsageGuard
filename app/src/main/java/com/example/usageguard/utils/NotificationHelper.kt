@@ -37,6 +37,12 @@ class NotificationHelper(rawContext: Context) {
         const val NOTIFICATION_SHIELD_SUGGESTION = 3006
 
         private const val COLOR_GOLD = 0xFFD4A017.toInt()
+        /** أقل مدة بين إشعارين من نفس النوع */
+        private const val COOLDOWN_MS = 6L * 60L * 60L * 1000L
+        /** أو لو الاستهلاك زاد بالنسبة دي (نقاط مئوية) */
+        private const val GROWTH_PERCENT = 10
+        private const val GATE_PREFS = "notif_gate"
+
         private const val COLOR_RED = 0xFFEF4444.toInt()
         private const val COLOR_ORANGE = 0xFFF59E0B.toInt()
         private const val COLOR_GREEN = 0xFF34C759.toInt()
@@ -49,6 +55,29 @@ class NotificationHelper(rawContext: Context) {
     // ⭐ أرقام لاتينية جوه النص العربي
     private fun str(resId: Int, vararg args: Any): String =
         DigitFormat.latin(context.getString(resId, *args))
+
+
+    // ═══════════════════════════════════════════
+    // ⭐ منع تكرار الإشعارات: إشعار واحد لكل نوع لكل فترة،
+    //    أو لو الاستهلاك زاد بشكل واضح (١٠ نقطة مئوية)
+    // ═══════════════════════════════════════════
+    internal fun shouldPost(kind: String, percentNow: Int, cooldownMs: Long = COOLDOWN_MS): Boolean {
+        val prefs = context.getSharedPreferences(GATE_PREFS, Context.MODE_PRIVATE)
+        val lastMs = prefs.getLong("${kind}_ms", 0L)
+        val lastPct = prefs.getInt("${kind}_pct", -1)
+        val now = System.currentTimeMillis()
+
+        val cooledDown = lastMs == 0L || now - lastMs >= cooldownMs
+        val grewEnough = lastPct >= 0 && percentNow - lastPct >= GROWTH_PERCENT
+
+        if (!cooledDown && !grewEnough) return false
+
+        prefs.edit()
+            .putLong("${kind}_ms", now)
+            .putInt("${kind}_pct", percentNow)
+            .apply()
+        return true
+    }
 
     // ═══════════════════════════════════════════
     // Channels
@@ -243,6 +272,7 @@ class NotificationHelper(rawContext: Context) {
         usedGB: Double
     ) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        if (!shouldPost("mobile_data", (usagePercent * 100).toInt(), COOLDOWN_MS * 2)) return
         val percent = (usagePercent * 100).toInt()
         val remainingGB = (limitGB - usedGB).coerceAtLeast(0.0)
 
@@ -310,6 +340,8 @@ class NotificationHelper(rawContext: Context) {
         daysUntilEmpty: Int? = null
     ) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        val percentNow = if (limitGB > 0) ((usedGB / limitGB) * 100).toInt() else threshold
+        if (!shouldPost("limit_warning", percentNow)) return
         val remainingGB = (limitGB - usedGB).coerceAtLeast(0.0)
 
         val color = when {
@@ -387,6 +419,7 @@ class NotificationHelper(rawContext: Context) {
         limitGB: Double
     ) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        if (!shouldPost("limit_reached", 100 + ((usedGB - limitGB).coerceAtLeast(0.0) * 10).toInt())) return
         val overageGB = (usedGB - limitGB).coerceAtLeast(0.0)
 
         val bigText = buildString {

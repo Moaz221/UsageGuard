@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.usageguard.data.CategoriesDataStore
 import com.example.usageguard.data.model.AppCategory
 import com.example.usageguard.data.repository.DataUsageRepository
+import com.example.usageguard.utils.CategoryClassifier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +53,32 @@ class CategoriesViewModel(application: Application) : AndroidViewModel(applicati
         loadCategories()
     }
 
+    /**
+     * التصنيف: اختيار المستخدم أولًا، وبعده تصنيف أندرويد الرسمي للتطبيق،
+     * وبعده مطابقة اسم الباكدج، وبعده Others بس لو فعلاً مش معروف.
+     */
+    internal fun resolveCategory(
+        appInfo: android.content.pm.ApplicationInfo,
+        overrides: Map<String, AppCategory>
+    ): AppCategory {
+        overrides[appInfo.packageName]?.let { return it }
+
+        val androidCategory = when (appInfo.category) {
+            android.content.pm.ApplicationInfo.CATEGORY_GAME -> AppCategory.GAMES
+            android.content.pm.ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.SOCIAL_MEDIA
+            android.content.pm.ApplicationInfo.CATEGORY_VIDEO -> AppCategory.VIDEO_STREAMING
+            android.content.pm.ApplicationInfo.CATEGORY_AUDIO -> AppCategory.MUSIC
+            android.content.pm.ApplicationInfo.CATEGORY_IMAGE -> AppCategory.PHOTO_VIDEO
+            android.content.pm.ApplicationInfo.CATEGORY_NEWS -> AppCategory.NEWS
+            android.content.pm.ApplicationInfo.CATEGORY_MAPS -> AppCategory.NAVIGATION
+            android.content.pm.ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppCategory.WORK
+            else -> null
+        }
+        if (androidCategory != null) return androidCategory
+
+        return CategoryClassifier.classify(appInfo.packageName)
+    }
+
     fun loadCategories() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
@@ -68,9 +95,15 @@ class CategoriesViewModel(application: Application) : AndroidViewModel(applicati
                     val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
                         .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
 
+                    // ⚡ قراءة واحدة لكل التصنيفات بدل قراءة DataStore لكل تطبيق (كانت دي سبب التعليق)
+                    val overrides = categoriesStore.allCategories.first()
+
+                    // فهرسة الاستهلاك مرة واحدة بدل بحث خطي لكل تطبيق
+                    val usageByPackage = appsWithUsage.associateBy { it.packageName }
+
                     installedApps.map { appInfo ->
-                        val usage = appsWithUsage.find { it.packageName == appInfo.packageName }
-                        val category = categoriesStore.getCategory(appInfo.packageName).first()
+                        val usage = usageByPackage[appInfo.packageName]
+                        val category = resolveCategory(appInfo, overrides)
 
                         CategorizedApp(
                             name = pm.getApplicationLabel(appInfo).toString(),
