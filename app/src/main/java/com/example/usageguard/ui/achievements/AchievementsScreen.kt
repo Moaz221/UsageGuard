@@ -95,13 +95,13 @@ fun AchievementsScreen(
                 }
                 Column(modifier = Modifier.padding(start = 4.dp)) {
                     Text(
-                        "Achievements",
+                        stringResource(R.string.ach_screen_title),
                         color = AppColors.TextWhite,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Earn rewards for smart usage",
+                        stringResource(R.string.ach_screen_subtitle),
                         color = AppColors.TextGray,
                         fontSize = 12.sp
                     )
@@ -161,7 +161,7 @@ fun AchievementsScreen(
                 val locked = state.achievements.filter { !it.isUnlocked }
                 if (locked.isNotEmpty()) {
                     item {
-                        SectionHeader("LOCKED (${locked.size})")
+                        SectionHeader(stringResource(R.string.ach_locked_section, String.format(java.util.Locale.US, "%d", locked.size)))
                         Spacer(modifier = Modifier.height(10.dp))
                         AchievementsGrid(achievements = locked)
                         Spacer(modifier = Modifier.height(20.dp))
@@ -241,7 +241,7 @@ private fun StatsHeaderCard(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = " points",
+                        text = stringResource(R.string.ach_points),
                         color = Color.White.copy(alpha = 0.9f),
                         fontSize = 14.sp,
                         modifier = Modifier.padding(top = 14.dp)
@@ -256,15 +256,15 @@ private fun StatsHeaderCard(
                 ) {
                     StatColumn(
                         value = "$unlockedCount/$totalCount",
-                        label = "Unlocked"
+                        label = stringResource(R.string.ach_unlocked)
                     )
                     StatColumn(
                         value = "$daysTracked",
-                        label = "Days Tracked"
+                        label = stringResource(R.string.ach_days_tracked)
                     )
                     StatColumn(
                         value = "$daysVpn",
-                        label = "VPN Days"
+                        label = stringResource(R.string.ach_vpn_days)
                     )
                 }
             }
@@ -440,13 +440,13 @@ private fun StartChallengeCard(onClick: () -> Unit) {
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Start a Weekly Challenge",
+                    text = stringResource(R.string.ach_start_weekly),
                     color = AppColors.TextWhite,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Set a goal and earn rewards",
+                    text = stringResource(R.string.ach_start_weekly_desc),
                     color = AppColors.TextGray,
                     fontSize = 12.sp
                 )
@@ -457,7 +457,7 @@ private fun StartChallengeCard(onClick: () -> Unit) {
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "Start",
+                    text = stringResource(R.string.ach_start),
                     color = AppColors.Background,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
@@ -539,7 +539,12 @@ private fun AchievementCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (achievement.isUnlocked) {
-                    Text(text = achievement.id.emoji, fontSize = 26.sp)
+                    androidx.compose.material3.Icon(
+                        imageVector = achievementIcon(achievement.id),
+                        contentDescription = null,
+                        tint = AppColors.AccentGold,
+                        modifier = Modifier.size(26.dp)
+                    )
                 } else {
                     Icon(
                         imageVector = Icons.Default.Lock,
@@ -561,7 +566,7 @@ private fun AchievementCard(
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
-                    text = tier.displayName.uppercase(),
+                    text = tierName(tier).uppercase(),
                     color = if (achievement.isUnlocked) tier.color
                     else AppColors.TextGray,
                     fontSize = 9.sp,
@@ -573,7 +578,7 @@ private fun AchievementCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = achievement.id.displayName,
+                text = achievementTitle(achievement.id),
                 color = if (achievement.isUnlocked) AppColors.TextWhite
                 else AppColors.TextGray,
                 fontSize = 13.sp,
@@ -585,7 +590,7 @@ private fun AchievementCard(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = achievement.id.description,
+                text = achievementDescription(achievement.id),
                 color = AppColors.TextGray,
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
@@ -643,7 +648,12 @@ private fun NewlyUnlockedDialog(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = achievement.emoji, fontSize = 40.sp)
+                    androidx.compose.material3.Icon(
+                        imageVector = achievementIcon(achievement),
+                        contentDescription = null,
+                        tint = AppColors.AccentGold,
+                        modifier = Modifier.size(40.dp)
+                    )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(

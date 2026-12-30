@@ -392,11 +392,12 @@ private fun HeaderCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = stringResource(
+                        // ⭐ عزل اتجاه عشان الأرقام تترتب صح جوه نص عربي
+                        text = "\u202A" + stringResource(
                             R.string.perm_progress,
                             String.format(java.util.Locale.US, "%d", grantedCount),
                             String.format(java.util.Locale.US, "%d", totalCount)
-                        ),
+                        ) + "\u202C",
                         color = BlueLight,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -436,24 +437,17 @@ private fun HeaderCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = "$grantedCount",
-                        color = White,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = " / $totalCount",
-                        color = Gray,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
-                }
+                // ⭐ الرقم الكبير كوحدة LTR واحدة عشان "1 / 4" مايتقلبش
+                Text(
+                    text = "\u202A${String.format(java.util.Locale.US, "%d", grantedCount)} / " +
+                        "${String.format(java.util.Locale.US, "%d", totalCount)}\u202C",
+                    color = White,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
 
                 Text(
-                    text = "$percentage%",
+                    text = String.format(java.util.Locale.US, "%d%%", percentage),
                     color = BlueLight,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold

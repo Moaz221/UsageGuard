@@ -97,5 +97,10 @@ class ScreenshotTest {
     fun settings() = capture("04-settings") { SettingsScreen(viewModel = SettingsViewModel(app)) }
 
     @Test
+    fun achievements() = capture("06-achievements") {
+        com.example.usageguard.ui.achievements.AchievementsScreen(onBack = {})
+    }
+
+    @Test
     fun permissions() = capture("05-permissions") { PermissionScreen(onAllGranted = {}) }
 }
