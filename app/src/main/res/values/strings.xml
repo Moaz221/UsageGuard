@@ -145,4 +145,9 @@
     <string name="perm_state_required">Required</string>
     <string name="perm_state_optional">Not required</string>
     <string name="perm_next_cta">Next: %1$s</string>
+
+    <plurals name="export_pages_plural">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
 </resources>

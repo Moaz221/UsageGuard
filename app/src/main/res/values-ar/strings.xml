@@ -149,4 +149,13 @@
     <string name="perm_state_required">مطلوبة</string>
     <string name="perm_state_optional">غير مطلوبة</string>
     <string name="perm_next_cta">التالي: %1$s</string>
+
+    <plurals name="export_pages_plural">
+        <item quantity="zero">ولا صفحة</item>
+        <item quantity="one">صفحة واحدة</item>
+        <item quantity="two">صفحتين</item>
+        <item quantity="few">%1$d صفحات</item>
+        <item quantity="many">%1$d صفحة</item>
+        <item quantity="other">%1$d صفحة</item>
+    </plurals>
 </resources>

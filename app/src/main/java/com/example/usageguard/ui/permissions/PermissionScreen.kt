@@ -112,7 +112,7 @@ data class PermissionItem(
 @Composable
 fun PermissionScreen(
     onAllGranted: () -> Unit,
-    style: PermissionStyle = PermissionStyle.FLAT_CARDS
+    style: PermissionStyle = PermissionStyle.STEPPER
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current

@@ -56,6 +56,7 @@ import com.example.usageguard.ui.design.UgType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.ui.res.pluralStringResource
 
 /**
  * شاشة التصدير: مدى واضح، محتوى التقرير على شكل كروت، معاينة قبل التصدير،
@@ -331,7 +332,7 @@ private fun PreviewCard(state: ExportUiState) {
         Text(stringResource(R.string.export_preview_pages), style = UgType.label)
         Spacer(Modifier.height(2.dp))
         Text(
-            text = stringResource(R.string.export_preview_pages_value, pages),
+            text = pluralStringResource(R.plurals.export_pages_plural, pages, pages),
             style = UgType.bodyStrong,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
