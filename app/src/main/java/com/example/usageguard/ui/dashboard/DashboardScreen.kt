@@ -780,6 +780,17 @@ private fun UgLoadingOverlay() {
 }
 
 // ── البار السفلي: نفس لغة التصميم ──
+/** أنماط شكل التاب النشط في شريط التنقل */
+enum class NavStyle {
+    FILLED,        // الكبسولة المليانة الحالية
+    FIT_CAPSULE,   // ١ كبسولة على قد المحتوى
+    UNDERLINE,     // ٢ ذهبي + خط تحت
+    ICON_CIRCLE,   // ٣ دايرة حوالين الأيقونة
+    GLOW,          // ٤ هالة ذهبية
+    OUTLINE,       // ٥ إطار ذهبي
+    LIFT_DOT       // ٦ الأيقونة تكبر وتطلع + نقطة
+}
+
 private enum class NavItem(val icon: ImageVector, val labelRes: Int) {
     Home(Icons.Default.Home, R.string.nav_home),
     Statistics(Icons.Default.BarChart, R.string.nav_statistics),
@@ -788,10 +799,15 @@ private enum class NavItem(val icon: ImageVector, val labelRes: Int) {
 }
 
 @Composable
-fun UgFloatingNavBar(selectedIndex: Int, onItemClick: (Int) -> Unit) {
+fun UgFloatingNavBar(
+    selectedIndex: Int,
+    onItemClick: (Int) -> Unit,
+    style: NavStyle = NavStyle.FILLED,
+    modifier: Modifier = Modifier
+) {
     val items = NavItem.entries
     BoxWithConstraints(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .shadow(8.dp, RoundedCornerShape(30.dp))
@@ -801,50 +817,133 @@ fun UgFloatingNavBar(selectedIndex: Int, onItemClick: (Int) -> Unit) {
             .height(62.dp)
     ) {
         val itemWidth = maxWidth / items.size
-        // offset بيتعامل مع اتجاه الصفحة: في RTL x=0 هو أول تاب على اليمين
         val targetX = itemWidth * selectedIndex
         val capsuleX = remember { Animatable(targetX.value) }
         LaunchedEffect(targetX) {
             capsuleX.animateTo(targetX.value, tween(durationMillis = 280, easing = FastOutSlowInEasing))
         }
 
-        // الكبسولة الذهبية بتاخد ارتفاع الشريط كله
+        // ── الخلفية المتحركة حسب النمط ──
+        // حاوية بحجم خانة واحدة بتتحرك بين التابات، والمحتوى جواها بيتحاذى في نصها
+        // (كده مفيش أي حساب إحداثيات بيتأثر باتجاه الصفحة)
         Box(
             modifier = Modifier
                 .offset(x = capsuleX.value.dp)
-                .padding(horizontal = 4.dp, vertical = 4.dp)
-                .width(itemWidth - 8.dp)
+                .width(itemWidth)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(26.dp))
-                .background(Brush.verticalGradient(listOf(UgColors.GoldLight, UgColors.Gold)))
-        )
+        ) {
+            when (style) {
+                NavStyle.FILLED -> Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(Brush.verticalGradient(listOf(UgColors.GoldLight, UgColors.Gold)))
+                )
+                NavStyle.FIT_CAPSULE -> Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 12.dp)
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(UgColors.GoldLight, UgColors.Gold)))
+                )
+                NavStyle.UNDERLINE -> Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 7.dp)
+                        .fillMaxWidth(0.46f)
+                        .height(2.5.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(UgColors.Gold)
+                )
+                NavStyle.ICON_CIRCLE -> Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 5.dp)
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(UgColors.Gold.copy(alpha = 0.16f))
+                        .border(1.dp, UgColors.Gold.copy(alpha = 0.45f), CircleShape)
+                )
+                NavStyle.GLOW -> Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, UgColors.Gold.copy(alpha = 0.16f))
+                            ),
+                            RoundedCornerShape(24.dp)
+                        )
+                )
+                NavStyle.OUTLINE -> Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 6.dp, vertical = 7.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(20.dp))
+                        .border(1.dp, UgColors.Gold.copy(alpha = 0.75f), RoundedCornerShape(20.dp))
+                )
+                NavStyle.LIFT_DOT -> Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 7.dp)
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(UgColors.Gold)
+                )
+            }
+        }
 
         Row(modifier = Modifier.fillMaxSize()) {
             items.forEachIndexed { index, item ->
                 val active = index == selectedIndex
+                val iconTint = when {
+                    !active -> UgColors.TextDim
+                    style == NavStyle.FILLED || style == NavStyle.FIT_CAPSULE -> UgColors.OnStatus
+                    else -> UgColors.Gold
+                }
+                val labelColor = when {
+                    !active -> UgColors.TextDim
+                    style == NavStyle.FILLED || style == NavStyle.FIT_CAPSULE -> UgColors.OnStatus
+                    else -> UgColors.Gold
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .clickable { onItemClick(index) },
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    verticalArrangement = if (style == NavStyle.LIFT_DOT) Arrangement.Center else Arrangement.Center
                 ) {
+                    if (style == NavStyle.LIFT_DOT) {
+                        Spacer(Modifier.height(if (active) 0.dp else 4.dp))
+                    }
                     Icon(
                         imageVector = item.icon,
                         contentDescription = stringResource(item.labelRes),
-                        tint = if (active) UgColors.OnStatus else UgColors.TextDim,
-                        modifier = Modifier.size(19.dp)
+                        tint = iconTint,
+                        modifier = Modifier.size(if (active && style == NavStyle.LIFT_DOT) 22.dp else 19.dp)
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(item.labelRes),
-                        color = if (active) UgColors.OnStatus else UgColors.TextDim,
+                        color = labelColor,
                         fontSize = 11.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (style == NavStyle.LIFT_DOT && active) {
+                        Spacer(Modifier.height(4.dp))
+                    }
                 }
             }
         }

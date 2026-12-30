@@ -135,7 +135,9 @@ fun StatisticsScreen(
                     wifiGB = state.monthWifiGB(),
                     mobileGB = state.monthMobileGB(),
                     wifiPercent = state.wifiPercentage(),
-                    mobilePercent = state.mobilePercentage()
+                    mobilePercent = state.mobilePercentage(),
+                    // من غير صلاحية الأرقام مش حقيقية: نعرض «—» بدل أصفار مضلّلة
+                    hasUsageAccess = hasUsageAccess
                 )
 
                 Spacer(modifier = Modifier.height(20.dp))
@@ -149,22 +151,24 @@ fun StatisticsScreen(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // ─── Top Usage Days ───
-                TopUsageDaysCard(
-                    topDays = state.topUsageDays,
-                    formatBytes = { viewModel.formatBytes(it) },
-                    formatDate = { viewModel.formatDate(it) }
-                )
+                // من غير صلاحية الوصول كل الأيام صفر، فمابنعرضش الكارت خالص
+                if (hasUsageAccess) {
+                    TopUsageDaysCard(
+                        topDays = state.topUsageDays,
+                        formatBytes = { viewModel.formatBytes(it) },
+                        formatDate = { viewModel.formatDate(it) }
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // ─── Monthly Comparison ───
-                MonthlyComparisonCard(
-                    months = state.last3Months,
-                    changePercentage = state.changePercentage,
-                    isIncrease = state.isIncrease,
-                    formatBytes = { viewModel.formatBytes(it) },
-                    getMonthName = { viewModel.getMonthShortName(it) }
-                )
+                    // ─── Monthly Comparison ───
+                    MonthlyComparisonCard(
+                        months = state.last3Months,
+                        changePercentage = state.changePercentage,
+                        isIncrease = state.isIncrease,
+                        formatBytes = { viewModel.formatBytes(it) },
+                        getMonthName = { viewModel.getMonthShortName(it) }
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
             }
@@ -285,7 +289,8 @@ private fun TotalUsageCard(
     wifiGB: Double,
     mobileGB: Double,
     wifiPercent: Float,
-    mobilePercent: Float
+    mobilePercent: Float,
+    hasUsageAccess: Boolean = true
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -350,16 +355,16 @@ private fun TotalUsageCard(
                     )
                 }
 
-                // Center text
+                // Center text — «—» لو مفيش صلاحية (الأرقام مش حقيقية)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = DataSizeFormatter.formatValue(totalGB),
+                        text = if (hasUsageAccess) DataSizeFormatter.formatValue(totalGB) else "—",
                         color = AppColors.TextWhite,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = DataSizeFormatter.formatUnit(totalGB),
+                        text = if (hasUsageAccess) DataSizeFormatter.formatUnit(totalGB) else "",
                         color = AppColors.AccentGold,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -384,7 +389,7 @@ private fun TotalUsageCard(
                 UsageSplitRow(
                     icon = Icons.Default.Wifi,
                     label = stringResource(R.string.stats_wifi),
-                    value = ltr(DataSizeFormatter.format(wifiGB)),
+                    value = if (hasUsageAccess) ltr(DataSizeFormatter.format(wifiGB)) else "—",
                     progress = wifiPercent,
                     color = AppColors.AccentGold
                 )
@@ -395,7 +400,7 @@ private fun TotalUsageCard(
                 UsageSplitRow(
                     icon = Icons.Default.SignalCellularAlt,
                     label = stringResource(R.string.stats_mobile),
-                    value = ltr(DataSizeFormatter.format(mobileGB)),
+                    value = if (hasUsageAccess) ltr(DataSizeFormatter.format(mobileGB)) else "—",
                     progress = mobilePercent,
                     color = AppColors.Orange
                 )
