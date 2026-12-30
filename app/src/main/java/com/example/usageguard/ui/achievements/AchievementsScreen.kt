@@ -70,6 +70,8 @@ fun AchievementsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var showChallengeDialog by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hasUsageAccess = com.example.usageguard.utils.PermissionUtils.hasUsageAccessPermission(context)
 
     Box(
         modifier = Modifier
@@ -120,6 +122,17 @@ fun AchievementsScreen(
                         daysVpn = state.daysVpnActive
                     )
                     Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                if (!hasUsageAccess) {
+                    item(key = "usage-access") {
+                        com.example.usageguard.ui.components.UsageAccessNotice(
+                            onOpenSettings = {
+                                com.example.usageguard.utils.PermissionUtils.openUsageAccessSettings(context)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
 
                 // ─── Weekly Challenge ───
@@ -344,7 +357,7 @@ private fun ChallengeCard(challenge: WeeklyChallenge) {
                 verticalAlignment = Alignment.Bottom
             ) {
                 Text(
-                    text = "%.1f / %.1f GB".format(
+                    text = String.format(java.util.Locale.US, "%.1f / %.1f GB",
                         challenge.currentUsageGB,
                         challenge.targetGB
                     ),

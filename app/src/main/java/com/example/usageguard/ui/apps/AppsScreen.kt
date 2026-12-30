@@ -1040,7 +1040,7 @@ private fun RefreshOnResume(onResume: () -> Unit) {
     }
 }
 
-fun Double.format(decimals: Int): String = "%.${decimals}f".format(this)
+fun Double.format(decimals: Int): String = String.format(java.util.Locale.US, "%.${decimals}f", this)
 
 
 /** أرقام لاتينية باتجاه LTR جوه نص عربي */

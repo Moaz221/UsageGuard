@@ -80,6 +80,8 @@ fun StatisticsScreen(
 ) {
     val vmState by viewModel.state.collectAsState()
     val state = previewState ?: vmState
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hasUsageAccess = com.example.usageguard.utils.PermissionUtils.hasUsageAccessPermission(context)
 
     Box(
         modifier = Modifier
@@ -105,6 +107,16 @@ fun StatisticsScreen(
             )
 
             Spacer(modifier = Modifier.height(20.dp))
+
+            // ⭐ من غير صلاحية الاستخدام الأرقام مش حقيقية — نقولها بدل ما نعرض أصفار
+            if (!hasUsageAccess) {
+                com.example.usageguard.ui.components.UsageAccessNotice(
+                    onOpenSettings = {
+                        com.example.usageguard.utils.PermissionUtils.openUsageAccessSettings(context)
+                    }
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             if (state.isLoading) {
                 Box(

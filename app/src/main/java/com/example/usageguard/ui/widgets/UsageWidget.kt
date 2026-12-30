@@ -503,8 +503,8 @@ class UsageWidget : GlanceAppWidget() {
 
                             // Usage amount
                             Text(
-                                text = if (gb >= 0.1) "%.1f GB".format(gb)
-                                else "%.0f MB".format(gb * 1024),
+                                text = if (gb >= 0.1) String.format(java.util.Locale.US, "%.1f GB", gb)
+                                else String.format(java.util.Locale.US, "%.0f MB", gb * 1024),
                                 style = TextStyle(
                                     color = appColor,
                                     fontSize = 10.sp,

@@ -22,10 +22,10 @@ class StatisticsViewModel(
     private val _state = MutableStateFlow(StatisticsState())
     val state: StateFlow<StatisticsState> = _state.asStateFlow()
 
-    private val monthNames = arrayOf(
-        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
-    )
+    // ⭐ أسماء الشهور بلغة التطبيق (مش عربي ثابت)
+    private val monthNames: Array<String>
+        get() = java.text.DateFormatSymbols(java.util.Locale.getDefault()).months
+            .drop(1).toTypedArray()
 
     init {
         val today = Calendar.getInstance()
@@ -36,7 +36,7 @@ class StatisticsViewModel(
             it.copy(
                 selectedYear = year,
                 selectedMonth = month,
-                selectedMonthName = "${monthNames[month]} $year"
+                selectedMonthName = "${monthNames[month]} ${String.format(java.util.Locale.US, "%d", year)}"
             )
         }
 
@@ -69,7 +69,7 @@ class StatisticsViewModel(
             it.copy(
                 selectedYear = year,
                 selectedMonth = month,
-                selectedMonthName = "${monthNames[month]} $year"
+                selectedMonthName = "${monthNames[month]} ${String.format(java.util.Locale.US, "%d", year)}"
             )
         }
         loadMonthData(year, month)
@@ -97,7 +97,7 @@ class StatisticsViewModel(
             it.copy(
                 selectedYear = year,
                 selectedMonth = month,
-                selectedMonthName = "${monthNames[month]} $year"
+                selectedMonthName = "${monthNames[month]} ${String.format(java.util.Locale.US, "%d", year)}"
             )
         }
         loadMonthData(year, month)

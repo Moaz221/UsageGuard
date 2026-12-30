@@ -65,8 +65,8 @@ class BillingCycleTest {
         val now = cal(2026, Calendar.DECEMBER, 29)
         val result = BillingCycle.startMillis("MONTHLY", 31, now)
 
-        // 31 بيتحول لـ28 عشان الشهور القصيرة
-        assertEquals(cal(2026, Calendar.DECEMBER, 28, 0).timeInMillis, result)
+        // 29 ديسمبر والدورة بتبدأ يوم 31 → الدورة الحالية بدأت 30 نوفمبر (آخر يوم في نوفمبر)
+        assertEquals(cal(2026, Calendar.NOVEMBER, 30, 0).timeInMillis, result)
     }
 
     @Test
@@ -78,11 +78,12 @@ class BillingCycleTest {
     }
 
     @Test
-    fun weekly_startsSixDaysBack() {
+    fun weekly_startsOnMonday() {
+        // 29 ديسمبر 2026 = ثلاثاء → الأسبوع بدأ الاثنين 28
         val now = cal(2026, Calendar.DECEMBER, 29, hour = 18)
         val result = BillingCycle.startMillis("WEEKLY", 1, now)
 
-        assertEquals(cal(2026, Calendar.DECEMBER, 23, 0).timeInMillis, result)
+        assertEquals(cal(2026, Calendar.DECEMBER, 28, 0).timeInMillis, result)
     }
 
     @Test

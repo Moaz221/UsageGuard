@@ -40,6 +40,8 @@ fun CategoriesScreen(
     viewModel: CategoriesViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hasUsageAccess = com.example.usageguard.utils.PermissionUtils.hasUsageAccessPermission(context)
 
     Column(
         modifier = Modifier
@@ -47,6 +49,14 @@ fun CategoriesScreen(
             .background(AppColors.Background)
     ) {
         CategoriesTopBar(onBack = onBack)
+
+        if (!hasUsageAccess) {
+            com.example.usageguard.ui.components.UsageAccessNotice(
+                onOpenSettings = {
+                    com.example.usageguard.utils.PermissionUtils.openUsageAccessSettings(context)
+                }
+            )
+        }
 
         if (state.isLoading) {
             Box(
@@ -151,7 +161,7 @@ private fun TotalSummaryCard(totalGB: Double, categoriesCount: Int) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
-                        text = "%.2f".format(totalGB),
+                        text = String.format(java.util.Locale.US, "%.2f", totalGB),
                         color = AppColors.AccentGold,
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -504,8 +514,8 @@ private fun formatBytes(bytes: Long): String {
     val gb = bytes / (1024.0 * 1024.0 * 1024.0)
     val mb = bytes / (1024.0 * 1024.0)
     return when {
-        gb >= 1.0 -> "%.2f GB".format(gb)
-        mb >= 1.0 -> "%.0f MB".format(mb)
+        gb >= 1.0 -> String.format(java.util.Locale.US, "%.2f GB", gb)
+        mb >= 1.0 -> String.format(java.util.Locale.US, "%.0f MB", mb)
         else -> "${bytes / 1024} KB"
     }
 }

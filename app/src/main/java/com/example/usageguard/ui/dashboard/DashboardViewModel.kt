@@ -98,8 +98,9 @@ class DashboardViewModel(
                 settingsDataStore.blockMode
             ) { limit, threshold, period, startDay, mode ->
                 
-                val cycleStart = calculateCycleStart(period, startDay)
-                val daysRemaining = calculateDaysRemaining(period, startDay)
+                // ⭐ مصدر واحد لحساب الدورة (نفس اللي الخدمة والويدجت والإحصائيات بيستخدموه)
+                val cycleStart = BillingCycle.startMillis(period, startDay)
+                val daysRemaining = BillingCycle.daysRemaining(period, startDay)
 
                 _state.update {
                     it.copy(
@@ -115,6 +116,16 @@ class DashboardViewModel(
                 // ⭐ نعمل Refresh للبيانات بعدها
                 refreshDashboard()
             }.collect {}
+        }
+
+        // ⭐ نص الليل: نحدّث الأرقام لما اليوم يتغير والتطبيق مفتوح
+        viewModelScope.launch {
+            while (true) {
+                val now = System.currentTimeMillis()
+                val nextMidnight = startOfDayMillis(now + DAY_MS)
+                delay((nextMidnight - now).coerceAtLeast(1_000L))
+                refreshDashboard()
+            }
         }
 
         // ⭐ مراقبة الشبكة
@@ -141,78 +152,6 @@ class DashboardViewModel(
     // ============================================
     // ⭐ Billing Cycle Calculations
     // ============================================
-
-    private fun calculateCycleStart(periodStr: String, startDay: Int): Long {
-        val calendar = Calendar.getInstance()
-        
-        return when (periodStr) {
-            "DAILY" -> {
-                calendar.set(Calendar.HOUR_OF_DAY, 0)
-                calendar.set(Calendar.MINUTE, 0)
-                calendar.set(Calendar.SECOND, 0)
-                calendar.set(Calendar.MILLISECOND, 0)
-                calendar.timeInMillis
-            }
-            "WEEKLY" -> {
-                val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
-                val daysToSubtract = when (dayOfWeek) {
-                    Calendar.MONDAY -> 0
-                    Calendar.TUESDAY -> 1
-                    Calendar.WEDNESDAY -> 2
-                    Calendar.THURSDAY -> 3
-                    Calendar.FRIDAY -> 4
-                    Calendar.SATURDAY -> 5
-                    Calendar.SUNDAY -> 6
-                    else -> 0
-                }
-                calendar.add(Calendar.DAY_OF_YEAR, -daysToSubtract)
-                calendar.set(Calendar.HOUR_OF_DAY, 0)
-                calendar.set(Calendar.MINUTE, 0)
-                calendar.set(Calendar.SECOND, 0)
-                calendar.set(Calendar.MILLISECOND, 0)
-                calendar.timeInMillis
-            }
-            else -> {
-                val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
-                if (currentDay < startDay) {
-                    calendar.add(Calendar.MONTH, -1)
-                }
-                calendar.set(Calendar.DAY_OF_MONTH, startDay)
-                calendar.set(Calendar.HOUR_OF_DAY, 0)
-                calendar.set(Calendar.MINUTE, 0)
-                calendar.set(Calendar.SECOND, 0)
-                calendar.set(Calendar.MILLISECOND, 0)
-                calendar.timeInMillis
-            }
-        }
-    }
-
-    private fun calculateDaysRemaining(periodStr: String, startDay: Int): Int {
-        val calendar = Calendar.getInstance()
-        
-        return when (periodStr) {
-            "DAILY" -> 1
-            "WEEKLY" -> {
-                val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
-                val daysToSunday = when (dayOfWeek) {
-                    Calendar.SUNDAY -> 0
-                    Calendar.MONDAY -> 6
-                    Calendar.TUESDAY -> 5
-                    Calendar.WEDNESDAY -> 4
-                    Calendar.THURSDAY -> 3
-                    Calendar.FRIDAY -> 2
-                    Calendar.SATURDAY -> 1
-                    else -> 0
-                }
-                daysToSunday + 1
-            }
-            else -> {
-                val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
-                val maxDay = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-                (maxDay - currentDay) + 1
-            }
-        }
-    }
 
     private fun getPeriodFromString(period: String): LimitPeriod {
         return try {
