@@ -16,9 +16,10 @@ object AppLocale {
     const val ARABIC = "ar"
     const val ENGLISH = "en"
 
+    /** الافتراضي عربي: التطبيق عربي حتى لو لغة الموبايل إنجليزي (ميزو بيستخدمه عربي). */
     fun current(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY, SYSTEM) ?: SYSTEM
+            .getString(KEY, ARABIC) ?: ARABIC
 
     fun set(context: Context, language: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

@@ -160,18 +160,17 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(
                             showOnboarding = true,
                             onFinished = {
-                                scope.launch {
-                                    prefManager.saveOnboardingCompleted()
-                                }
+                                // التقدّم فورًا — الكتابة في الداتا ستور بعدين (لو اتعطلت مش بيمنع الدخول)
+                                loadedOnboarding = true
+                                scope.launch { prefManager.saveOnboardingCompleted() }
                             }
                         )
                     }
                     loadedPermission == false -> {
                         PermissionScreen(
                             onAllGranted = {
-                                scope.launch {
-                                    prefManager.savePermissionCompleted()
-                                }
+                                loadedPermission = true
+                                scope.launch { prefManager.savePermissionCompleted() }
                             }
                         )
                     }
