@@ -1,5 +1,10 @@
 package com.example.usageguard.ui.permissions
 
+import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.Icons
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -85,7 +90,7 @@ data class PermissionItem(
     val kind: PermissionKind,
     val title: String,
     val description: String,
-    val emoji: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val status: PermissionStatus,
     val isGranted: Boolean,
     val accentColor: Color
@@ -148,7 +153,7 @@ fun PermissionScreen(
             kind = PermissionKind.USAGE_ACCESS,
             title = stringResource(R.string.perm_usage_title),
             description = stringResource(R.string.perm_usage_desc),
-            emoji = "📊",
+            icon = Icons.Default.BarChart,
             status = PermissionStatus.REQUIRED,
             isGranted = usageAccessGranted,
             accentColor = Blue
@@ -160,7 +165,7 @@ fun PermissionScreen(
             kind = PermissionKind.NOTIFICATIONS,
             title = stringResource(R.string.perm_notif_title),
             description = stringResource(R.string.perm_notif_desc),
-            emoji = "🔔",
+            icon = Icons.Default.NotificationsActive,
             status = PermissionStatus.OPTIONAL,
             isGranted = notificationsGranted,
             accentColor = Orange
@@ -169,7 +174,7 @@ fun PermissionScreen(
             kind = PermissionKind.VPN,
             title = stringResource(R.string.perm_vpn_title),
             description = stringResource(R.string.perm_vpn_desc),
-            emoji = "🛡️",
+            icon = Icons.Default.Shield,
             status = PermissionStatus.OPTIONAL,
             isGranted = vpnPermissionGranted,
             accentColor = Purple
@@ -178,7 +183,7 @@ fun PermissionScreen(
             kind = PermissionKind.BATTERY_OPTIMIZATION,
             title = stringResource(R.string.perm_battery_title),
             description = stringResource(R.string.perm_battery_desc),
-            emoji = "🔋",
+            icon = Icons.Default.BatteryFull,
             status = PermissionStatus.OPTIONAL,
             isGranted = batteryOptimizationDisabled,
             accentColor = Green
@@ -387,7 +392,11 @@ private fun HeaderCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = stringResource(R.string.perm_progress, grantedCount, totalCount),
+                        text = stringResource(
+                            R.string.perm_progress,
+                            String.format(java.util.Locale.US, "%d", grantedCount),
+                            String.format(java.util.Locale.US, "%d", totalCount)
+                        ),
                         color = BlueLight,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -533,7 +542,12 @@ private fun EnhancedPermissionCard(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = permission.emoji, fontSize = 24.sp)
+                    androidx.compose.material3.Icon(
+                        imageVector = permission.icon,
+                        contentDescription = null,
+                        tint = permission.accentColor,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(14.dp))

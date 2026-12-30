@@ -1,5 +1,6 @@
 package com.example.usageguard.ui.settings
 
+import androidx.compose.material.icons.filled.Delete
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -868,19 +869,19 @@ private fun UserGuideScreen(onBack: () -> Unit) {
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     DataLocationItem(
-                        emoji = "📱",
+                        icon = Icons.Default.PhoneAndroid,
                         title = stringResource(R.string.on_device_only),
                         description = stringResource(R.string.on_device_desc)
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     DataLocationItem(
-                        emoji = "🚫",
+                        icon = Icons.Default.Block,
                         title = stringResource(R.string.no_cloud_title),
                         description = stringResource(R.string.no_cloud_desc)
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     DataLocationItem(
-                        emoji = "🗑️",
+                        icon = Icons.Default.Delete,
                         title = stringResource(R.string.uninstall_gone),
                         description = stringResource(R.string.uninstall_desc)
                     )
@@ -1204,15 +1205,18 @@ private fun PermissionDetail(
 
 @Composable
 private fun DataLocationItem(
-    emoji: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     description: String
 ) {
     Row(verticalAlignment = Alignment.Top) {
-        Text(
-            text = emoji,
-            fontSize = 24.sp,
-            modifier = Modifier.padding(top = 2.dp)
+        androidx.compose.material3.Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = AppColors.AccentGold,
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(22.dp)
         )
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
