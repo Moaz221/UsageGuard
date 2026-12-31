@@ -12,6 +12,7 @@ import com.example.usageguard.data.server.UdpDiscoveryResponder
 import com.example.usageguard.data.repository.UsbLinkFinder
 import com.example.usageguard.utils.LanInfo
 import com.example.usageguard.utils.PermissionUtils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,8 +47,16 @@ class DevicesViewModel(application: Application) : AndroidViewModel(application)
         tickCode()
     }
 
-    /** بيقرا حالة الشبكة والكود والأجهزة اللي بعتت */
+    /**
+     * بيقرا حالة الشبكة والكود والأجهزة اللي بعتت.
+     * القراءة دي بتلف على إنترفيسات الشبكة وبتبحث عن كابل USB، فبتمشي على IO
+     * مش على خيط الواجهة — أي شغل تقيل هنا بيجمّد كل الزراير في الشاشة.
+     */
     fun refresh() {
+        viewModelScope.launch(Dispatchers.IO) { doRefresh() }
+    }
+
+    private fun doRefresh() {
         val app = getApplication<Application>()
         val pairing = codeStore.current()
         val ip = LanInfo.localIpv4()

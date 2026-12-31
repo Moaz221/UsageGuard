@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -247,20 +248,20 @@ private fun MonthSelector(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // في RTL أول عنصر بيقع على اليمين = الشهر السابق
-            MonthArrow(onClick = onPrevious, pointsRight = true)
+            MonthArrow(onClick = onPrevious, pointsRight = true, tag = "month_prev")
 
             Text(
                 text = monthName,
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp).testTag("month_label"),
                 color = AppColors.TextWhite,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
 
-            MonthArrow(onClick = onNext, pointsRight = false)
+            MonthArrow(onClick = onNext, pointsRight = false, tag = "month_next")
         }
     }
 }
@@ -936,7 +937,7 @@ private fun ltr(value: String): String = "\u202A$value\u202C"
 
 /** سهم تنقّل الشهر: نفس الشكل للاتنين، والاتجاه بيتقلب مع RTL */
 @Composable
-private fun MonthArrow(onClick: () -> Unit, pointsRight: Boolean) {
+private fun MonthArrow(onClick: () -> Unit, pointsRight: Boolean, tag: String = "") {
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
         androidx.compose.ui.unit.LayoutDirection.Rtl
     // في RTL السهم اللي بيشاور يمين معناه «الشهر السابق»
@@ -951,6 +952,7 @@ private fun MonthArrow(onClick: () -> Unit, pointsRight: Boolean) {
             .size(40.dp)
             .clip(androidx.compose.foundation.shape.CircleShape)
             .background(UgColors.Gold.copy(alpha = 0.12f))
+            .testTag(tag)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

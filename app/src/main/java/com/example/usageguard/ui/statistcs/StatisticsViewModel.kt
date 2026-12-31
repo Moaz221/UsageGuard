@@ -66,17 +66,21 @@ class StatisticsViewModel(
 
     fun goToPreviousMonth() {
         val current = _state.value
+        // أول الشهر الأول: يوم ٣١ في الشهر الحالي كان بيخلي المقارنة غلط،
+        // فالسهم كان بيقف بعد خطوة واحدة (أو مايعملش حاجة خالص) في آخر الشهر
         val cal = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
             set(Calendar.YEAR, current.selectedYear)
             set(Calendar.MONTH, current.selectedMonth)
             add(Calendar.MONTH, -1)
         }
 
-        // لا نرجع أكتر من 3 شهور
-        val threeMonthsAgo = Calendar.getInstance().apply {
+        // لا نرجع أكتر من 3 شهور — بنقارن بالشهر نفسه مش باليوم
+        val oldest = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
             add(Calendar.MONTH, -2)
         }
-        if (cal.before(threeMonthsAgo)) return
+        if (cal.before(oldest)) return
 
         val year = cal.get(Calendar.YEAR)
         val month = cal.get(Calendar.MONTH)
@@ -94,6 +98,7 @@ class StatisticsViewModel(
     fun goToNextMonth() {
         val current = _state.value
         val cal = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
             set(Calendar.YEAR, current.selectedYear)
             set(Calendar.MONTH, current.selectedMonth)
             add(Calendar.MONTH, 1)
