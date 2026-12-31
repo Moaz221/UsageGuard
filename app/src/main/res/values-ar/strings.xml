@@ -260,4 +260,6 @@
 <string name="dash_wifi_no_limit">من غير حد — الواي فاي مش داخل في الباقة</string>
 <string name="dash_no_mobile_usage">مفيش استخدام داتا في الدورة دي</string>
 <string name="dash_no_wifi_usage">مفيش استخدام واي فاي في الدورة دي</string>
+<string name="dash_both_networks">موبايل + واي فاي</string>
+<string name="dash_mobile_no_cap">مفيش سقف محدد للباقة</string>
 </resources>

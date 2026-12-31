@@ -246,4 +246,6 @@
 <string name="dash_wifi_no_limit">No limit — Wi-Fi is not part of the plan</string>
 <string name="dash_no_mobile_usage">No mobile data used this cycle</string>
 <string name="dash_no_wifi_usage">No Wi-Fi usage this cycle</string>
+<string name="dash_both_networks">Mobile + Wi-Fi</string>
+<string name="dash_mobile_no_cap">No plan limit set</string>
 </resources>
