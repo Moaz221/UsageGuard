@@ -160,10 +160,13 @@ private fun ServerCard(
     UgCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            UgSectionTitle(stringResource(R.string.devices_pair_title))
+            Text(
+                text = stringResource(R.string.devices_pair_title),
+                style = UgType.section,
+                modifier = Modifier.weight(1f)
+            )
             UgSoftChip(
                 text = if (state.serverEnabled) stringResource(R.string.devices_server_on)
                 else stringResource(R.string.devices_server_off),
