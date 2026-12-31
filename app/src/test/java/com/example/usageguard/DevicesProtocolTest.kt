@@ -277,7 +277,7 @@ class DevicesProtocolTest {
     }
 
     @Test
-    fun topNetAppsAggregatesAcrossDevices() {
+    fun devicesListShowsOtherDevicesOnlyAndNeverTwice() {
         val phone = DeviceSummary(
             id = "Pixel 8|android", name = "Pixel 8", platform = "android", day = "2026-12-31",
             totalSeconds = 60, netBytes = 200,
@@ -288,12 +288,32 @@ class DevicesProtocolTest {
             totalSeconds = 60, netBytes = 500,
             apps = listOf(DeviceAppUsage("Chrome", 30, 400))
         )
-        val state = DevicesState(thisPhone = phone, remoteDevices = listOf(laptop))
+        // اللابتوب بيرجّع كارت التليفون نفسه مرتين + كارت اللابتوب
+        val state = DevicesState(
+            thisPhone = phone,
+            remoteDevices = listOf(phone, laptop, laptop)
+        )
+
+        val listed = state.devices
+        assertEquals("own device must be filtered out", 1, listed.size)
+        assertEquals("MacBook Pro", listed.first().name)
+
+        // «أكتر حجات بتستهلك نت» على الأجهزة المربوطة بس
         val top = state.topNetApps
-        assertEquals(2, top.size)
+        assertEquals(1, top.size)
         assertEquals("Chrome", top.first().name)
-        assertEquals(500L, top.first().bytes)
-        assertNotNull(state.devices.firstOrNull { it.id == "Pixel 8|android" })
+        assertEquals(400L, top.first().bytes)
+    }
+
+    @Test
+    fun deviceWithoutDataIsFlagged() {
+        val empty = DeviceSummary(
+            id = "MOAZRAGAB|windows", name = "MOAZRAGAB", platform = "windows",
+            day = "2026-12-31", totalSeconds = 0, netBytes = 0
+        )
+        val state = DevicesState(remoteDevices = listOf(empty))
+        assertTrue(state.hasNoData(empty))
+        assertTrue(!state.hasNoData(empty.copy(totalSeconds = 5)))
     }
 
     @Test
