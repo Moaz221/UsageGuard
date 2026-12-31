@@ -1,5 +1,6 @@
 package com.example.usageguard.ui.dashboard
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,11 +37,14 @@ import com.example.usageguard.ui.devices.formatBytes
 @Composable
 fun TodayUsageCard(
     summary: DeviceSummary?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
 ) {
     val apps = summary?.apps.orEmpty().take(5)
 
-    UgCard(modifier = modifier) {
+    UgCard(
+        modifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
+    ) {
         UgSectionTitle(
             text = stringResource(R.string.dash_today_title),
             trailing = if (summary != null) formatBytes(summary.netBytes) else null

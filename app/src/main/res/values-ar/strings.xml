@@ -262,5 +262,8 @@
 <string name="dash_no_mobile_usage">مفيش استخدام داتا في الدورة دي</string>
 <string name="dash_no_wifi_usage">مفيش استخدام واي فاي في الدورة دي</string>
 <string name="dash_both_networks">موبايل + واي فاي</string>
+    <string name="dash_total_usage">الاستهلاك الكلي</string>
+    <string name="dash_cap_label">الباقة</string>
+    <string name="dash_over_by">زيادة %1$s</string>
 <string name="dash_mobile_no_cap">مفيش سقف محدد للباقة</string>
 </resources>

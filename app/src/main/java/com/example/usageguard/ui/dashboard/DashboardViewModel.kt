@@ -307,9 +307,9 @@ class DashboardViewModel(
 
                 _state.update { currentState ->
                     currentState.copy(
-                        // الباقة = بيانات الموبايل بس، ومن عدّاد النظام نفسه (querySummary)
-                        // عشان الرقم يطابق «بيانات الموبايل» في كارت توزيع النت بالظبط
-                        totalUsedGB = bytesToGB(snapshot.mobileBytes),
+                        // الإجمالي = موبايل + واي فاي مع بعض، زي ما ميزو طلب:
+                        // رقم واحد في أول الشاشة، والباقة بقت سياق تحته
+                        totalUsedGB = bytesToGB(snapshot.mobileBytes + snapshot.wifiBytes),
                         todayUseGB = bytesToGB(todayBytes),
                         videoUseGB = bytesToGB(videoBytes),
                         otherUseGB = bytesToGB(otherBytes),

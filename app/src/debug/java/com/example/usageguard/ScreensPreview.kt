@@ -47,8 +47,8 @@ object SampleData {
         )
 
     fun dashboard(): DashboardState = DashboardState(
-        // الباقة = بيانات الموبايل بس، والتوزيع = موبايل + واي فاي (نفس أرقام النظام)
-        totalUsedGB = 1.12,
+        // الإجمالي = موبايل + واي فاي مع بعض (نفس أرقام النظام)
+        totalUsedGB = 1.62,
         limitGB = 2.0,
         todayUseGB = 0.045,
         mobileUseGB = 1.12,
