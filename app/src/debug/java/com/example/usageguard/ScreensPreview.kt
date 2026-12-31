@@ -36,20 +36,21 @@ object SampleData {
             platform = "android",
             day = "2026-12-31",
             totalSeconds = 12_480,
-            netBytes = 845L * MB,
+            netBytes = 45L * MB,
             apps = listOf(
-                com.example.usageguard.data.model.DeviceAppUsage("Instagram", 3_120, 410L * MB),
-                com.example.usageguard.data.model.DeviceAppUsage("YouTube", 2_940, 260L * MB),
-                com.example.usageguard.data.model.DeviceAppUsage("Chrome", 1_860, 120L * MB),
-                com.example.usageguard.data.model.DeviceAppUsage("WhatsApp", 1_200, 40L * MB),
-                com.example.usageguard.data.model.DeviceAppUsage("Telegram", 900, 15L * MB)
+                com.example.usageguard.data.model.DeviceAppUsage("Instagram", 3_120, 20L * MB),
+                com.example.usageguard.data.model.DeviceAppUsage("YouTube", 2_940, 12L * MB),
+                com.example.usageguard.data.model.DeviceAppUsage("Chrome", 1_860, 8L * MB),
+                com.example.usageguard.data.model.DeviceAppUsage("WhatsApp", 1_200, 3L * MB),
+                com.example.usageguard.data.model.DeviceAppUsage("Telegram", 900, 2L * MB)
             )
         )
 
     fun dashboard(): DashboardState = DashboardState(
-        totalUsedGB = 1.62,
+        // الباقة = بيانات الموبايل بس، والتوزيع = موبايل + واي فاي (نفس أرقام النظام)
+        totalUsedGB = 1.12,
         limitGB = 2.0,
-        todayUseGB = 0.205,
+        todayUseGB = 0.045,
         mobileUseGB = 1.12,
         wifiUseGB = 0.50,
         isVpnEnabled = true,
@@ -63,12 +64,12 @@ object SampleData {
         blockMode = BlockMode.TOP_3,
         hasPermission = true,
         topApps = listOf(
-            TopAppUsage("YouTube", "com.google.android.youtube", 640 * MB, 640 * MB),
-            TopAppUsage("Instagram", "com.instagram.android", 420 * MB, 180 * MB),
-            TopAppUsage("Telegram", "org.telegram.messenger", 310 * MB, 90 * MB)
+            TopAppUsage("YouTube", "com.google.android.youtube", 240 * MB, 240 * MB),
+            TopAppUsage("Instagram", "com.instagram.android", 180 * MB, 180 * MB),
+            TopAppUsage("Gangster Vegas", "com.gangstervagas.game", 96 * MB, 96 * MB)
         ),
-        dailyBytes = listOf(140L * MB, 98 * MB, 152 * MB, 205 * MB, 120 * MB, 88 * MB, 118 * MB),
-        avgDailyBytes = 205 * MB,
+        dailyBytes = listOf(38L * MB, 52L * MB, 21L * MB, 64L * MB, 44L * MB, 29L * MB, 46L * MB),
+        avgDailyBytes = 42 * MB,
         deltaPercent = 18,
         daysToEmpty = 3,
         daysEarly = 3,

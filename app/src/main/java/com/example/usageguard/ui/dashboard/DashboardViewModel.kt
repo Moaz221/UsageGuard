@@ -210,13 +210,14 @@ class DashboardViewModel(
                     val mobileBytes = repository.getMobileUsageBytes(cycleStart, now)
                     val wifiBytes = repository.getWifiUsageBytes(cycleStart, now)
 
-                    // ⭐ آخر 7 أيام: مين بياكل الباقة + الرسم البياني (أرقام حقيقية)
+                    // ⭐ آخر 7 أيام: «مين ياكل الباقة» والرسم — بيانات الموبايل بس،
+                    // نفس مصدر كارت الباقة عشان الأرقام ماتتناقضش معاه
                     val weekStart = now - 7L * DAY_MS
-                    val weekApps = repository.getAppsDataUsage(weekStart, includeWifi = true).first()
+                    val weekApps = repository.getAppsDataUsage(weekStart, includeWifi = false).first()
                     val weekMobile = repository.getPerAppUsage(weekStart, now, includeWifi = false)
                     val daily = (6 downTo 0).map { back ->
                         val dayStart = startOfDayMillis(now - back * DAY_MS)
-                        repository.getTotalUsageBytes(dayStart, dayStart + DAY_MS)
+                        repository.getMobileUsageBytes(dayStart, dayStart + DAY_MS)
                     }
 
                     Snapshot(
@@ -306,7 +307,9 @@ class DashboardViewModel(
 
                 _state.update { currentState ->
                     currentState.copy(
-                        totalUsedGB = bytesToGB(totalBytes),
+                        // الباقة = بيانات الموبايل بس، ومن عدّاد النظام نفسه (querySummary)
+                        // عشان الرقم يطابق «بيانات الموبايل» في كارت توزيع النت بالظبط
+                        totalUsedGB = bytesToGB(snapshot.mobileBytes),
                         todayUseGB = bytesToGB(todayBytes),
                         videoUseGB = bytesToGB(videoBytes),
                         otherUseGB = bytesToGB(otherBytes),

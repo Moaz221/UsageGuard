@@ -421,7 +421,8 @@ internal fun DashboardHome(
             onSecondary = onVpnToggle
         )
 
-        Spacer(Modifier.height(36.dp))
+        // مساحة تحت عشان آخر كارت مايتقطعش ورا الشريط العائم
+        Spacer(Modifier.height(120.dp))
     }
 }
 
@@ -501,7 +502,10 @@ private fun ConsumptionCard(state: DashboardState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(stringResource(R.string.dash_usage_label), style = UgType.label)
+            Column {
+                Text(stringResource(R.string.dash_usage_label), style = UgType.label)
+                Text(stringResource(R.string.dash_total_period), style = UgType.caption)
+            }
             if (state.daysRemaining > 0) {
                 Text(
                     pluralStringResource(R.plurals.dash_days_ends, state.daysRemaining, state.daysRemaining),
@@ -558,6 +562,8 @@ private fun NetworkSplitCard(mobileGB: Double, wifiGB: Double, modifier: Modifie
     val total = (mobileGB + wifiGB).coerceAtLeast(0.0001)
     UgCard(modifier = modifier) {
         UgSectionTitle(stringResource(R.string.dash_network_split))
+        Spacer(Modifier.height(2.dp))
+        Text(stringResource(R.string.dash_net_split_period), style = UgType.caption)
         Spacer(Modifier.height(10.dp))
         // الصفوف بتتباعد بالتساوي في المساحة المتاحة
         Column(
@@ -609,7 +615,9 @@ private fun WeekChartCard(daily: List<Long>, avgBytes: Long, modifier: Modifier 
     val max = (daily.maxOrNull() ?: 0L).coerceAtLeast(1L)
     UgCard(modifier = modifier) {
         UgSectionTitle(stringResource(R.string.dash_last7))
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(stringResource(R.string.dash_mobile_only), style = UgType.caption)
+        Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -655,6 +663,8 @@ private fun TopAppsCard(apps: List<TopAppUsage>, onClick: () -> Unit, modifier: 
             text = stringResource(R.string.dash_who_eats),
             trailing = stringResource(R.string.dash_last7)
         )
+        Spacer(Modifier.height(2.dp))
+        Text(stringResource(R.string.dash_mobile_only), style = UgType.caption)
         Spacer(Modifier.height(10.dp))
         if (apps.isEmpty()) {
             Text(stringResource(R.string.dash_no_data_yet), style = UgType.caption)
@@ -664,8 +674,12 @@ private fun TopAppsCard(apps: List<TopAppUsage>, onClick: () -> Unit, modifier: 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         app.name,
-                        style = UgType.body.copy(fontWeight = FontWeight.SemiBold),
-                        modifier = Modifier.width(78.dp),
+                        style = UgType.label.copy(
+                            color = UgColors.Text,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.sp
+                        ),
+                        modifier = Modifier.width(104.dp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                     UgBar(
@@ -677,7 +691,7 @@ private fun TopAppsCard(apps: List<TopAppUsage>, onClick: () -> Unit, modifier: 
                         ltr(formatBytes(app.bytes.toDouble())),
                         style = UgType.label.copy(color = UgColors.TextDim),
                         textAlign = TextAlign.Start,
-                                                modifier = Modifier.width(56.dp)
+                        modifier = Modifier.width(62.dp)
                     )
                 }
             }
