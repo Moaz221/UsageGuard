@@ -27,7 +27,13 @@ data class DeviceSummary(
     val totalSeconds: Long,
     val netBytes: Long,
     val apps: List<DeviceAppUsage> = emptyList(),
-    val estimated: Boolean = false
+    val estimated: Boolean = false,
+    /**
+     * هل الجهاز ده بيبعت نت لكل تطبيق؟ ويندوز مابيديهاش من غير ETW بمستوى أدمن،
+     * فالديسكتوب بيبعت "networkPerApp": false. لو الحقل مش موجود بنفترض true
+     * عشان أي نسخة ديسكتوب قديمة تفضل شغالة.
+     */
+    val networkPerApp: Boolean = true
 ) {
 
     val isDesktop: Boolean get() = platform != "android"
@@ -52,11 +58,13 @@ data class DeviceSummary(
             .put("netBytes", netBytes)
             .put("apps", appsArray)
             .put("estimated", estimated)
+            .put("networkPerApp", networkPerApp)
     }
 
     /** بصمة المحتوى: بنستخدمها عشان مانبعتش نفس الملخص مرتين */
     fun contentSignature(): String = "${id}|$day|$totalSeconds|$netBytes|" +
-        apps.joinToString(",") { "${it.name}:${it.seconds}:${it.bytes}:${it.estimated}" }
+        apps.joinToString(",") { "${it.name}:${it.seconds}:${it.bytes}:${it.estimated}" } +
+        "|perApp:$networkPerApp"
 
     companion object {
 
@@ -106,7 +114,9 @@ data class DeviceSummary(
                 totalSeconds = json.firstLong("totalSeconds", "total_seconds", "seconds", "timeSeconds"),
                 netBytes = json.firstLong("netBytes", "net_bytes", "bytes", "networkBytes"),
                 apps = apps,
-                estimated = json.optBoolean("estimated", false)
+                estimated = json.optBoolean("estimated", false),
+                // الحقل الغايب معناه النسخة القديمة اللي كانت بتبعت نت لكل تطبيق
+                networkPerApp = if (json.has("networkPerApp")) json.optBoolean("networkPerApp", true) else true
             )
         }
 

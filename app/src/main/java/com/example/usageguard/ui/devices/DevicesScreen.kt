@@ -135,8 +135,11 @@ fun DevicesContent(
                 UgGap(10.dp)
             }
 
-            TopNetCard(apps = state.topNetApps)
-            UgGap(10.dp)
+            // الكارت ده كله عن نت التطبيقات: لو مفيش جهاز بيبعته، مش بنعرضه خالص
+            if (state.hasPerAppNetwork) {
+                TopNetCard(apps = state.topNetApps)
+                UgGap(10.dp)
+            }
             PairedFooter(
                 count = state.devices.size,
                 lastSyncMillis = state.lastSyncMillis,
@@ -323,29 +326,65 @@ private fun DeviceCard(
 
             if (device.apps.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))
-                val maxBytes = device.apps.maxOf { it.bytes }.coerceAtLeast(1L)
-                device.apps.take(3).forEach { app ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = app.name,
-                            style = UgType.body,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(96.dp)
-                        )
-                        UgBar(
-                            progress = (app.bytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f),
-                            modifier = Modifier.weight(1f),
-                            height = 5.dp
-                        )
-                        ValueColumn(bytes = app.bytes, estimated = app.estimated)
+                if (device.networkPerApp) {
+                    val maxBytes = device.apps.maxOf { it.bytes }.coerceAtLeast(1L)
+                    device.apps.take(3).forEach { app ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = app.name,
+                                style = UgType.body,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.width(96.dp)
+                            )
+                            UgBar(
+                                progress = (app.bytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f),
+                                modifier = Modifier.weight(1f),
+                                height = 5.dp
+                            )
+                            ValueColumn(bytes = app.bytes, estimated = app.estimated)
+                        }
                     }
+                } else {
+                    // الجهاز مابيبعتش نت لكل تطبيق (ويندوز): بنعرض وقت كل تطبيق،
+                    // ومن غير أي رقم شبكة — لا صفر ولا بار فاضي.
+                    val timed = device.apps.filter { it.seconds > 0L }
+                    if (timed.isNotEmpty()) {
+                        val maxSeconds = timed.maxOf { it.seconds }.coerceAtLeast(1L)
+                        timed.sortedByDescending { it.seconds }.take(3).forEach { app ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = app.name,
+                                    style = UgType.body,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.width(96.dp)
+                                )
+                                UgBar(
+                                    progress = (app.seconds.toFloat() / maxSeconds.toFloat()).coerceIn(0f, 1f),
+                                    modifier = Modifier.weight(1f),
+                                    height = 5.dp
+                                )
+                                Box(modifier = Modifier.width(84.dp)) {
+                                    DurationValue(app.seconds, style = UgType.label)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.devices_no_per_app_net), style = UgType.caption)
                 }
             }
         }

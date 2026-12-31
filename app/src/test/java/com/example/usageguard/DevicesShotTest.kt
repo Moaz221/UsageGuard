@@ -127,6 +127,27 @@ class DevicesShotTest {
     }
 
     @Test
+    fun devicesNoPerAppNet() = capture("61-devices-no-per-app-net") {
+        DevicesContent(
+            state = serverState(
+                remotes = listOf(
+                    DeviceSummary(
+                        id = "MOAZRAGAB|windows", name = "MOAZRAGAB", platform = "windows",
+                        day = "2026-12-31", totalSeconds = 10_800, netBytes = 1_200L * MB,
+                        apps = listOf(
+                            DeviceAppUsage("Chrome", 7_200, 0L),
+                            DeviceAppUsage("Slack", 1_800, 0L),
+                            DeviceAppUsage("Spotify", 1_200, 0L)
+                        ),
+                        estimated = false,
+                        networkPerApp = false
+                    )
+                )
+            )
+        )
+    }
+
+    @Test
     fun devicesNoOthers() = capture("57-devices-no-others") {
         DevicesContent(state = serverState(remotes = listOf(phone())))
     }

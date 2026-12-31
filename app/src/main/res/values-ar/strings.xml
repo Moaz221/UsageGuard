@@ -182,6 +182,7 @@
 <string name="devices_today">النهاردة</string>
 <string name="devices_top_net">أكتر حجات بتستهلك نت</string>
 <string name="devices_top_net_empty">لسه مفيش بيانات نت من الأجهزة.</string>
+    <string name="devices_no_per_app_net">ويندوز مابيديش نت لكل تطبيق، بنعرض وقت كل تطبيق بس.</string>
 <string name="devices_sync_now">حدّث</string>
 <string name="devices_unpair">افصل</string>
 <string name="devices_linked_to">مربوط بـ%1$s</string>
