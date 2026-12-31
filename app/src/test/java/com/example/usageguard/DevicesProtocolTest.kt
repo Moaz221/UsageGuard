@@ -317,6 +317,26 @@ class DevicesProtocolTest {
     }
 
     @Test
+    fun parserAcceptsAlternativeFieldNames() {
+        // الديسكتوب ممكن يسمي الحقول بشكل مختلف — لازم الأرقام تتقرا برضه
+        val json = org.json.JSONObject(
+            """{"deviceName":"MOAZRAGAB","os":"windows","date":"2026-12-31",
+                "total_seconds":5400,"net_bytes":72000000,
+                "apps":[{"appName":"Chrome","duration":3600,"totalBytes":50000000}]}"""
+        )
+        val parsed = DeviceSummary.fromJson(json)
+        assertNotNull(parsed)
+        assertEquals("MOAZRAGAB", parsed!!.name)
+        assertEquals("windows", parsed.platform)
+        assertEquals("2026-12-31", parsed.day)
+        assertEquals(5_400L, parsed.totalSeconds)
+        assertEquals(72_000_000L, parsed.netBytes)
+        assertEquals("Chrome", parsed.apps.first().name)
+        assertEquals(3_600L, parsed.apps.first().seconds)
+        assertEquals(50_000_000L, parsed.apps.first().bytes)
+    }
+
+    @Test
     fun summaryJsonRoundTripKeepsEveryField() {
         val original = DeviceSummary(
             id = "Galaxy S23|android", name = "Galaxy S23", platform = "android", day = "2026-12-31",

@@ -60,10 +60,25 @@ data class DeviceSummary(
 
     companion object {
 
+        /** بيقرا أول مفتاح موجود من البدائل — الديسكتوب ممكن يسمي الحقول بشكل مختلف */
+        private fun JSONObject.firstLong(vararg keys: String): Long {
+            keys.forEach { key -> if (has(key) && !isNull(key)) return optLong(key) }
+            return 0L
+        }
+
+        private fun JSONObject.firstString(vararg keys: String): String {
+            keys.forEach { key ->
+                val value = optString(key)
+                if (value.isNotBlank()) return value
+            }
+            return ""
+        }
+
         fun fromJson(json: JSONObject): DeviceSummary? {
+            val platform = json.firstString("platform", "os", "type").ifBlank { "android" }
             val id = json.optString("id").ifBlank {
-                val name = json.optString("name")
-                if (name.isBlank()) "" else "$name|${json.optString("platform", "android")}"
+                val name = json.firstString("name", "deviceName", "device")
+                if (name.isBlank()) "" else "$name|$platform"
             }
             if (id.isBlank()) return null
             val apps = mutableListOf<DeviceAppUsage>()
@@ -71,13 +86,13 @@ data class DeviceSummary(
             if (appsArray != null) {
                 for (i in 0 until appsArray.length()) {
                     val app = appsArray.optJSONObject(i) ?: continue
-                    val name = app.optString("name")
+                    val name = app.firstString("name", "appName", "label")
                     if (name.isBlank()) continue
                     apps.add(
                         DeviceAppUsage(
                             name = name,
-                            seconds = app.optLong("seconds"),
-                            bytes = app.optLong("bytes"),
+                            seconds = app.firstLong("seconds", "timeSeconds", "duration", "time"),
+                            bytes = app.firstLong("bytes", "netBytes", "totalBytes", "networkBytes"),
                             estimated = app.optBoolean("estimated", false)
                         )
                     )
@@ -85,11 +100,11 @@ data class DeviceSummary(
             }
             return DeviceSummary(
                 id = id,
-                name = json.optString("name").ifBlank { id.substringBefore("|") },
-                platform = json.optString("platform", "android").ifBlank { "android" },
-                day = json.optString("day"),
-                totalSeconds = json.optLong("totalSeconds"),
-                netBytes = json.optLong("netBytes"),
+                name = json.firstString("name", "deviceName", "device").ifBlank { id.substringBefore("|") },
+                platform = platform,
+                day = json.firstString("day", "date"),
+                totalSeconds = json.firstLong("totalSeconds", "total_seconds", "seconds", "timeSeconds"),
+                netBytes = json.firstLong("netBytes", "net_bytes", "bytes", "networkBytes"),
                 apps = apps,
                 estimated = json.optBoolean("estimated", false)
             )
