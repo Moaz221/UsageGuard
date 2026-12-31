@@ -49,6 +49,7 @@ import com.example.usageguard.R
 import com.example.usageguard.data.model.DeviceAppUsage
 import com.example.usageguard.data.model.DeviceSummary
 import com.example.usageguard.data.repository.DeviceLinkError
+import com.example.usageguard.data.repository.DevicesRepository
 import com.example.usageguard.data.repository.ProbeResult
 import com.example.usageguard.ui.design.UgBar
 import com.example.usageguard.ui.design.UgButton
@@ -222,19 +223,40 @@ private fun PairCard(
             )
         }
 
-        // عنوان التليفون على الشبكة — أسهل طريقة يكتشف بيها إنهم على شبكتين مختلفتين
+        // عنوان التليفون + مقارنة لحظية بشبكة اللابتوب: أسرع طريقة يكشف بيها مشكلة الشبكة
         Spacer(Modifier.height(4.dp))
+        val hostIp = DevicesRepository.normalizeHost(hostInput)?.first
+        val sameSubnet = localIp != null && hostIp != null &&
+            DevicesRepository.subnetOf(localIp) != null &&
+            DevicesRepository.subnetOf(localIp) == DevicesRepository.subnetOf(hostIp)
+        val differentSubnet = localIp != null && hostIp != null &&
+            DevicesRepository.subnetOf(localIp) != null &&
+            DevicesRepository.subnetOf(hostIp) != null && !sameSubnet
         Text(
-            text = if (isOnWifi) {
-                if (localIp != null) stringResource(R.string.devices_phone_on, ltr(localIp))
-                else stringResource(R.string.devices_phone_on_wifi)
-            } else {
-                stringResource(R.string.devices_phone_not_on_wifi)
+            text = when {
+                !isOnWifi -> stringResource(R.string.devices_phone_not_on_wifi)
+                differentSubnet -> stringResource(
+                    R.string.devices_error_different_subnet,
+                    ltr(localIp ?: "?"),
+                    ltr(hostIp ?: "?")
+                )
+                localIp == null -> stringResource(R.string.devices_phone_on_wifi)
+                else -> stringResource(R.string.devices_phone_on, ltr(localIp))
             },
             style = UgType.caption.copy(
-                color = if (isOnWifi) UgColors.TextMuted else UgColors.Amber
+                color = when {
+                    !isOnWifi || differentSubnet -> UgColors.Amber
+                    sameSubnet -> UgColors.Green
+                    else -> UgColors.TextMuted
+                }
             )
         )
+        if (sameSubnet) {
+            Text(
+                text = stringResource(R.string.devices_same_network),
+                style = UgType.caption.copy(color = UgColors.TextMuted)
+            )
+        }
 
         Spacer(Modifier.height(10.dp))
 

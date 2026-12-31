@@ -199,4 +199,5 @@
 <string name="devices_error_not_on_wifi">The phone is not on Wi-Fi. The phone and the laptop must be on the same network.</string>
 <string name="devices_error_different_subnet">Phone is on %1$s and the laptop is on %2$s: two different networks.</string>
 <string name="devices_error_detail">Details: %1$s</string>
+<string name="devices_same_network">Same network as the laptop</string>
 </resources>
