@@ -192,4 +192,19 @@
 <string name="devices_unit_hour">س</string>
 <string name="devices_unit_minute">د</string>
 <string name="devices_unit_second">ث</string>
+<string name="devices_probe_button">اختبار الاتصال</string>
+<string name="devices_probe_running">بختبر…</string>
+<string name="devices_probe_ok">السيرفر رد (HTTP %1$s) — الشبكة والمسار سليمين</string>
+<string name="devices_probe_fail">مفيش اتصال — %1$s</string>
+<string name="devices_phone_on">التليفون على %1$s</string>
+<string name="devices_phone_on_wifi">التليفون على واي فاي</string>
+<string name="devices_phone_not_on_wifi">التليفون مش على واي فاي</string>
+<string name="devices_error_refused">الاتصال اترفض: البورت مقفول أو اللابتوب مش بيقبل اتصال من الشبكة (فايروول).</string>
+<string name="devices_error_timeout">مفيش رد في الوقت المحدد: غالبًا فايروول بيمنع، أو العنوان غلط.</string>
+<string name="devices_error_host">العنوان مش موجود على الشبكة.</string>
+<string name="devices_error_cleartext">أندرويد منع الاتصال غير المشفّر على العنوان ده.</string>
+<string name="devices_error_malformed">رد السيرفر مش بالشكل المتوقع.</string>
+<string name="devices_error_not_on_wifi">التليفون مش على واي فاي — لازم التليفون واللابتوب على نفس الشبكة.</string>
+<string name="devices_error_different_subnet">التليفون على %1$s واللابتوب على %2$s — شبكتين مختلفتين.</string>
+<string name="devices_error_detail">تفاصيل: %1$s</string>
 </resources>

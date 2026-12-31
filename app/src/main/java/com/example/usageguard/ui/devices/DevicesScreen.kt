@@ -49,6 +49,7 @@ import com.example.usageguard.R
 import com.example.usageguard.data.model.DeviceAppUsage
 import com.example.usageguard.data.model.DeviceSummary
 import com.example.usageguard.data.repository.DeviceLinkError
+import com.example.usageguard.data.repository.ProbeResult
 import com.example.usageguard.ui.design.UgBar
 import com.example.usageguard.ui.design.UgButton
 import com.example.usageguard.ui.design.UgCard
@@ -83,6 +84,7 @@ fun DevicesScreen(
         onHostChange = viewModel::setHost,
         onCodeChange = viewModel::setCode,
         onPair = viewModel::pair,
+        onTestConnection = viewModel::testConnection,
         onSync = viewModel::sync,
         onUnpair = viewModel::unpair,
         onOpenUsageAccess = onOpenUsageAccess
@@ -95,6 +97,7 @@ fun DevicesContent(
     onHostChange: (String) -> Unit = {},
     onCodeChange: (String) -> Unit = {},
     onPair: () -> Unit = {},
+    onTestConnection: () -> Unit = {},
     onSync: () -> Unit = {},
     onUnpair: () -> Unit = {},
     onOpenUsageAccess: () -> Unit = {}
@@ -127,10 +130,18 @@ fun DevicesContent(
                 hostInput = state.hostInput,
                 codeInput = state.codeInput,
                 isPairing = state.isPairing,
+                isProbing = state.isProbing,
                 error = state.pairError,
+                errorDetail = state.pairErrorDetail,
+                errorLocalIp = state.pairErrorLocalIp,
+                errorHostIp = state.pairErrorHostIp,
+                probe = state.probe,
+                localIp = state.localIp,
+                isOnWifi = state.isOnWifi,
                 onHostChange = onHostChange,
                 onCodeChange = onCodeChange,
-                onPair = onPair
+                onPair = onPair,
+                onTestConnection = onTestConnection
             )
         } else {
             state.devices.forEach { device ->
@@ -173,10 +184,18 @@ private fun PairCard(
     hostInput: String,
     codeInput: String,
     isPairing: Boolean,
+    isProbing: Boolean,
     error: DeviceLinkError?,
+    errorDetail: String?,
+    errorLocalIp: String?,
+    errorHostIp: String?,
+    probe: ProbeResult?,
+    localIp: String?,
+    isOnWifi: Boolean,
     onHostChange: (String) -> Unit,
     onCodeChange: (String) -> Unit,
-    onPair: () -> Unit
+    onPair: () -> Unit,
+    onTestConnection: () -> Unit
 ) {
     UgCard {
         UgSectionTitle(stringResource(R.string.devices_pair_title))
@@ -203,6 +222,20 @@ private fun PairCard(
             )
         }
 
+        // عنوان التليفون على الشبكة — أسهل طريقة يكتشف بيها إنهم على شبكتين مختلفتين
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = if (isOnWifi) {
+                if (localIp != null) stringResource(R.string.devices_phone_on, ltr(localIp))
+                else stringResource(R.string.devices_phone_on_wifi)
+            } else {
+                stringResource(R.string.devices_phone_not_on_wifi)
+            },
+            style = UgType.caption.copy(
+                color = if (isOnWifi) UgColors.TextMuted else UgColors.Amber
+            )
+        )
+
         Spacer(Modifier.height(10.dp))
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -225,19 +258,63 @@ private fun PairCard(
         if (error != null) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = linkErrorText(error),
+                text = linkErrorText(error, errorLocalIp, errorHostIp),
                 style = UgType.label.copy(color = UgColors.Red, fontWeight = FontWeight.Bold)
             )
+            if (!errorDetail.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.devices_error_detail, ltr(errorDetail)),
+                    style = UgType.caption
+                )
+            }
         }
 
         Spacer(Modifier.height(12.dp))
-        UgButton(
-            text = if (isPairing) stringResource(R.string.devices_pairing)
-            else stringResource(R.string.devices_pair_button),
-            onClick = onPair,
-            enabled = !isPairing,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            UgButton(
+                text = if (isPairing) stringResource(R.string.devices_pairing)
+                else stringResource(R.string.devices_pair_button),
+                onClick = onPair,
+                enabled = !isPairing,
+                modifier = Modifier.weight(1f)
+            )
+            UgButton(
+                text = if (isProbing) stringResource(R.string.devices_probe_running)
+                else stringResource(R.string.devices_probe_button),
+                onClick = onTestConnection,
+                primary = false,
+                enabled = !isProbing,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // لو اختبار الاتصال فشل بنفس سبب فشل الربط، مش بنكرر نفس السطر الأحمر
+        val repeatOfPairError = error != null && probe != null && !probe.reachable && probe.reason == error
+        if (probe != null && !repeatOfPairError) {
+            Spacer(Modifier.height(8.dp))
+            if (probe.reachable) {
+                Text(
+                    text = stringResource(R.string.devices_probe_ok, ltr("${probe.httpStatus}")),
+                    style = UgType.label.copy(color = UgColors.Green, fontWeight = FontWeight.Bold)
+                )
+            } else {
+                Text(
+                    text = stringResource(
+                        R.string.devices_probe_fail,
+                        linkErrorText(probe.reason ?: DeviceLinkError.UNREACHABLE, null, hostInput)
+                    ),
+                    style = UgType.label.copy(color = UgColors.Red, fontWeight = FontWeight.Bold)
+                )
+                if (!probe.detail.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.devices_error_detail, ltr(probe.detail)),
+                        style = UgType.caption
+                    )
+                }
+            }
+        }
 
         Spacer(Modifier.height(10.dp))
         Text(stringResource(R.string.devices_local_only), style = UgType.caption)
@@ -491,7 +568,7 @@ private fun LinkFooter(
         if (syncError != null) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = linkErrorText(syncError),
+                text = linkErrorText(syncError, null, null),
                 style = UgType.caption.copy(color = UgColors.Red)
             )
         }
@@ -563,11 +640,26 @@ private fun UsageAccessRow(onClick: () -> Unit) {
 // ───────────────────────── تنسيق الأرقام ─────────────────────────
 
 @Composable
-private fun linkErrorText(error: DeviceLinkError): String = when (error) {
+private fun linkErrorText(
+    error: DeviceLinkError,
+    localIp: String? = null,
+    hostIp: String? = null
+): String = when (error) {
     DeviceLinkError.WRONG_CODE -> stringResource(R.string.devices_error_wrong_code)
-    DeviceLinkError.UNREACHABLE -> stringResource(R.string.devices_error_unreachable)
     DeviceLinkError.UNAUTHORIZED -> stringResource(R.string.devices_error_unauthorized)
     DeviceLinkError.SERVER -> stringResource(R.string.devices_error_server)
+    DeviceLinkError.CONNECTION_REFUSED -> stringResource(R.string.devices_error_refused)
+    DeviceLinkError.TIMEOUT -> stringResource(R.string.devices_error_timeout)
+    DeviceLinkError.HOST_UNREACHABLE -> stringResource(R.string.devices_error_host)
+    DeviceLinkError.CLEARTEXT_BLOCKED -> stringResource(R.string.devices_error_cleartext)
+    DeviceLinkError.MALFORMED -> stringResource(R.string.devices_error_malformed)
+    DeviceLinkError.NOT_ON_WIFI -> stringResource(R.string.devices_error_not_on_wifi)
+    DeviceLinkError.DIFFERENT_SUBNET -> stringResource(
+        R.string.devices_error_different_subnet,
+        ltr(localIp ?: "?"),
+        ltr(hostIp ?: "?")
+    )
+    DeviceLinkError.UNREACHABLE -> stringResource(R.string.devices_error_unreachable)
 }
 
 @Composable

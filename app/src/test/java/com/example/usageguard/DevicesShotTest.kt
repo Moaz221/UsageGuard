@@ -20,6 +20,7 @@ import com.example.usageguard.data.DevicesStore
 import com.example.usageguard.data.model.DeviceAppUsage
 import com.example.usageguard.data.model.DeviceSummary
 import com.example.usageguard.data.repository.DeviceLinkError
+import com.example.usageguard.data.repository.ProbeResult
 import com.example.usageguard.ui.dashboard.UgFloatingNavBar
 import com.example.usageguard.ui.design.UgColors
 import com.example.usageguard.ui.devices.DevicesContent
@@ -133,9 +134,49 @@ class DevicesShotTest {
         DevicesContent(
             state = DevicesState(
                 thisPhone = phone(),
-                hostInput = "192.168.1.5",
+                hostInput = "192.168.1.3",
                 codeInput = "805197",
-                pairError = DeviceLinkError.WRONG_CODE,
+                pairError = DeviceLinkError.CONNECTION_REFUSED,
+                pairErrorDetail = "ConnectException: Connection refused",
+                pairErrorLocalIp = "192.168.1.7",
+                pairErrorHostIp = "192.168.1.3",
+                probe = ProbeResult(
+                    reachable = false,
+                    reason = DeviceLinkError.CONNECTION_REFUSED,
+                    detail = "ConnectException: Connection refused"
+                ),
+                localIp = "192.168.1.7",
+                isOnWifi = true,
+                hasUsageAccess = true
+            )
+        )
+    }
+
+    @Test
+    fun devicesProbeOk() = capture("44-devices-probe-ok") {
+        DevicesContent(
+            state = DevicesState(
+                thisPhone = phone(),
+                hostInput = "192.168.1.3",
+                codeInput = "805197",
+                probe = ProbeResult(reachable = true, httpStatus = 404, bodySnippet = "Not found"),
+                localIp = "192.168.1.7",
+                isOnWifi = true,
+                hasUsageAccess = true
+            )
+        )
+    }
+
+    @Test
+    fun devicesNotOnWifi() = capture("45-devices-not-on-wifi") {
+        DevicesContent(
+            state = DevicesState(
+                thisPhone = phone(),
+                hostInput = "192.168.1.3",
+                codeInput = "805197",
+                pairError = DeviceLinkError.NOT_ON_WIFI,
+                localIp = null,
+                isOnWifi = false,
                 hasUsageAccess = true
             )
         )

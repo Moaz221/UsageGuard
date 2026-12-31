@@ -4,6 +4,7 @@ import com.example.usageguard.data.DevicesStore
 import com.example.usageguard.data.model.DeviceAppUsage
 import com.example.usageguard.data.model.DeviceSummary
 import com.example.usageguard.data.repository.DeviceLinkError
+import com.example.usageguard.data.repository.ProbeResult
 
 data class DevicesState(
     val link: DevicesStore.Link? = null,
@@ -14,9 +15,17 @@ data class DevicesState(
     val isPairing: Boolean = false,
     val isSyncing: Boolean = false,
     val pairError: DeviceLinkError? = null,
+    val pairErrorDetail: String? = null,
+    val pairErrorLocalIp: String? = null,
+    val pairErrorHostIp: String? = null,
     val syncError: DeviceLinkError? = null,
+    val syncErrorDetail: String? = null,
     val lastSyncMillis: Long = 0L,
-    val hasUsageAccess: Boolean = true
+    val hasUsageAccess: Boolean = true,
+    val isProbing: Boolean = false,
+    val probe: ProbeResult? = null,
+    val localIp: String? = null,
+    val isOnWifi: Boolean = true
 ) {
 
     /** كل الأجهزة: الجهاز ده الأول وبعده اللي جايين من اللابتوب */

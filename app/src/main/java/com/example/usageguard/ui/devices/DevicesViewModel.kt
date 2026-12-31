@@ -8,8 +8,10 @@ import com.example.usageguard.data.DevicesStore
 import com.example.usageguard.data.repository.DeviceLinkError
 import com.example.usageguard.data.repository.DevicesRepository
 import com.example.usageguard.data.repository.PairResult
+import com.example.usageguard.data.repository.ProbeResult
 import com.example.usageguard.data.repository.SyncResult
 import com.example.usageguard.data.service.DeviceSyncWorker
+import com.example.usageguard.utils.LanInfo
 import com.example.usageguard.utils.PermissionUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,17 +36,76 @@ class DevicesViewModel(application: Application) : AndroidViewModel(application)
     val state: StateFlow<DevicesState> = _state.asStateFlow()
 
     init {
+        refreshNetworkInfo()
         buildLocalSummary()
         if (store.link() != null) sync()
     }
 
+    /** عنوان التليفون على الواي فاي — بيتعرض جنب العنوان عشان المقارنة تبقى سهلة */
+    fun refreshNetworkInfo() {
+        val app = getApplication<Application>()
+        _state.update {
+            it.copy(
+                isOnWifi = LanInfo.isOnWifi(app),
+                localIp = LanInfo.localIpv4()
+            )
+        }
+    }
+
+    /** «اختبار الاتصال»: GET / وبأي رد يبقى السيرفر موجود */
+    fun testConnection() {
+        val current = _state.value
+        if (current.isProbing) return
+        val target = DevicesRepository.normalizeHost(current.hostInput)
+        if (target == null) {
+            _state.update {
+                it.copy(probe = ProbeResult(reachable = false, reason = DeviceLinkError.HOST_UNREACHABLE))
+            }
+            return
+        }
+        viewModelScope.launch {
+            refreshNetworkInfo()
+            _state.update { it.copy(isProbing = true, probe = null) }
+            val result = repository.probe(target.first, target.second)
+            val enriched = if (result.reachable) result else ProbeResult(
+                reachable = false,
+                reason = diagnose(result.reason, target.first),
+                detail = result.detail
+            )
+            _state.update { it.copy(isProbing = false, probe = enriched) }
+        }
+    }
+
+    /**
+     * لو الشبكة هي المشكلة بنقولها بالاسم:
+     * مش على واي فاي، أو التليفون واللابتوب على شبكتين مختلفتين.
+     */
+    private fun diagnose(reason: DeviceLinkError?, host: String): DeviceLinkError {
+        val app = getApplication<Application>()
+        val networkReasons = setOf(
+            DeviceLinkError.UNREACHABLE,
+            DeviceLinkError.TIMEOUT,
+            DeviceLinkError.CONNECTION_REFUSED,
+            DeviceLinkError.HOST_UNREACHABLE
+        )
+        if (reason != null && reason !in networkReasons) return reason
+        if (!LanInfo.isOnWifi(app)) return DeviceLinkError.NOT_ON_WIFI
+        val local = LanInfo.localIpv4()
+        val localSubnet = local?.let { DevicesRepository.subnetOf(it) }
+        val hostSubnet = DevicesRepository.subnetOf(host)
+        if (localSubnet != null && hostSubnet != null && localSubnet != hostSubnet) {
+            return DeviceLinkError.DIFFERENT_SUBNET
+        }
+        return reason ?: DeviceLinkError.UNREACHABLE
+    }
+
     fun setHost(value: String) {
-        _state.update { it.copy(hostInput = value, pairError = null) }
+        _state.update { it.copy(hostInput = value, pairError = null, pairErrorDetail = null, probe = null) }
     }
 
     fun setCode(value: String) {
         val digits = value.filter { it.isDigit() }.take(6)
-        _state.update { it.copy(codeInput = digits, pairError = null) }
+        _state.update { it.copy(codeInput = digits, pairError = null, pairErrorDetail = null) }
     }
 
     /** ربط جهاز جديد بالكود السداسي */
@@ -87,8 +148,20 @@ class DevicesViewModel(application: Application) : AndroidViewModel(application)
                     DeviceSyncWorker.ensureScheduled(getApplication())
                     sync()
                 }
-                is PairResult.Failure -> _state.update {
-                    it.copy(isPairing = false, pairError = result.reason)
+                is PairResult.Failure -> {
+                    val reason = diagnose(result.reason, target.first)
+                    val local = LanInfo.localIpv4()
+                    _state.update {
+                        it.copy(
+                            isPairing = false,
+                            pairError = reason,
+                            pairErrorDetail = result.detail,
+                            pairErrorLocalIp = local,
+                            pairErrorHostIp = target.first,
+                            isOnWifi = LanInfo.isOnWifi(getApplication()),
+                            localIp = local
+                        )
+                    }
                 }
             }
         }
@@ -119,8 +192,16 @@ class DevicesViewModel(application: Application) : AndroidViewModel(application)
                         )
                     }
                 }
-                is SyncResult.Failure -> _state.update {
-                    it.copy(thisPhone = local, isSyncing = false, syncError = result.reason)
+                is SyncResult.Failure -> {
+                    val reason = diagnose(result.reason, link.host)
+                    _state.update {
+                        it.copy(
+                            thisPhone = local,
+                            isSyncing = false,
+                            syncError = reason,
+                            syncErrorDetail = result.detail
+                        )
+                    }
                 }
             }
         }

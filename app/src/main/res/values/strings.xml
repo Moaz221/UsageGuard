@@ -184,4 +184,19 @@
 <string name="devices_unit_hour">h</string>
 <string name="devices_unit_minute">m</string>
 <string name="devices_unit_second">s</string>
+<string name="devices_probe_button">Test connection</string>
+<string name="devices_probe_running">Testing…</string>
+<string name="devices_probe_ok">The server answered (HTTP %1$s), the network path is fine</string>
+<string name="devices_probe_fail">No connection — %1$s</string>
+<string name="devices_phone_on">Phone is on %1$s</string>
+<string name="devices_phone_on_wifi">Phone is on Wi-Fi</string>
+<string name="devices_phone_not_on_wifi">Phone is not on Wi-Fi</string>
+<string name="devices_error_refused">Connection refused: the port is closed or the laptop does not accept connections from the network (firewall).</string>
+<string name="devices_error_timeout">No reply in time: usually a firewall, or the address is wrong.</string>
+<string name="devices_error_host">That address is not on the network.</string>
+<string name="devices_error_cleartext">Android blocked the unencrypted connection to that address.</string>
+<string name="devices_error_malformed">The server reply was not in the expected shape.</string>
+<string name="devices_error_not_on_wifi">The phone is not on Wi-Fi. The phone and the laptop must be on the same network.</string>
+<string name="devices_error_different_subnet">Phone is on %1$s and the laptop is on %2$s: two different networks.</string>
+<string name="devices_error_detail">Details: %1$s</string>
 </resources>

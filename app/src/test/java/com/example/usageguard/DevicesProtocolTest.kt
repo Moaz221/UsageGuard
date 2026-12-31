@@ -105,10 +105,10 @@ class DevicesProtocolTest {
                 path == "/pair" && method == "POST" -> {
                     lastPairBody = body
                     val code = Regex("\"code\"\\s*:\\s*\"([^\"]*)\"").find(body)?.groupValues?.get(1)
-                    if (code == validCode) {
-                        200 to """{"ok":true,"token":"$token","desktop":"Moaz-Laptop","error":"","deviceId":"Pixel 8|android"}"""
-                    } else {
-                        403 to """{"ok":false,"error":"كود غلط"}"""
+                    when (code) {
+                        validCode -> 200 to """{"ok":true,"token":"$token","desktop":"Moaz-Laptop","error":"","deviceId":"Pixel 8|android"}"""
+                        "000500" -> 500 to "boom"
+                        else -> 403 to """{"ok":false,"error":"كود غلط"}"""
                     }
                 }
                 path == "/summary" && method == "POST" -> {
@@ -229,10 +229,42 @@ class DevicesProtocolTest {
     }
 
     @Test
-    fun unreachableDesktopIsReportedNotCrashed() = runBlocking {
+    fun closedPortIsReportedAsRefusedNotAsNotFound() = runBlocking {
         val result = DevicesRepository().pair("127.0.0.1", 1, "805197", "Pixel 8")
         assertTrue(result is PairResult.Failure)
-        assertEquals(DeviceLinkError.UNREACHABLE, (result as PairResult.Failure).reason)
+        val failure = result as PairResult.Failure
+        assertEquals(DeviceLinkError.CONNECTION_REFUSED, failure.reason)
+        assertTrue("detail must name the technical reason: ${failure.detail}", !failure.detail.isNullOrBlank())
+    }
+
+    @Test
+    fun probeReportsServerReachableEvenOn404() = runBlocking {
+        val result = DevicesRepository().probe("127.0.0.1", desktop.port)
+        assertTrue("a 404 still proves the server is there", result.reachable)
+        assertEquals(404, result.httpStatus)
+    }
+
+    @Test
+    fun probeOnClosedPortReportsTheReason() = runBlocking {
+        val result = DevicesRepository().probe("127.0.0.1", 1)
+        assertTrue(!result.reachable)
+        assertEquals(DeviceLinkError.CONNECTION_REFUSED, result.reason)
+    }
+
+    @Test
+    fun serverErrorKeepsTheHttpStatus() = runBlocking {
+        val result = DevicesRepository().pair("127.0.0.1", desktop.port, "000500", "Pixel 8")
+        assertTrue(result is PairResult.Failure)
+        val failure = result as PairResult.Failure
+        assertEquals(DeviceLinkError.SERVER, failure.reason)
+        assertTrue("detail should carry the status: ${failure.detail}", failure.detail.orEmpty().contains("500"))
+    }
+
+    @Test
+    fun subnetComparisonFindsDifferentNetworks() {
+        assertEquals("192.168.1", DevicesRepository.subnetOf("192.168.1.7"))
+        assertEquals("192.168.0", DevicesRepository.subnetOf("192.168.0.14"))
+        assertNull(DevicesRepository.subnetOf("not-an-ip"))
     }
 
     @Test
