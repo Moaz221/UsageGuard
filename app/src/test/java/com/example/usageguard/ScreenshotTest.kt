@@ -79,6 +79,9 @@ class ScreenshotTest {
     fun dashboardToday() = capture("51-dashboard-after") { ShotDashboard() }
 
     @Test
+    fun homeNew() = capture("54-home-new") { ShotDashboard() }
+
+    @Test
     fun notifAr() {
         com.example.usageguard.utils.AppLocale.set(app, com.example.usageguard.utils.AppLocale.ARABIC)
         com.example.usageguard.utils.NotificationHelper(app)

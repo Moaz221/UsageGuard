@@ -336,8 +336,24 @@ internal fun DashboardHome(
 
         UgHomeHeader(state = state, onRefresh = onRefresh)
 
-        UgGap(10.dp)
+        if (!hasPermission) {
+            UgGap()
+            PermissionCard(onRequestPermission = onRequestPermission)
+        }
 
+        UgGap()
+
+        // ⭐ ١) الاستهلاك الكلي: أول حاجة في الشاشة وأكبر رقم فيها
+        ConsumptionCard(state = state)
+
+        UgGap()
+
+        // ⭐ ٢) استهلاك النهاردة: كل تطبيق واخد قد إيه، على طول من غير دوس
+        TodayUsageCard(summary = todaySummary)
+
+        UgGap()
+
+        // ⭐ ٣) اختصارات سريعة، وبعدها باقي التفاصيل
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuickChip(
                 icon = Icons.Default.Insights,
@@ -351,28 +367,14 @@ internal fun DashboardHome(
             )
         }
 
-        UgGap(10.dp)
-
-        // ⭐ استهلاك النهاردة: كل تطبيق واخد قد إيه، على طول من غير دوس
-        TodayUsageCard(summary = todaySummary)
-
-        UgGap()
-
-        if (!hasPermission) {
-            PermissionCard(onRequestPermission = onRequestPermission)
-            UgGap()
-        }
-
         if (isOnMobileData) {
+            UgGap()
             MobileDataCard(
                 percent = state.usagePercentage(),
                 usedText = formatBytes(state.totalUsedGB * GB),
                 limitText = formatBytes(state.limitGB * GB)
             )
-            UgGap()
         }
-
-        ConsumptionCard(state = state)
 
         UgGap()
 
@@ -483,49 +485,69 @@ private fun ConsumptionCard(state: DashboardState) {
         else -> UgColors.Green
     }
 
-    UgCard(padding = PaddingValues(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.dash_usage_label), style = UgType.label)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = ltr(usedVsLimit(state.totalUsedGB, state.limitGB)),
-                    style = UgType.number.copy(fontSize = 19.sp),
-                                    )
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    UgSoftChip(
-                        text = stringResource(R.string.dash_remaining_amount, formatBytes(state.remainingGB * GB)),
-                        color = statusColor
-                    )
-                    if (state.daysRemaining > 0) {
-                        UgSoftChip(
-                            text = pluralStringResource(R.plurals.dash_days_chip, state.daysRemaining, state.daysRemaining),
-                            color = UgColors.TextDim
-                        )
-                    }
-                }
-            }
-            UgRing(
-                progress = percent / 100f,
-                size = 92.dp,
-                stroke = 9.dp,
-                label = if (percent < 1) {
-                    String.format(Locale.US, "%.2f%%", state.usagePercentageExact())
-                } else "$percent%"
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            UgDot(statusColor, size = 6.dp)
-            Text(statusText, style = UgType.label.copy(color = statusColor, fontWeight = FontWeight.Bold))
-            Spacer(Modifier.weight(1f))
+    // الرقم الكبير: القيمة المستهلكة، والحد جنبها بخط أصغر
+    val belowOneGb = state.totalUsedGB < 1.0
+    val usedValue = if (belowOneGb) {
+        String.format(Locale.US, if (state.totalUsedGB * 1024 < 10) "%.1f" else "%.0f", state.totalUsedGB * 1024)
+    } else {
+        formatGB(state.totalUsedGB)
+    }
+    val limitText = "${formatGB(state.limitGB)} GB"
+
+    UgCard(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        // سطر علوي: العنوان + باقي كام يوم على آخر الدورة
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(stringResource(R.string.dash_usage_label), style = UgType.label)
             if (state.daysRemaining > 0) {
                 Text(
                     pluralStringResource(R.plurals.dash_days_ends, state.daysRemaining, state.daysRemaining),
                     style = UgType.caption
                 )
             }
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        // الرقم الكبير: المستهلك، وجنبه الحد
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = ltr(usedValue),
+                    style = UgType.display.copy(fontSize = 42.sp, lineHeight = 46.sp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = ltr("/ $limitText"),
+                    style = UgType.label.copy(fontSize = 13.sp),
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+            UgRing(
+                progress = percent / 100f,
+                size = 74.dp,
+                stroke = 8.dp,
+                label = if (percent < 1) {
+                    String.format(Locale.US, "%.2f%%", state.usagePercentageExact())
+                } else "$percent%"
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        UgBar(progress = percent / 100f, height = 7.dp)
+
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            UgDot(statusColor, size = 6.dp)
+            Text(statusText, style = UgType.label.copy(color = statusColor, fontWeight = FontWeight.Bold))
+            Spacer(Modifier.weight(1f))
+            UgSoftChip(
+                text = stringResource(R.string.dash_remaining_amount, formatBytes(state.remainingGB * GB)),
+                color = statusColor
+            )
         }
     }
 }
