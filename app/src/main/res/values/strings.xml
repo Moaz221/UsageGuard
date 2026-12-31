@@ -154,9 +154,8 @@
 <string name="nav_devices">Devices</string>
 <string name="devices_title">Devices</string>
 <string name="devices_subtitle">All your devices in one place</string>
-<string name="devices_pair_title">Pair a device</string>
-<string name="devices_pair_hint">Open the devices tab on the laptop to get the address and the six-digit code.</string>
-<string name="devices_host_label">Laptop address</string>
+
+
 <string name="devices_host_placeholder">192.168.1.5</string>
 <string name="devices_code_label">Six-digit code</string>
 <string name="devices_pair_button">Pair</string>
@@ -226,4 +225,25 @@
 <string name="devices_only_others_empty">Once you pair another device (laptop or phone) it shows here with its screen time, network and top apps.</string>
 <string name="devices_waiting_data">No data from this device yet</string>
 <string name="devices_waiting_data_hint">Sync runs every 15 minutes, or press «Sync» if the device is running now.</string>
+<string name="devices_pair_title">Pair the laptop</string>
+<string name="devices_pair_hint">Turn on «Accept connection», then type this code in the laptop app on the same network.</string>
+<string name="devices_server_on">Running</string>
+<string name="devices_server_off">Off</string>
+<string name="devices_server_start">Accept connection</string>
+<string name="devices_server_stop">Stop accepting</string>
+<string name="devices_new_code">New code</string>
+<string name="devices_code_countdown">The code changes every 10 minutes · %1$s left</string>
+<string name="devices_phone_address">Phone address: %1$s</string>
+<string name="devices_phone_address_unknown">No network address, connect Wi-Fi or a cable</string>
+<string name="devices_manual_hint">If the laptop cannot find the phone, type the address above into the laptop app.</string>
+<string name="devices_paired_count">%1$d paired device(s)</string>
+<string name="devices_server_channel">Device server</string>
+<string name="devices_server_notif_title">Accepting device connections</string>
+<string name="devices_server_notif_text">The laptop can connect to this phone on the same network</string>
+<string name="dash_net_mobile">Data</string>
+<string name="dash_net_wifi">Wi-Fi</string>
+<string name="dash_wifi_cycle">Wi-Fi usage this cycle</string>
+<string name="dash_wifi_no_limit">No limit — Wi-Fi is not part of the plan</string>
+<string name="dash_no_mobile_usage">No mobile data used this cycle</string>
+<string name="dash_no_wifi_usage">No Wi-Fi usage this cycle</string>
 </resources>

@@ -81,11 +81,12 @@ object SampleData {
 }
 
 @Composable
-fun ShotDashboard() {
+fun ShotDashboard(initialNetworkTab: Int = 0) {
     Box(Modifier.fillMaxSize()) {
         DashboardHome(
             state = SampleData.dashboard(),
             todaySummary = SampleData.todaySummary(),
+            initialNetworkTab = initialNetworkTab,
             hasPermission = true,
             isOnMobileData = false,
             onVpnToggle = {},
@@ -211,45 +212,42 @@ fun ShotStatsFull() {
     )
 }
 
-/** معاينة تاب الأجهزة ببيانات عيّنة: جهازين + لابتوب */
+/** معاينة تاب الأجهزة في وضع السيرفر */
 @Composable
 fun ShotDevices() {
     com.example.usageguard.ui.devices.DevicesContent(
         state = com.example.usageguard.ui.devices.DevicesState(
-            link = com.example.usageguard.data.DevicesStore.Link(
-                host = "192.168.1.5",
-                port = 47821,
-                token = "tok",
-                deviceId = "Pixel 8|android",
-                desktopName = "Moaz-Laptop"
-            ),
+            serverEnabled = true,
+            serverRunning = true,
+            code = "900487",
+            codeSecondsLeft = 452,
+            phoneAddress = "192.168.1.7:47821",
+            localIp = "192.168.1.7",
+            isOnWifi = true,
             thisPhone = com.example.usageguard.data.model.DeviceSummary(
-                id = "Pixel 8|android",
-                name = "Pixel 8",
+                id = "SM-M336B|android",
+                name = "SM-M336B",
                 platform = "android",
                 day = "2026-12-31",
-                totalSeconds = 7_320,
-                netBytes = 845L * 1024 * 1024,
-                apps = listOf(
-                    com.example.usageguard.data.model.DeviceAppUsage("Instagram", 3_120, 410L * 1024 * 1024),
-                    com.example.usageguard.data.model.DeviceAppUsage("YouTube", 1_980, 260L * 1024 * 1024)
-                )
+                totalSeconds = 14_880,
+                netBytes = 502L * 1024 * 1024
             ),
             remoteDevices = listOf(
                 com.example.usageguard.data.model.DeviceSummary(
-                    id = "MacBook Pro|macos",
-                    name = "MacBook Pro",
-                    platform = "macos",
+                    id = "MOAZRAGAB|windows",
+                    name = "MOAZRAGAB",
+                    platform = "windows",
                     day = "2026-12-31",
-                    totalSeconds = 14_580,
-                    netBytes = 2_460L * 1024 * 1024,
+                    totalSeconds = 10_800,
+                    netBytes = 1_200L * 1024 * 1024,
                     apps = listOf(
-                        com.example.usageguard.data.model.DeviceAppUsage("Chrome", 7_200, 1_420L * 1024 * 1024)
+                        com.example.usageguard.data.model.DeviceAppUsage("Chrome", 7_200, 900L * 1024 * 1024),
+                        com.example.usageguard.data.model.DeviceAppUsage("Slack", 1_800, 220L * 1024 * 1024)
                     ),
                     estimated = true
                 )
             ),
-            lastSyncMillis = System.currentTimeMillis() - 4 * 60_000L
+            lastSyncMillis = System.currentTimeMillis() - 3 * 60_000L
         )
     )
 }

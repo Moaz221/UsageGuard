@@ -162,9 +162,8 @@
 <string name="nav_devices">الأجهزة</string>
 <string name="devices_title">الأجهزة</string>
 <string name="devices_subtitle">كل أجهزتك في مكان واحد</string>
-<string name="devices_pair_title">اربط جهاز</string>
-<string name="devices_pair_hint">افتح تاب الأجهزة على اللابتوب، وهتلاقي العنوان والكود السداسي.</string>
-<string name="devices_host_label">عنوان اللابتوب</string>
+
+
 <string name="devices_host_placeholder">192.168.1.5</string>
 <string name="devices_code_label">الكود السداسي</string>
 <string name="devices_pair_button">اربط</string>
@@ -240,4 +239,25 @@
 <string name="devices_only_others_empty">لما تربط جهاز تاني (لابتوب أو تليفون)، هيظهر هنا بمعلوماته — وقت الاستخدام والنت وأعلى تطبيقاته.</string>
 <string name="devices_waiting_data">لسه مفيش بيانات من الجهاز ده</string>
 <string name="devices_waiting_data_hint">المزامنة بتحصل كل 15 دقيقة، أو دوس «حدّث» لو الجهاز بقى شغال دلوقتي.</string>
+<string name="devices_server_channel">سيرفر الأجهزة</string>
+<string name="devices_server_notif_title">استقبال اتصال الأجهزة شغال</string>
+<string name="devices_server_notif_text">اللابتوب يقدر يتصل بالتليفون على نفس الواي فاي</string>
+<string name="devices_pair_title">ربط اللابتوب</string>
+<string name="devices_pair_hint">شغّل «استقبال الاتصال»، وبعدها اكتب الكود ده في تطبيق اللابتوب على نفس الشبكة.</string>
+<string name="devices_server_on">شغال</string>
+<string name="devices_server_off">مقفول</string>
+<string name="devices_server_start">استقبال الاتصال</string>
+<string name="devices_server_stop">إيقاف الاستقبال</string>
+<string name="devices_new_code">كود جديد</string>
+<string name="devices_code_countdown">الكود بيتغير كل 10 دقايق · باقي %1$s</string>
+<string name="devices_phone_address">عنوان التليفون: %1$s</string>
+<string name="devices_phone_address_unknown">مفيش عنوان على الشبكة — وصّل واي فاي أو كابل</string>
+<string name="devices_manual_hint">لو اللابتوب مش لاقي التليفون لوحده، اكتب العنوان اللي فوق ده في تطبيق اللابتوب.</string>
+<string name="devices_paired_count">%1$d جهاز مربوط</string>
+<string name="dash_net_mobile">داتا</string>
+<string name="dash_net_wifi">واي فاي</string>
+<string name="dash_wifi_cycle">استخدام الواي فاي في الدورة الحالية</string>
+<string name="dash_wifi_no_limit">من غير حد — الواي فاي مش داخل في الباقة</string>
+<string name="dash_no_mobile_usage">مفيش استخدام داتا في الدورة دي</string>
+<string name="dash_no_wifi_usage">مفيش استخدام واي فاي في الدورة دي</string>
 </resources>

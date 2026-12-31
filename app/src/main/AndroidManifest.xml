@@ -57,6 +57,16 @@
             </intent-filter>
         </activity>
 
+        <!-- سيرفر الأجهزة: التليفون بيستقبل اتصال اللابتوب (outbound من اللابتوب) -->
+        <service
+            android:name=".data.server.DeviceServerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="local device pairing server on the LAN" />
+        </service>
+
         <!-- شاشة الكراش: بتعرض الخطأ بالعربي بدل ما التطبيق يقفل -->
         <activity
             android:name=".CrashActivity"

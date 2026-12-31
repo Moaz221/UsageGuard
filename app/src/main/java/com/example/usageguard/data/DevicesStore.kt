@@ -83,6 +83,69 @@ class DevicesStore(context: Context) {
         prefs.edit().putString(KEY_REMOTE, array.toString()).apply()
     }
 
+    // ── وضع السيرفر: التليفون بيستقبل، واللابتوب هو اللي بيتصل ──
+
+    fun serverEnabled(): Boolean = prefs.getBoolean(KEY_SERVER_ENABLED, false)
+
+    fun setServerEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SERVER_ENABLED, enabled).apply()
+    }
+
+    /** توكن لكل جهاز اتربط بينا: id الجهاز → التوكن */
+    fun tokens(): Map<String, String> {
+        val raw = prefs.getString(KEY_TOKENS, null) ?: return emptyMap()
+        return try {
+            val json = JSONObject(raw)
+            json.keys().asSequence().associateWith { json.optString(it) }
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun addToken(deviceId: String, token: String) {
+        val json = JSONObject()
+        tokens().forEach { (id, value) -> json.put(id, value) }
+        json.put(deviceId, token)
+        prefs.edit().putString(KEY_TOKENS, json.toString()).commit()
+    }
+
+    fun isTokenValid(token: String?): Boolean {
+        if (token.isNullOrBlank()) return false
+        return tokens().values.any { it == token }
+    }
+
+    fun deviceIdForToken(token: String?): String? =
+        tokens().entries.firstOrNull { it.value == token }?.key
+
+    /** ملخصات الأجهزة اللي بعتت لنا (id → ملخص) */
+    fun postedDevices(): List<DeviceSummary> {
+        val raw = prefs.getString(KEY_POSTED, null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                array.optJSONObject(index)?.let { DeviceSummary.fromJson(it) }
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun savePostedDevice(summary: DeviceSummary) {
+        val current = postedDevices().filter { it.id != summary.id }
+        val array = JSONArray()
+        (current + summary).forEach { array.put(it.toJson()) }
+        prefs.edit().putString(KEY_POSTED, array.toString()).commit()
+    }
+
+    /** فصل كل الأجهزة المربوطة (من غير ما نطفي السيرفر) */
+    fun clearServerPairings() {
+        prefs.edit()
+            .remove(KEY_TOKENS)
+            .remove(KEY_POSTED)
+            .remove(KEY_LAST_SYNC)
+            .apply()
+    }
+
     fun lastSyncMillis(): Long = prefs.getLong(KEY_LAST_SYNC, 0L)
 
     fun setLastSync(millis: Long) {
@@ -98,5 +161,8 @@ class DevicesStore(context: Context) {
         const val KEY_LAST_PUSH = "last_push"
         const val KEY_REMOTE = "remote"
         const val KEY_LAST_SYNC = "last_sync"
+        const val KEY_SERVER_ENABLED = "server_enabled"
+        const val KEY_TOKENS = "server_tokens"
+        const val KEY_POSTED = "posted_devices"
     }
 }

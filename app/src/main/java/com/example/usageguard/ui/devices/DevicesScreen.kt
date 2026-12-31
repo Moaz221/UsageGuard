@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Laptop
@@ -25,33 +24,23 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.usageguard.R
 import com.example.usageguard.data.model.DeviceAppUsage
 import com.example.usageguard.data.model.DeviceSummary
-import com.example.usageguard.data.repository.DeviceLinkError
-import com.example.usageguard.data.repository.DevicesRepository
-import com.example.usageguard.data.repository.ProbeResult
 import com.example.usageguard.ui.design.UgBar
 import com.example.usageguard.ui.design.UgButton
 import com.example.usageguard.ui.design.UgCard
@@ -69,8 +58,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * تاب «الأجهزة»: الجهاز ده + أي جهاز تاني مربوط باللابتوب، كل واحد بكارت
- * فيه وقته ونته وأعلى تطبيقاته وآخر تحديث، وتحته «أكتر حجات بتستهلك نت».
+ * تاب «الأجهزة»: التليفون هو السيرفر. بيعرض الكود السداسي وعنوانه على الشبكة،
+ * واللابتوب هو اللي بيتصل بيه (اتصال خارج من اللابتوب، فمفيش فايروول ولا استثناء).
+ * والأجهزة المربوطة بتظهر بكروتها.
  */
 @Composable
 fun DevicesScreen(
@@ -83,13 +73,10 @@ fun DevicesScreen(
 
     DevicesContent(
         state = state,
-        onHostChange = viewModel::setHost,
-        onCodeChange = viewModel::setCode,
-        onPair = viewModel::pair,
-        onTestConnection = viewModel::testConnection,
-        onFindOnUsb = viewModel::findOnUsb,
-        onSync = viewModel::sync,
-        onUnpair = viewModel::unpair,
+        onToggleServer = viewModel::setServerEnabled,
+        onNewCode = viewModel::newCode,
+        onSync = viewModel::syncNow,
+        onUnpairAll = viewModel::unpairAll,
         onOpenUsageAccess = onOpenUsageAccess
     )
 }
@@ -97,13 +84,10 @@ fun DevicesScreen(
 @Composable
 fun DevicesContent(
     state: DevicesState,
-    onHostChange: (String) -> Unit = {},
-    onCodeChange: (String) -> Unit = {},
-    onPair: () -> Unit = {},
-    onTestConnection: () -> Unit = {},
-    onFindOnUsb: () -> Unit = {},
+    onToggleServer: (Boolean) -> Unit = {},
+    onNewCode: () -> Unit = {},
     onSync: () -> Unit = {},
-    onUnpair: () -> Unit = {},
+    onUnpairAll: () -> Unit = {},
     onOpenUsageAccess: () -> Unit = {}
 ) {
     Column(
@@ -117,9 +101,7 @@ fun DevicesContent(
         UgScreenHeader(
             title = stringResource(R.string.devices_title),
             subtitle = stringResource(R.string.devices_subtitle),
-            trailing = {
-                if (state.link != null) SyncButton(isSyncing = state.isSyncing, onClick = onSync)
-            }
+            trailing = { SyncButton(isSyncing = false, onClick = onSync) }
         )
 
         UgGap(12.dp)
@@ -129,59 +111,37 @@ fun DevicesContent(
             UgGap(10.dp)
         }
 
-        if (state.link == null) {
-            PairCard(
-                hostInput = state.hostInput,
-                codeInput = state.codeInput,
-                isPairing = state.isPairing,
-                isProbing = state.isProbing,
-                error = state.pairError,
-                errorDetail = state.pairErrorDetail,
-                errorLocalIp = state.pairErrorLocalIp,
-                errorHostIp = state.pairErrorHostIp,
-                probe = state.probe,
-                localIp = state.localIp,
-                isOnWifi = state.isOnWifi,
-                usbTetherIp = state.usbTetherIp,
-                isScanningUsb = state.isScanningUsb,
-                usbScanDone = state.usbScanDone,
-                usbScanTotal = state.usbScanTotal,
-                usbFoundHosts = state.usbFoundHosts,
-                usbScanFinished = state.usbScanFinished,
-                onHostChange = onHostChange,
-                onCodeChange = onCodeChange,
-                onPair = onPair,
-                onTestConnection = onTestConnection,
-                onFindOnUsb = onFindOnUsb
-            )
+        ServerCard(
+            state = state,
+            onToggle = onToggleServer,
+            onNewCode = onNewCode
+        )
+
+        UgGap()
+
+        if (state.devices.isEmpty()) {
+            UgCard {
+                Text(stringResource(R.string.devices_only_others_title), style = UgType.bodyStrong)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.devices_only_others_empty), style = UgType.caption)
+            }
         } else {
-            if (state.devices.isEmpty()) {
-                UgCard {
-                    Text(stringResource(R.string.devices_only_others_title), style = UgType.bodyStrong)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.devices_only_others_empty), style = UgType.caption)
-                }
+            state.devices.forEach { device ->
+                DeviceCard(
+                    device = device,
+                    lastSyncMillis = state.lastSyncMillis,
+                    hasNoData = state.hasNoData(device)
+                )
                 UgGap(10.dp)
-            } else {
-                state.devices.forEach { device ->
-                    DeviceCard(
-                        device = device,
-                        lastSyncMillis = state.lastSyncMillis,
-                        hasNoData = state.hasNoData(device)
-                    )
-                    UgGap(10.dp)
-                }
             }
 
             TopNetCard(apps = state.topNetApps)
             UgGap(10.dp)
-
-            LinkFooter(
-                desktopName = state.link.desktopName,
+            PairedFooter(
+                count = state.devices.size,
                 lastSyncMillis = state.lastSyncMillis,
-                syncError = state.syncError,
                 onSync = onSync,
-                onUnpair = onUnpair
+                onUnpairAll = onUnpairAll
             )
         }
 
@@ -189,252 +149,99 @@ fun DevicesContent(
     }
 }
 
-// ───────────────────────── الربط ─────────────────────────
+// ───────────────────────── كارت السيرفر ─────────────────────────
 
 @Composable
-private fun PairCard(
-    hostInput: String,
-    codeInput: String,
-    isPairing: Boolean,
-    isProbing: Boolean,
-    error: DeviceLinkError?,
-    errorDetail: String?,
-    errorLocalIp: String?,
-    errorHostIp: String?,
-    probe: ProbeResult?,
-    localIp: String?,
-    isOnWifi: Boolean,
-    usbTetherIp: String?,
-    isScanningUsb: Boolean,
-    usbScanDone: Int,
-    usbScanTotal: Int,
-    usbFoundHosts: List<String>,
-    usbScanFinished: Boolean,
-    onHostChange: (String) -> Unit,
-    onCodeChange: (String) -> Unit,
-    onPair: () -> Unit,
-    onTestConnection: () -> Unit,
-    onFindOnUsb: () -> Unit
+private fun ServerCard(
+    state: DevicesState,
+    onToggle: (Boolean) -> Unit,
+    onNewCode: () -> Unit
 ) {
     UgCard {
-        UgSectionTitle(stringResource(R.string.devices_pair_title))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            UgSectionTitle(stringResource(R.string.devices_pair_title))
+            UgSoftChip(
+                text = if (state.serverEnabled) stringResource(R.string.devices_server_on)
+                else stringResource(R.string.devices_server_off),
+                color = if (state.serverEnabled) UgColors.Green else UgColors.TextDim
+            )
+        }
+
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.devices_pair_hint), style = UgType.label)
-        Spacer(Modifier.height(12.dp))
-
-        // ── الربط بالكابل: التطبيق بيلاقي عنوان اللابتوب لوحده ──
-        Text(stringResource(R.string.devices_usb_title), style = UgType.bodyStrong)
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = if (usbTetherIp != null) {
-                stringResource(R.string.devices_usb_connected, ltr(usbTetherIp))
-            } else {
-                stringResource(R.string.devices_usb_not_connected)
-            },
-            style = UgType.caption.copy(
-                color = if (usbTetherIp != null) UgColors.Green else UgColors.TextMuted
-            )
-        )
-        Spacer(Modifier.height(6.dp))
-        UgButton(
-            text = if (isScanningUsb) {
-                stringResource(R.string.devices_usb_scanning, usbScanDone, usbScanTotal)
-            } else {
-                stringResource(R.string.devices_usb_find)
-            },
-            onClick = onFindOnUsb,
-            primary = false,
-            enabled = !isScanningUsb,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        if (usbFoundHosts.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.devices_usb_found, usbFoundHosts.size),
-                style = UgType.caption.copy(color = UgColors.Green)
-            )
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                usbFoundHosts.take(4).forEach { address ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(UgRadius.chip))
-                            .background(UgColors.GoldSoft)
-                            .border(1.dp, UgColors.Gold.copy(alpha = 0.45f), RoundedCornerShape(UgRadius.chip))
-                            .clickable { onHostChange(address) }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = ltr(address),
-                            style = UgType.label.copy(color = UgColors.Gold, fontWeight = FontWeight.Bold)
-                        )
-                    }
-                }
-            }
-        } else if (usbScanFinished && !isScanningUsb) {
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.devices_usb_none),
-                style = UgType.caption.copy(color = UgColors.Amber)
-            )
-        }
-
-        Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.devices_usb_advanced), style = UgType.caption)
 
         Spacer(Modifier.height(12.dp))
 
-        // عنوان اللابتوب لاتيني (أرقام ونقط) فبنعرضه LTR جوه واجهة عربية
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            OutlinedTextField(
-                value = hostInput,
-                onValueChange = onHostChange,
-                label = { Text(stringResource(R.string.devices_host_label), style = UgType.label) },
-                placeholder = { Text(stringResource(R.string.devices_host_placeholder), style = UgType.label) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Next
-                ),
-                textStyle = UgType.body.copy(color = UgColors.Text),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(UgRadius.inner),
-                colors = fieldColors()
-            )
-        }
-
-        // عنوان التليفون + مقارنة لحظية بشبكة اللابتوب: أسرع طريقة يكشف بيها مشكلة الشبكة
-        Spacer(Modifier.height(4.dp))
-        val hostIp = DevicesRepository.normalizeHost(hostInput)?.first
-        val hostSubnet = hostIp?.let { DevicesRepository.subnetOf(it) }
-        // التليفون ممكن يكون على شبكتين: الواي فاي وشبكة الكابل — بنقارن بأقرب واحدة
-        val localSubnets = listOfNotNull(localIp, usbTetherIp).mapNotNull { DevicesRepository.subnetOf(it) }
-        val sameSubnet = hostSubnet != null && localSubnets.contains(hostSubnet)
-        val differentSubnet = hostSubnet != null && localSubnets.isNotEmpty() && !sameSubnet
+        // الكود الكبير: هو اللي بيتكتب في اللابتوب
         Text(
-            text = when {
-                !isOnWifi -> stringResource(R.string.devices_phone_not_on_wifi)
-                differentSubnet -> stringResource(
-                    R.string.devices_error_different_subnet,
-                    ltr(localIp ?: "?"),
-                    ltr(hostIp ?: "?")
-                )
-                localIp == null -> stringResource(R.string.devices_phone_on_wifi)
-                else -> stringResource(R.string.devices_phone_on, ltr(localIp))
-            },
-            style = UgType.caption.copy(
-                color = when {
-                    !isOnWifi || differentSubnet -> UgColors.Amber
-                    sameSubnet -> UgColors.Green
-                    else -> UgColors.TextMuted
-                }
-            )
+            text = ltr(state.code.chunked(3).joinToString(" ")),
+            style = UgType.display.copy(fontSize = 38.sp, lineHeight = 44.sp),
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
         )
-        if (sameSubnet) {
-            Text(
-                text = stringResource(R.string.devices_same_network),
-                style = UgType.caption.copy(color = UgColors.TextMuted)
-            )
-        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(
+                R.string.devices_code_countdown,
+                ltr(String.format(Locale.US, "%d:%02d", state.codeSecondsLeft / 60, state.codeSecondsLeft % 60))
+            ),
+            style = UgType.caption,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
 
         Spacer(Modifier.height(10.dp))
-
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            OutlinedTextField(
-                value = codeInput,
-                onValueChange = onCodeChange,
-                label = { Text(stringResource(R.string.devices_code_label), style = UgType.label) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                textStyle = UgType.body.copy(color = UgColors.Text),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(UgRadius.inner),
-                colors = fieldColors()
+        Text(
+            text = state.phoneAddress?.let { stringResource(R.string.devices_phone_address, ltr(it)) }
+                ?: stringResource(R.string.devices_phone_address_unknown),
+            style = UgType.label.copy(
+                color = if (state.phoneAddress != null) UgColors.Text else UgColors.Amber
             )
-        }
+        )
 
-        if (error != null) {
-            Spacer(Modifier.height(8.dp))
+        if (!state.isOnWifi && state.usbTetherIp == null) {
+            Spacer(Modifier.height(2.dp))
             Text(
-                text = linkErrorText(error, errorLocalIp, errorHostIp),
-                style = UgType.label.copy(color = UgColors.Red, fontWeight = FontWeight.Bold)
+                text = stringResource(R.string.devices_phone_not_on_wifi),
+                style = UgType.caption.copy(color = UgColors.Amber)
             )
-            if (!errorDetail.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.devices_error_detail, ltr(errorDetail)),
-                    style = UgType.caption
-                )
-            }
         }
 
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UgButton(
-                text = if (isPairing) stringResource(R.string.devices_pairing)
-                else stringResource(R.string.devices_pair_button),
-                onClick = onPair,
-                enabled = !isPairing,
+                text = if (state.serverEnabled) stringResource(R.string.devices_server_stop)
+                else stringResource(R.string.devices_server_start),
+                onClick = { onToggle(!state.serverEnabled) },
+                primary = !state.serverEnabled,
                 modifier = Modifier.weight(1f)
             )
             UgButton(
-                text = if (isProbing) stringResource(R.string.devices_probe_running)
-                else stringResource(R.string.devices_probe_button),
-                onClick = onTestConnection,
+                text = stringResource(R.string.devices_new_code),
+                onClick = onNewCode,
                 primary = false,
-                enabled = !isProbing,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        // لو اختبار الاتصال فشل بنفس سبب فشل الربط، مش بنكرر نفس السطر الأحمر
-        val repeatOfPairError = error != null && probe != null && !probe.reachable && probe.reason == error
-        if (probe != null && !repeatOfPairError) {
-            Spacer(Modifier.height(8.dp))
-            if (probe.reachable) {
-                Text(
-                    text = stringResource(R.string.devices_probe_ok, ltr("${probe.httpStatus}")),
-                    style = UgType.label.copy(color = UgColors.Green, fontWeight = FontWeight.Bold)
-                )
-            } else {
-                Text(
-                    text = stringResource(
-                        R.string.devices_probe_fail,
-                        linkErrorText(probe.reason ?: DeviceLinkError.UNREACHABLE, null, hostInput)
-                    ),
-                    style = UgType.label.copy(color = UgColors.Red, fontWeight = FontWeight.Bold)
-                )
-                if (!probe.detail.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.devices_error_detail, ltr(probe.detail)),
-                        style = UgType.caption
-                    )
-                }
-            }
+        if (state.serverError != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = state.serverError,
+                style = UgType.caption.copy(color = UgColors.Red, fontWeight = FontWeight.Bold)
+            )
         }
 
         Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.devices_manual_hint), style = UgType.caption)
+        Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.devices_local_only), style = UgType.caption)
     }
 }
-
-@Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = UgColors.Gold,
-    unfocusedBorderColor = UgColors.Line,
-    focusedTextColor = UgColors.Text,
-    unfocusedTextColor = UgColors.Text,
-    focusedLabelColor = UgColors.Gold,
-    unfocusedLabelColor = UgColors.TextDim,
-    cursorColor = UgColors.Gold,
-    focusedPlaceholderColor = UgColors.TextMuted,
-    unfocusedPlaceholderColor = UgColors.TextMuted
-)
 
 // ───────────────────────── كارت الجهاز ─────────────────────────
 
@@ -486,7 +293,6 @@ private fun DeviceCard(
         Spacer(Modifier.height(10.dp))
 
         if (hasNoData) {
-            // جهاز مربوط لسه مابعتش أرقام: بنقولها صريحة بدل أصفار واثقة
             Text(
                 text = stringResource(R.string.devices_waiting_data),
                 style = UgType.label.copy(color = UgColors.Amber, fontWeight = FontWeight.Bold)
@@ -511,32 +317,32 @@ private fun DeviceCard(
                     )
                 }
             }
-        }
 
-        if (device.apps.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            val maxBytes = device.apps.maxOf { it.bytes }.coerceAtLeast(1L)
-            device.apps.take(3).forEach { app ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = app.name,
-                        style = UgType.body,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.width(96.dp)
-                    )
-                    UgBar(
-                        progress = (app.bytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f),
-                        modifier = Modifier.weight(1f),
-                        height = 5.dp
-                    )
-                    ValueColumn(bytes = app.bytes, estimated = app.estimated)
+            if (device.apps.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                val maxBytes = device.apps.maxOf { it.bytes }.coerceAtLeast(1L)
+                device.apps.take(3).forEach { app ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = app.name,
+                            style = UgType.body,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.width(96.dp)
+                        )
+                        UgBar(
+                            progress = (app.bytes.toFloat() / maxBytes.toFloat()).coerceIn(0f, 1f),
+                            modifier = Modifier.weight(1f),
+                            height = 5.dp
+                        )
+                        ValueColumn(bytes = app.bytes, estimated = app.estimated)
+                    }
                 }
             }
         }
@@ -551,10 +357,7 @@ private fun ValueColumn(bytes: Long, estimated: Boolean) {
         if (estimated) {
             Text(
                 text = stringResource(R.string.devices_estimated),
-                style = UgType.caption.copy(
-                    color = UgColors.Amber,
-                    fontWeight = FontWeight.Bold
-                ),
+                style = UgType.caption.copy(color = UgColors.Amber, fontWeight = FontWeight.Bold),
                 maxLines = 1
             )
         }
@@ -576,7 +379,7 @@ private fun MetricBox(
 
 /**
  * المدة كأجزاء منفصلة (رقم + وحدة) في Row واحد.
- * لو حطيناها نص واحد، الـbidi بيرتب «2 س 2 د» غلط جوه سياق عربي،
+ * لو حطيناها نص واحد، الـbidi بيرتبها غلط جوه سياق عربي،
  * والـRow هو اللي بيرتب الأجزاء من اليمين للشمال زي أي سطر عربي.
  */
 @Composable
@@ -653,32 +456,16 @@ private fun TopNetCard(apps: List<DeviceAppUsage>) {
 // ───────────────────────── تحت الكروت ─────────────────────────
 
 @Composable
-private fun LinkFooter(
-    desktopName: String,
+private fun PairedFooter(
+    count: Int,
     lastSyncMillis: Long,
-    syncError: DeviceLinkError?,
     onSync: () -> Unit,
-    onUnpair: () -> Unit
+    onUnpairAll: () -> Unit
 ) {
     UgCard {
-        Text(
-            text = stringResource(
-                R.string.devices_linked_to,
-                desktopName.ifBlank { stringResource(R.string.devices_desktop_fallback) }
-            ),
-            style = UgType.label
-        )
+        Text(stringResource(R.string.devices_paired_count, count), style = UgType.label)
         Spacer(Modifier.height(2.dp))
         Text(text = lastUpdateText(lastSyncMillis), style = UgType.caption)
-
-        if (syncError != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = linkErrorText(syncError, null, null),
-                style = UgType.caption.copy(color = UgColors.Red)
-            )
-        }
-
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UgButton(
@@ -688,7 +475,7 @@ private fun LinkFooter(
             )
             UgButton(
                 text = stringResource(R.string.devices_unpair),
-                onClick = onUnpair,
+                onClick = onUnpairAll,
                 primary = false,
                 modifier = Modifier.weight(1f)
             )
@@ -744,29 +531,6 @@ private fun UsageAccessRow(onClick: () -> Unit) {
 }
 
 // ───────────────────────── تنسيق الأرقام ─────────────────────────
-
-@Composable
-private fun linkErrorText(
-    error: DeviceLinkError,
-    localIp: String? = null,
-    hostIp: String? = null
-): String = when (error) {
-    DeviceLinkError.WRONG_CODE -> stringResource(R.string.devices_error_wrong_code)
-    DeviceLinkError.UNAUTHORIZED -> stringResource(R.string.devices_error_unauthorized)
-    DeviceLinkError.SERVER -> stringResource(R.string.devices_error_server)
-    DeviceLinkError.CONNECTION_REFUSED -> stringResource(R.string.devices_error_refused)
-    DeviceLinkError.TIMEOUT -> stringResource(R.string.devices_error_timeout)
-    DeviceLinkError.HOST_UNREACHABLE -> stringResource(R.string.devices_error_host)
-    DeviceLinkError.CLEARTEXT_BLOCKED -> stringResource(R.string.devices_error_cleartext)
-    DeviceLinkError.MALFORMED -> stringResource(R.string.devices_error_malformed)
-    DeviceLinkError.NOT_ON_WIFI -> stringResource(R.string.devices_error_not_on_wifi)
-    DeviceLinkError.DIFFERENT_SUBNET -> stringResource(
-        R.string.devices_error_different_subnet,
-        ltr(localIp ?: "?"),
-        ltr(hostIp ?: "?")
-    )
-    DeviceLinkError.UNREACHABLE -> stringResource(R.string.devices_error_unreachable)
-}
 
 @Composable
 private fun lastUpdateText(millis: Long): String {

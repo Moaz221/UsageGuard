@@ -82,6 +82,9 @@ class ScreenshotTest {
     fun homeNew() = capture("54-home-new") { ShotDashboard() }
 
     @Test
+    fun homeWifiTab() = capture("60-home-wifi") { ShotDashboard(initialNetworkTab = 1) }
+
+    @Test
     fun notifAr() {
         com.example.usageguard.utils.AppLocale.set(app, com.example.usageguard.utils.AppLocale.ARABIC)
         com.example.usageguard.utils.NotificationHelper(app)

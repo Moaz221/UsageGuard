@@ -55,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -316,6 +317,7 @@ fun DashboardScreen(
 internal fun DashboardHome(
     state: DashboardState,
     todaySummary: com.example.usageguard.data.model.DeviceSummary? = null,
+    initialNetworkTab: Int = 0,
     hasPermission: Boolean,
     isOnMobileData: Boolean,
     onVpnToggle: () -> Unit,
@@ -344,7 +346,7 @@ internal fun DashboardHome(
         UgGap()
 
         // ⭐ ١) الاستهلاك الكلي: أول حاجة في الشاشة وأكبر رقم فيها
-        ConsumptionCard(state = state)
+        ConsumptionCard(state = state, initialNetworkTab = initialNetworkTab)
 
         UgGap()
 
@@ -473,40 +475,63 @@ private fun QuickChip(icon: ImageVector, label: String, onClick: () -> Unit) {
 
 // ── كارت النسبة (قلب التصميم C) ──
 @Composable
-private fun ConsumptionCard(state: DashboardState) {
-    val percent = state.usagePercentage()
+private fun ConsumptionCard(state: DashboardState, initialNetworkTab: Int = 0) {
+    // التبديل بين داتا وواي فاي جوه نفس الكارت
+    var network by rememberSaveable { mutableStateOf(initialNetworkTab) } // 0 = داتا، 1 = واي فاي
+    val isMobile = network == 0
+
+    val usedGb = if (isMobile) state.mobileUseGB else state.wifiUseGB
+    val limitGb = state.limitGB
+    val percent = if (isMobile && limitGb > 0) ((usedGb / limitGb) * 100).toInt().coerceIn(0, 100) else 0
     val statusText = when {
+        !isMobile -> stringResource(R.string.dash_wifi_cycle)
         percent >= 100 -> stringResource(R.string.dash_over_limit)
         percent >= (state.alertThreshold * 100).toInt() -> stringResource(R.string.dash_near_limit)
         else -> stringResource(R.string.dash_safe)
     }
     val statusColor = when {
+        !isMobile -> UgColors.TextDim
         percent >= 100 -> UgColors.Red
         percent >= (state.alertThreshold * 100).toInt() -> UgColors.Gold
         else -> UgColors.Green
     }
 
-    // الرقم الكبير: القيمة المستهلكة، والحد جنبها بخط أصغر
-    val belowOneGb = state.totalUsedGB < 1.0
+    val belowOneGb = usedGb < 1.0
     val usedValue = if (belowOneGb) {
-        String.format(Locale.US, if (state.totalUsedGB * 1024 < 10) "%.1f" else "%.0f", state.totalUsedGB * 1024)
+        String.format(Locale.US, if (usedGb * 1024 < 10) "%.1f" else "%.0f", usedGb * 1024)
     } else {
-        formatGB(state.totalUsedGB)
+        formatGB(usedGb)
     }
-    val limitText = "${formatGB(state.limitGB)} GB"
+    val unitText = if (belowOneGb) "MB" else "GB"
+    val limitText = "${formatGB(limitGb)} GB"
+    val noUsage = usedGb <= 0.0
 
     UgCard(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-        // سطر علوي: العنوان + باقي كام يوم على آخر الدورة
+        // ── المبدّل: واي فاي / داتا ──
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
-                Text(stringResource(R.string.dash_usage_label), style = UgType.label)
-                Text(stringResource(R.string.dash_total_period), style = UgType.caption)
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(UgRadius.pill))
+                    .background(UgColors.Track.copy(alpha = 0.55f))
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                NetworkTab(
+                    text = stringResource(R.string.dash_net_mobile),
+                    selected = isMobile,
+                    onClick = { network = 0 }
+                )
+                NetworkTab(
+                    text = stringResource(R.string.dash_net_wifi),
+                    selected = !isMobile,
+                    onClick = { network = 1 }
+                )
             }
-            if (state.daysRemaining > 0) {
+            if (isMobile && state.daysRemaining > 0) {
                 Text(
                     pluralStringResource(R.plurals.dash_days_ends, state.daysRemaining, state.daysRemaining),
                     style = UgType.caption
@@ -514,45 +539,101 @@ private fun ConsumptionCard(state: DashboardState) {
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
 
-        // الرقم الكبير: المستهلك، وجنبه الحد
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = ltr(usedValue),
-                    style = UgType.display.copy(fontSize = 42.sp, lineHeight = 46.sp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = ltr("/ $limitText"),
-                    style = UgType.label.copy(fontSize = 13.sp),
-                    modifier = Modifier.padding(bottom = 8.dp)
+                if (noUsage) {
+                    Text(
+                        text = if (isMobile) stringResource(R.string.dash_no_mobile_usage)
+                        else stringResource(R.string.dash_no_wifi_usage),
+                        style = UgType.bodyStrong.copy(color = UgColors.TextDim)
+                    )
+                } else {
+                    Text(
+                        text = ltr(usedValue),
+                        style = UgType.display.copy(fontSize = 42.sp, lineHeight = 46.sp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = unitText,
+                        style = UgType.label.copy(
+                            color = UgColors.GoldLight,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        ),
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    if (isMobile) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = ltr("/ $limitText"),
+                            style = UgType.label.copy(fontSize = 13.sp),
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                }
+            }
+            if (isMobile && !noUsage) {
+                UgRing(
+                    progress = percent / 100f,
+                    size = 74.dp,
+                    stroke = 8.dp,
+                    label = if (percent < 1) {
+                        String.format(Locale.US, "%.2f%%", state.usagePercentageExact())
+                    } else "$percent%"
                 )
             }
-            UgRing(
-                progress = percent / 100f,
-                size = 74.dp,
-                stroke = 8.dp,
-                label = if (percent < 1) {
-                    String.format(Locale.US, "%.2f%%", state.usagePercentageExact())
-                } else "$percent%"
-            )
         }
 
-        Spacer(Modifier.height(12.dp))
-        UgBar(progress = percent / 100f, height = 7.dp)
+        if (!noUsage) {
+            Spacer(Modifier.height(12.dp))
+            if (isMobile) {
+                UgBar(progress = percent / 100f, height = 7.dp)
+            } else {
+                // الواي فاي مالوش باقة، فالبار بيقارن بحد الباقة للتوضيح بس
+                UgBar(
+                    progress = (usedGb / limitGb).toFloat().coerceIn(0f, 1f),
+                    height = 7.dp,
+                    color = UgColors.TextMuted
+                )
+            }
+        }
 
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             UgDot(statusColor, size = 6.dp)
             Text(statusText, style = UgType.label.copy(color = statusColor, fontWeight = FontWeight.Bold))
             Spacer(Modifier.weight(1f))
-            UgSoftChip(
-                text = stringResource(R.string.dash_remaining_amount, formatBytes(state.remainingGB * GB)),
-                color = statusColor
-            )
+            if (isMobile) {
+                UgSoftChip(
+                    text = stringResource(R.string.dash_remaining_amount, formatBytes(state.remainingGB * GB)),
+                    color = statusColor
+                )
+            } else {
+                Text(stringResource(R.string.dash_wifi_no_limit), style = UgType.caption)
+            }
         }
+    }
+}
+
+/** تاب صغير جوه الكارت: داتا / واي فاي */
+@Composable
+private fun NetworkTab(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(UgRadius.pill))
+            .background(if (selected) UgColors.Gold else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = text,
+            style = UgType.label.copy(
+                color = if (selected) UgColors.OnStatus else UgColors.TextDim,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            )
+        )
     }
 }
 
