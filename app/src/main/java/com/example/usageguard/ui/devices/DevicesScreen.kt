@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -86,6 +87,7 @@ fun DevicesScreen(
         onCodeChange = viewModel::setCode,
         onPair = viewModel::pair,
         onTestConnection = viewModel::testConnection,
+        onFindOnUsb = viewModel::findOnUsb,
         onSync = viewModel::sync,
         onUnpair = viewModel::unpair,
         onOpenUsageAccess = onOpenUsageAccess
@@ -99,6 +101,7 @@ fun DevicesContent(
     onCodeChange: (String) -> Unit = {},
     onPair: () -> Unit = {},
     onTestConnection: () -> Unit = {},
+    onFindOnUsb: () -> Unit = {},
     onSync: () -> Unit = {},
     onUnpair: () -> Unit = {},
     onOpenUsageAccess: () -> Unit = {}
@@ -139,10 +142,17 @@ fun DevicesContent(
                 probe = state.probe,
                 localIp = state.localIp,
                 isOnWifi = state.isOnWifi,
+                usbTetherIp = state.usbTetherIp,
+                isScanningUsb = state.isScanningUsb,
+                usbScanDone = state.usbScanDone,
+                usbScanTotal = state.usbScanTotal,
+                usbFoundHosts = state.usbFoundHosts,
+                usbScanFinished = state.usbScanFinished,
                 onHostChange = onHostChange,
                 onCodeChange = onCodeChange,
                 onPair = onPair,
-                onTestConnection = onTestConnection
+                onTestConnection = onTestConnection,
+                onFindOnUsb = onFindOnUsb
             )
         } else {
             state.devices.forEach { device ->
@@ -193,15 +203,85 @@ private fun PairCard(
     probe: ProbeResult?,
     localIp: String?,
     isOnWifi: Boolean,
+    usbTetherIp: String?,
+    isScanningUsb: Boolean,
+    usbScanDone: Int,
+    usbScanTotal: Int,
+    usbFoundHosts: List<String>,
+    usbScanFinished: Boolean,
     onHostChange: (String) -> Unit,
     onCodeChange: (String) -> Unit,
     onPair: () -> Unit,
-    onTestConnection: () -> Unit
+    onTestConnection: () -> Unit,
+    onFindOnUsb: () -> Unit
 ) {
     UgCard {
         UgSectionTitle(stringResource(R.string.devices_pair_title))
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.devices_pair_hint), style = UgType.label)
+        Spacer(Modifier.height(12.dp))
+
+        // ── الربط بالكابل: التطبيق بيلاقي عنوان اللابتوب لوحده ──
+        Text(stringResource(R.string.devices_usb_title), style = UgType.bodyStrong)
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = if (usbTetherIp != null) {
+                stringResource(R.string.devices_usb_connected, ltr(usbTetherIp))
+            } else {
+                stringResource(R.string.devices_usb_not_connected)
+            },
+            style = UgType.caption.copy(
+                color = if (usbTetherIp != null) UgColors.Green else UgColors.TextMuted
+            )
+        )
+        Spacer(Modifier.height(6.dp))
+        UgButton(
+            text = if (isScanningUsb) {
+                stringResource(R.string.devices_usb_scanning, usbScanDone, usbScanTotal)
+            } else {
+                stringResource(R.string.devices_usb_find)
+            },
+            onClick = onFindOnUsb,
+            primary = false,
+            enabled = !isScanningUsb,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        if (usbFoundHosts.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.devices_usb_found, usbFoundHosts.size),
+                style = UgType.caption.copy(color = UgColors.Green)
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                usbFoundHosts.take(4).forEach { address ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(UgRadius.chip))
+                            .background(UgColors.GoldSoft)
+                            .border(1.dp, UgColors.Gold.copy(alpha = 0.45f), RoundedCornerShape(UgRadius.chip))
+                            .clickable { onHostChange(address) }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = ltr(address),
+                            style = UgType.label.copy(color = UgColors.Gold, fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+            }
+        } else if (usbScanFinished && !isScanningUsb) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.devices_usb_none),
+                style = UgType.caption.copy(color = UgColors.Amber)
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.devices_usb_advanced), style = UgType.caption)
+
         Spacer(Modifier.height(12.dp))
 
         // عنوان اللابتوب لاتيني (أرقام ونقط) فبنعرضه LTR جوه واجهة عربية
@@ -226,12 +306,11 @@ private fun PairCard(
         // عنوان التليفون + مقارنة لحظية بشبكة اللابتوب: أسرع طريقة يكشف بيها مشكلة الشبكة
         Spacer(Modifier.height(4.dp))
         val hostIp = DevicesRepository.normalizeHost(hostInput)?.first
-        val sameSubnet = localIp != null && hostIp != null &&
-            DevicesRepository.subnetOf(localIp) != null &&
-            DevicesRepository.subnetOf(localIp) == DevicesRepository.subnetOf(hostIp)
-        val differentSubnet = localIp != null && hostIp != null &&
-            DevicesRepository.subnetOf(localIp) != null &&
-            DevicesRepository.subnetOf(hostIp) != null && !sameSubnet
+        val hostSubnet = hostIp?.let { DevicesRepository.subnetOf(it) }
+        // التليفون ممكن يكون على شبكتين: الواي فاي وشبكة الكابل — بنقارن بأقرب واحدة
+        val localSubnets = listOfNotNull(localIp, usbTetherIp).mapNotNull { DevicesRepository.subnetOf(it) }
+        val sameSubnet = hostSubnet != null && localSubnets.contains(hostSubnet)
+        val differentSubnet = hostSubnet != null && localSubnets.isNotEmpty() && !sameSubnet
         Text(
             text = when {
                 !isOnWifi -> stringResource(R.string.devices_phone_not_on_wifi)
@@ -498,8 +577,10 @@ private fun MetricBox(
  * والـRow هو اللي بيرتب الأجزاء من اليمين للشمال زي أي سطر عربي.
  */
 @Composable
-private fun DurationValue(seconds: Long) {
-    val style = UgType.number.copy(fontSize = 14.sp, color = UgColors.GoldLight)
+internal fun DurationValue(
+    seconds: Long,
+    style: TextStyle = UgType.number.copy(fontSize = 14.sp, color = UgColors.GoldLight)
+) {
     val hours = seconds / 3600
     val minutes = (seconds % 3600) / 60
     val parts: List<Pair<Long, String>> = when {

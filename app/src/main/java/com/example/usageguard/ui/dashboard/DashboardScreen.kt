@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -144,10 +146,17 @@ fun DashboardScreen(
     // تاب الأجهزة: الـViewModel بيتعمل مرة واحدة ويفضل عايش مع الشاشة
     val devicesViewModel: DevicesViewModel = viewModel()
 
+    // استهلاك النهاردة لكل تطبيق — بيتحدث مع كل فتح للشاشة
+    val todayUsageViewModel: TodayUsageViewModel = viewModel()
+    val todaySummary by todayUsageViewModel.summary.collectAsState()
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshDashboard()
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshDashboard()
+                todayUsageViewModel.refresh()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -193,8 +202,8 @@ fun DashboardScreen(
     Scaffold(
         containerColor = UgColors.Bg,
         bottomBar = {
-            // الشريط عائم فوق المحتوى: مفيش خلفية مصمتة وراه
-            Column {
+            // الشريط عائم فوق المحتوى: مفيش خلفية مصمتة وراه، ومرفوع فوق شريط الإيماءات
+            Column(modifier = Modifier.navigationBarsPadding()) {
                 UsageGuardBanner()
                 UgFloatingNavBar(
                     selectedIndex = selectedNavItem,
@@ -207,6 +216,8 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                // الكيبورد يزق المحتوى بدل ما يغطيه
+                .imePadding()
                 .background(UgColors.Bg)
         ) {
             when {
@@ -261,6 +272,7 @@ fun DashboardScreen(
                     when (selectedNavItem) {
                         0 -> DashboardHome(
                             state = state,
+                            todaySummary = todaySummary,
                             hasPermission = hasPermission,
                             isOnMobileData = isOnMobileData,
                             onVpnToggle = { viewModel.toggleVpn() },
@@ -303,6 +315,7 @@ fun DashboardScreen(
 @Composable
 internal fun DashboardHome(
     state: DashboardState,
+    todaySummary: com.example.usageguard.data.model.DeviceSummary? = null,
     hasPermission: Boolean,
     isOnMobileData: Boolean,
     onVpnToggle: () -> Unit,
@@ -337,6 +350,11 @@ internal fun DashboardHome(
                 onClick = onOpenAchievements
             )
         }
+
+        UgGap(10.dp)
+
+        // ⭐ استهلاك النهاردة: كل تطبيق واخد قد إيه، على طول من غير دوس
+        TodayUsageCard(summary = todaySummary)
 
         UgGap()
 

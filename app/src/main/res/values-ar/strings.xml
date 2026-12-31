@@ -207,5 +207,16 @@
 <string name="devices_error_not_on_wifi">التليفون مش على واي فاي — لازم التليفون واللابتوب على نفس الشبكة.</string>
 <string name="devices_error_different_subnet">التليفون على %1$s واللابتوب على %2$s — شبكتين مختلفتين.</string>
 <string name="devices_error_detail">تفاصيل: %1$s</string>
-<string name="devices_same_network">نفس شبكة اللابتوب</string>
+<string name="devices_same_network">نفس الشبكة</string>
+<string name="dash_today_title">استهلاك النهاردة</string>
+<string name="dash_today_screen">وقت الشاشة</string>
+<string name="dash_today_empty">مفيش استهلاك مسجّل النهاردة لسه.</string>
+<string name="devices_usb_title">الربط بالكابل (USB)</string>
+<string name="devices_usb_connected">كابل متصل — التليفون على %1$s</string>
+<string name="devices_usb_not_connected">وصّل الكابل وشغّل مشاركة الشبكة (USB tethering)، وبعدها اضغط بحث.</string>
+<string name="devices_usb_find">ابحث عن اللابتوب على الكابل</string>
+<string name="devices_usb_scanning">بفتش على الشبكة… %1$d/%2$d</string>
+<string name="devices_usb_found">لقيت %1$d جهاز على الشبكة — دوس على العنوان</string>
+<string name="devices_usb_none">مفيش جهاز رد على البورت 47821. اتأكد إن اللابتوب شغال على نفس شبكة الكابل.</string>
+<string name="devices_usb_advanced">متقدم: adb reverse tcp:47821 tcp:47821</string>
 </resources>

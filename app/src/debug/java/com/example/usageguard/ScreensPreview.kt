@@ -29,6 +29,23 @@ object SampleData {
     private const val MB = 1024L * 1024L
     private const val GB = 1024.0 * 1024.0 * 1024.0
 
+    fun todaySummary(): com.example.usageguard.data.model.DeviceSummary =
+        com.example.usageguard.data.model.DeviceSummary(
+            id = "Pixel 8|android",
+            name = "Pixel 8",
+            platform = "android",
+            day = "2026-12-31",
+            totalSeconds = 12_480,
+            netBytes = 845L * MB,
+            apps = listOf(
+                com.example.usageguard.data.model.DeviceAppUsage("Instagram", 3_120, 410L * MB),
+                com.example.usageguard.data.model.DeviceAppUsage("YouTube", 2_940, 260L * MB),
+                com.example.usageguard.data.model.DeviceAppUsage("Chrome", 1_860, 120L * MB),
+                com.example.usageguard.data.model.DeviceAppUsage("WhatsApp", 1_200, 40L * MB),
+                com.example.usageguard.data.model.DeviceAppUsage("Telegram", 900, 15L * MB)
+            )
+        )
+
     fun dashboard(): DashboardState = DashboardState(
         totalUsedGB = 1.62,
         limitGB = 2.0,
@@ -67,6 +84,7 @@ fun ShotDashboard() {
     Box(Modifier.fillMaxSize()) {
         DashboardHome(
             state = SampleData.dashboard(),
+            todaySummary = SampleData.todaySummary(),
             hasPermission = true,
             isOnMobileData = false,
             onVpnToggle = {},

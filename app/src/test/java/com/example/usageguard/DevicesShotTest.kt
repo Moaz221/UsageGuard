@@ -153,6 +153,25 @@ class DevicesShotTest {
     }
 
     @Test
+    fun devicesUsbLink() = capture("52-devices-usb") {
+        DevicesContent(
+            state = DevicesState(
+                thisPhone = phone(),
+                hostInput = "192.168.42.1",
+                codeInput = "",
+                localIp = "192.168.1.7",
+                isOnWifi = true,
+                usbTetherIp = "192.168.42.129",
+                usbFoundHosts = listOf("192.168.42.1"),
+                usbScanFinished = true,
+                usbScanDone = 254,
+                usbScanTotal = 254,
+                hasUsageAccess = true
+            )
+        )
+    }
+
+    @Test
     fun devicesProbeOk() = capture("44-devices-probe-ok") {
         DevicesContent(
             state = DevicesState(

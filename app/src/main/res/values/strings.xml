@@ -199,5 +199,16 @@
 <string name="devices_error_not_on_wifi">The phone is not on Wi-Fi. The phone and the laptop must be on the same network.</string>
 <string name="devices_error_different_subnet">Phone is on %1$s and the laptop is on %2$s: two different networks.</string>
 <string name="devices_error_detail">Details: %1$s</string>
-<string name="devices_same_network">Same network as the laptop</string>
+<string name="devices_same_network">Same network</string>
+<string name="dash_today_title">Today usage</string>
+<string name="dash_today_screen">Screen time</string>
+<string name="dash_today_empty">Nothing recorded today yet.</string>
+<string name="devices_usb_title">Cable link (USB)</string>
+<string name="devices_usb_connected">Cable connected: phone is on %1$s</string>
+<string name="devices_usb_not_connected">Plug the cable and turn on USB tethering, then press search.</string>
+<string name="devices_usb_find">Find the laptop on the cable</string>
+<string name="devices_usb_scanning">Scanning the network… %1$d/%2$d</string>
+<string name="devices_usb_found">Found %1$d device(s) on the network, tap an address</string>
+<string name="devices_usb_none">Nothing answered on port 47821. Check that the laptop runs on the cable network.</string>
+<string name="devices_usb_advanced">Advanced: adb reverse tcp:47821 tcp:47821</string>
 </resources>

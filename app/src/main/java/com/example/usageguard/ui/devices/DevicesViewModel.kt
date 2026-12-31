@@ -10,6 +10,7 @@ import com.example.usageguard.data.repository.DevicesRepository
 import com.example.usageguard.data.repository.PairResult
 import com.example.usageguard.data.repository.ProbeResult
 import com.example.usageguard.data.repository.SyncResult
+import com.example.usageguard.data.repository.UsbLinkFinder
 import com.example.usageguard.data.service.DeviceSyncWorker
 import com.example.usageguard.utils.LanInfo
 import com.example.usageguard.utils.PermissionUtils
@@ -47,8 +48,49 @@ class DevicesViewModel(application: Application) : AndroidViewModel(application)
         _state.update {
             it.copy(
                 isOnWifi = LanInfo.isOnWifi(app),
-                localIp = LanInfo.localIpv4()
+                localIp = LanInfo.localIpv4(),
+                usbTetherIp = UsbLinkFinder.tetherAddress()
             )
+        }
+    }
+
+    /** الربط بالكابل: بنقرا عنوان التليفون على USB وبندور على اللابتوب في الشبكة */
+    fun findOnUsb() {
+        if (_state.value.isScanningUsb) return
+        val tetherIp = UsbLinkFinder.tetherAddress()
+        if (tetherIp == null) {
+            _state.update {
+                it.copy(
+                    usbTetherIp = null,
+                    usbFoundHosts = emptyList(),
+                    usbScanFinished = true,
+                    isScanningUsb = false
+                )
+            }
+            return
+        }
+        val prefix = UsbLinkFinder.subnetPrefix(tetherIp) ?: return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    usbTetherIp = tetherIp,
+                    isScanningUsb = true,
+                    usbFoundHosts = emptyList(),
+                    usbScanDone = 0,
+                    usbScanTotal = 254,
+                    usbScanFinished = false
+                )
+            }
+            val found = UsbLinkFinder.scan(prefix, DevicesRepository.DEFAULT_PORT) { done, total ->
+                _state.update { it.copy(usbScanDone = done, usbScanTotal = total) }
+            }
+            _state.update {
+                it.copy(
+                    isScanningUsb = false,
+                    usbFoundHosts = found.sorted(),
+                    usbScanFinished = true
+                )
+            }
         }
     }
 

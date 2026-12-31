@@ -25,7 +25,13 @@ data class DevicesState(
     val isProbing: Boolean = false,
     val probe: ProbeResult? = null,
     val localIp: String? = null,
-    val isOnWifi: Boolean = true
+    val isOnWifi: Boolean = true,
+    val usbTetherIp: String? = null,
+    val isScanningUsb: Boolean = false,
+    val usbScanDone: Int = 0,
+    val usbScanTotal: Int = 0,
+    val usbFoundHosts: List<String> = emptyList(),
+    val usbScanFinished: Boolean = false
 ) {
 
     /** كل الأجهزة: الجهاز ده الأول وبعده اللي جايين من اللابتوب */
