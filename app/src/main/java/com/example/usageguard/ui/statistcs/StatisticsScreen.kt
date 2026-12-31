@@ -124,6 +124,16 @@ fun StatisticsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
+            // شهر مفيهوش بيانات: نقولها صريحة بدل ما الشاشة تبان كأن الزرار ماعملش حاجة
+            if (!state.isLoading && state.monthTotalBytes <= 0L) {
+                Text(
+                    text = stringResource(R.string.stats_empty_month),
+                    color = AppColors.TextGray,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+
             if (state.isLoading) {
                 Box(
                     modifier = Modifier
