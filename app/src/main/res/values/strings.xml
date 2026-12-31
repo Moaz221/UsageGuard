@@ -222,4 +222,8 @@
 <string name="dash_mobile_only">Mobile data only</string>
 <string name="dash_total_period">Mobile data · current cycle</string>
 <string name="dash_net_split_period">Mobile + Wi-Fi · current cycle</string>
+<string name="devices_only_others_title">No other devices yet</string>
+<string name="devices_only_others_empty">Once you pair another device (laptop or phone) it shows here with its screen time, network and top apps.</string>
+<string name="devices_waiting_data">No data from this device yet</string>
+<string name="devices_waiting_data_hint">Sync runs every 15 minutes, or press «Sync» if the device is running now.</string>
 </resources>

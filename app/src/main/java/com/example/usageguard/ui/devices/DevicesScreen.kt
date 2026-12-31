@@ -155,21 +155,22 @@ fun DevicesContent(
                 onFindOnUsb = onFindOnUsb
             )
         } else {
-            state.devices.forEach { device ->
-                DeviceCard(
-                    device = device,
-                    isThisPhone = device.id == state.thisPhone?.id,
-                    lastSyncMillis = state.lastSyncMillis
-                )
+            if (state.devices.isEmpty()) {
+                UgCard {
+                    Text(stringResource(R.string.devices_only_others_title), style = UgType.bodyStrong)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.devices_only_others_empty), style = UgType.caption)
+                }
                 UgGap(10.dp)
-            }
-
-            if (state.remoteDevices.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.devices_no_remote),
-                    style = UgType.caption,
-                    modifier = Modifier.padding(bottom = 10.dp)
-                )
+            } else {
+                state.devices.forEach { device ->
+                    DeviceCard(
+                        device = device,
+                        lastSyncMillis = state.lastSyncMillis,
+                        hasNoData = state.hasNoData(device)
+                    )
+                    UgGap(10.dp)
+                }
             }
 
             TopNetCard(apps = state.topNetApps)
@@ -440,8 +441,8 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 private fun DeviceCard(
     device: DeviceSummary,
-    isThisPhone: Boolean,
-    lastSyncMillis: Long
+    lastSyncMillis: Long,
+    hasNoData: Boolean
 ) {
     UgCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -469,10 +470,6 @@ private fun DeviceCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    if (isThisPhone) {
-                        Spacer(Modifier.width(6.dp))
-                        UgSoftChip(stringResource(R.string.devices_this_phone))
-                    }
                     if (device.estimated) {
                         Spacer(Modifier.width(6.dp))
                         UgSoftChip(
@@ -482,31 +479,37 @@ private fun DeviceCard(
                     }
                 }
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    text = if (isThisPhone) stringResource(R.string.devices_today)
-                    else lastUpdateText(lastSyncMillis),
-                    style = UgType.caption
-                )
+                Text(text = lastUpdateText(lastSyncMillis), style = UgType.caption)
             }
         }
 
         Spacer(Modifier.height(10.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricBox(
-                label = stringResource(R.string.devices_time_label),
-                modifier = Modifier.weight(1f)
-            ) {
-                DurationValue(device.totalSeconds)
-            }
-            MetricBox(
-                label = stringResource(R.string.devices_net_label),
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = formatBytes(device.netBytes),
-                    style = UgType.number.copy(fontSize = 14.sp, color = UgColors.GoldLight)
-                )
+        if (hasNoData) {
+            // جهاز مربوط لسه مابعتش أرقام: بنقولها صريحة بدل أصفار واثقة
+            Text(
+                text = stringResource(R.string.devices_waiting_data),
+                style = UgType.label.copy(color = UgColors.Amber, fontWeight = FontWeight.Bold)
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(stringResource(R.string.devices_waiting_data_hint), style = UgType.caption)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MetricBox(
+                    label = stringResource(R.string.devices_time_label),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    DurationValue(device.totalSeconds)
+                }
+                MetricBox(
+                    label = stringResource(R.string.devices_net_label),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = formatBytes(device.netBytes),
+                        style = UgType.number.copy(fontSize = 14.sp, color = UgColors.GoldLight)
+                    )
+                }
             }
         }
 

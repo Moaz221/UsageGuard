@@ -34,9 +34,24 @@ data class DevicesState(
     val usbScanFinished: Boolean = false
 ) {
 
-    /** كل الأجهزة: الجهاز ده الأول وبعده اللي جايين من اللابتوب */
+    /**
+     * الأجهزة اللي بتتعرض: الأجهزة التانية بس.
+     * - جهازي مستبعد (كل الشاشات التانية بتعرضه)
+     * - وأي تكرار لنفس الـid بيتشال (اللابتوب بيرجّع كارت التليفون نفسه ضمن قايمته)
+     */
     val devices: List<DeviceSummary>
-        get() = listOfNotNull(thisPhone) + remoteDevices
+        get() {
+            val ownId = thisPhone?.id ?: link?.deviceId
+            val seen = LinkedHashSet<String>()
+            return remoteDevices.filter { device ->
+                val isOwnDevice = !ownId.isNullOrBlank() && device.id == ownId
+                !isOwnDevice && seen.add(device.id)
+            }
+        }
+
+    /** جهاز مربوط لسه مابعتش أي بيانات (وقت أو نت) */
+    fun hasNoData(device: DeviceSummary): Boolean =
+        device.totalSeconds <= 0L && device.netBytes <= 0L && device.apps.isEmpty()
 
     /** «أكتر حجات بتستهلك نت»: مجموع النت لكل تطبيق على كل الأجهزة */
     val topNetApps: List<DeviceAppUsage>

@@ -236,4 +236,8 @@
 <string name="dash_mobile_only">بيانات الموبايل بس</string>
 <string name="dash_total_period">بيانات الموبايل · الدورة الحالية</string>
 <string name="dash_net_split_period">موبايل + واي فاي · الدورة الحالية</string>
+<string name="devices_only_others_title">مفيش أجهزة تانية مربوطة</string>
+<string name="devices_only_others_empty">لما تربط جهاز تاني (لابتوب أو تليفون)، هيظهر هنا بمعلوماته — وقت الاستخدام والنت وأعلى تطبيقاته.</string>
+<string name="devices_waiting_data">لسه مفيش بيانات من الجهاز ده</string>
+<string name="devices_waiting_data_hint">المزامنة بتحصل كل 15 دقيقة، أو دوس «حدّث» لو الجهاز بقى شغال دلوقتي.</string>
 </resources>

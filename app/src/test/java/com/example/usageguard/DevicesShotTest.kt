@@ -118,12 +118,50 @@ class DevicesShotTest {
 
     @Test
     fun devicesLinked() = capture("40-devices") {
+        // اللابتوب بيرجّع كارت التليفون نفسه ضمن قايمته — لازم يتشال وميبانش مرتين
         DevicesContent(
             state = DevicesState(
                 link = DevicesStore.Link("192.168.1.5", 47821, "tok", "Pixel 8|android", "Moaz-Laptop"),
                 thisPhone = phone(),
-                remoteDevices = listOf(laptop(), secondPhone()),
+                remoteDevices = listOf(phone(), laptop(), secondPhone()),
                 lastSyncMillis = System.currentTimeMillis() - 4 * 60_000L,
+                hasUsageAccess = true
+            )
+        )
+    }
+
+    @Test
+    fun devicesWaitingForData() = capture("56-devices-waiting") {
+        DevicesContent(
+            state = DevicesState(
+                link = DevicesStore.Link("192.168.1.3", 47821, "tok", "SM-M336B|android", "MOAZRAGAB"),
+                thisPhone = phone(),
+                remoteDevices = listOf(
+                    DeviceSummary(
+                        id = "MOAZRAGAB|windows",
+                        name = "MOAZRAGAB",
+                        platform = "windows",
+                        day = "2026-12-31",
+                        totalSeconds = 0,
+                        netBytes = 0,
+                        apps = emptyList(),
+                        estimated = true
+                    )
+                ),
+                lastSyncMillis = System.currentTimeMillis() - 60_000L,
+                hasUsageAccess = true
+            )
+        )
+    }
+
+    @Test
+    fun devicesNoOthers() = capture("57-devices-no-others") {
+        DevicesContent(
+            state = DevicesState(
+                link = DevicesStore.Link("192.168.1.3", 47821, "tok", "SM-M336B|android", "MOAZRAGAB"),
+                thisPhone = phone(),
+                remoteDevices = listOf(phone()),
+                lastSyncMillis = System.currentTimeMillis() - 60_000L,
                 hasUsageAccess = true
             )
         )
