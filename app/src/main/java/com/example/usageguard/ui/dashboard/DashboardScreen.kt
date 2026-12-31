@@ -687,9 +687,9 @@ private fun ReasonsCard(state: DashboardState) {
     val toEmpty = state.daysToEmpty
     when {
         early != null && early > 0 -> reasons += R.string.dash_reason_will_empty_early to
-            stringResource(R.string.dash_reason_will_empty_early, early)
+            pluralStringResource(R.plurals.dash_days_early, early, early)
         toEmpty != null && early != null && early <= 0 -> reasons += R.string.dash_reason_will_empty to
-            stringResource(R.string.dash_reason_will_empty, toEmpty)
+            pluralStringResource(R.plurals.dash_days_after, toEmpty, toEmpty)
     }
 
     val delta = state.deltaPercent

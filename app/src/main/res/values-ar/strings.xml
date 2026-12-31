@@ -219,4 +219,18 @@
 <string name="devices_usb_found">لقيت %1$d جهاز على الشبكة — دوس على العنوان</string>
 <string name="devices_usb_none">مفيش جهاز رد على البورت 47821. اتأكد إن اللابتوب شغال على نفس شبكة الكابل.</string>
 <string name="devices_usb_advanced">متقدم: adb reverse tcp:47821 tcp:47821</string>
+<plurals name="dash_days_early">
+    <item quantity="one">قبل آخر الدورة بيوم واحد</item>
+    <item quantity="two">قبل آخر الدورة بيومين</item>
+    <item quantity="few">قبل آخر الدورة بـ %d أيام</item>
+    <item quantity="many">قبل آخر الدورة بـ %d يومًا</item>
+    <item quantity="other">قبل آخر الدورة بـ %d يوم</item>
+</plurals>
+<plurals name="dash_days_after">
+    <item quantity="one">بعد يوم واحد</item>
+    <item quantity="two">بعد يومين</item>
+    <item quantity="few">بعد %d أيام</item>
+    <item quantity="many">بعد %d يومًا</item>
+    <item quantity="other">بعد %d يوم</item>
+</plurals>
 </resources>

@@ -211,4 +211,12 @@
 <string name="devices_usb_found">Found %1$d device(s) on the network, tap an address</string>
 <string name="devices_usb_none">Nothing answered on port 47821. Check that the laptop runs on the cable network.</string>
 <string name="devices_usb_advanced">Advanced: adb reverse tcp:47821 tcp:47821</string>
+<plurals name="dash_days_early">
+    <item quantity="one">%d day before the cycle ends</item>
+    <item quantity="other">%d days before the cycle ends</item>
+</plurals>
+<plurals name="dash_days_after">
+    <item quantity="one">in %d day</item>
+    <item quantity="other">in %d days</item>
+</plurals>
 </resources>
